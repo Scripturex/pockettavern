@@ -38,6 +38,7 @@ on Android open it in Chrome → *Install* (or ⋮ → *Add to Home screen*). It
 - Backends: OpenRouter, any OpenAI-compatible API, Claude (Anthropic API), and **text completion** for local models
   (KoboldCpp, Ollama, LM Studio, text-generation-webui, llama.cpp, TabbyAPI, vLLM) with **instruct templates**
   (ChatML, Llama 3, Mistral, Gemma, Alpaca, Metharme, Command R; import ST templates)
+- **Export for SillyTavern (.zip)**: everything (characters + sprites, chats, group chats, lorebooks, presets, themes, quick replies, persona pictures + a persona backup, global regex) laid out like SillyTavern's `data/default-user` folder — unzip it there. No `settings.json` (your ST settings are kept) and no API keys
 - **Import a whole SillyTavern data folder (.zip)**: characters, chats, group chats, personas (avatars, lorebooks, locks),
   lorebooks + World Info settings, presets (active one selected), global regex, quick replies, active UI theme, global variables
 - Character's Note (depth prompt), `<think>` auto-parsing, custom stopping strings, hide/unhide messages (`/hide`, `/unhide`),

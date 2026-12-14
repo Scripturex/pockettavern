@@ -1,6 +1,7 @@
 import * as db from './db.js';
 import * as V from './vault.js';
-import { parseCardFile, blobToAvatar, exportCardPng, toV2, isPng, normalizeCard } from './card.js';
+import { parseCardFile, blobToAvatar, exportCardPng, pictureToPng, toV2, isPng, normalizeCard } from './card.js';
+import { ZipWriter } from './zipwriter.js';
 import { buildPrompt, macros } from './prompt.js';
 import { PROVIDERS, TEXT_SERVERS, diagnose, generate, setGenerateLogger, listModels, generateImage, ttsAudio, listElevenVoices, embed, blobToDataUrl } from './api.js';
 import { INSTRUCT_TEMPLATES, INSTRUCT_FIELDS, importInstruct, messagesToText } from './instruct.js';
@@ -16,7 +17,7 @@ import * as MEM from './memory.js';
 import { openZip, classify, readEntry, readText, readJson, baseName, parseStChat } from './stimport.js';
 import { CHAT_STYLES, AVATAR_SHAPES, THEMES, COLOR_FIELDS, DEFAULT_APPEARANCE, paletteOf, applyAppearance, importThemeFile, exportTheme } from './theme.js';
 
-const VERSION = '1.11.1';
+const VERSION = '1.12.0';
 const DEFAULT_MAIN = "Write {{char}}'s next reply in a fictional chat between {{char}} and {{user}}. Write one reply only, in an immersive roleplay style. Stay in character. Never write {{user}}'s dialogue or actions.";
 
 function defaultSettings() {
@@ -1920,7 +1921,8 @@ async function importStZip(file) {
   const lower = (x) => String(x || '').replace(/\.png$/i, '').toLowerCase();
   const span = (msgs) => msgs.reduce((r, m) => [Math.min(r[0], m.ts), Math.max(r[1], m.ts)], [Infinity, 0]);
   try {
-    const z = classify(await openZip(file));
+    const zipEntries = await openZip(file);
+    const z = classify(zipEntries);
     let st = {};
     if (z.settings) { try { st = await readJson(file, z.settings); } catch { log.push('settings.json could not be read'); } }
     const wiS = st.world_info_settings || {};
@@ -2072,8 +2074,15 @@ async function importStZip(file) {
     await saveGroups(true);
 
     // Personas
-    const pNames = pu.personas || {};
-    const pDescs = pu.persona_descriptions || {};
+    // Personas live in settings.json; a zip without it (like PocketTavern's own SillyTavern
+    // export) can carry a SillyTavern persona backup instead.
+    let personaSrc = pu;
+    if (!Object.keys(pu.personas || {}).length) {
+      const bk = zipEntries.find((e) => /(^|\/)[^/]*personas?[^/]*\.json$/i.test(e.name) && !/(^|\/)(characters|chats|worlds|themes|groups|OpenAI Settings|QuickReplies)\//i.test(e.name));
+      if (bk) { try { const j = await readJson(file, bk); if (j && j.personas && typeof j.personas === 'object') personaSrc = j; } catch { /* not a backup */ } }
+    }
+    const pNames = personaSrc.personas || {};
+    const pDescs = personaSrc.persona_descriptions || {};
     const pFiles = Object.keys(pNames);
     if (pFiles.length) {
       prog('Personas…');
@@ -2096,7 +2105,7 @@ async function importStZip(file) {
         }
         S.settings.personas.push(p);
         done.personas++;
-        if (f === pu.default_persona || f === st.user_avatar) S.settings.activePersona = p.id;
+        if (f === personaSrc.default_persona || f === st.user_avatar) S.settings.activePersona = p.id;
       }
       if (!S.settings.personas.length) S.settings.personas = defaultSettings().personas;
       if (!S.settings.personas.some((p) => p.id === S.settings.activePersona)) S.settings.activePersona = S.settings.personas[0].id;
@@ -3520,6 +3529,7 @@ function renderSettingsView(open) {
     <div class="row wrap">
       <button class="btn" data-action="gen-log">Activity log</button>
       <button class="btn" data-action="backup-export">${ICONS.download} Export backup / sync file</button>
+      <button class="btn" data-action="st-export">${ICONS.download} Export for SillyTavern (.zip)</button>
       <button class="btn" data-action="backup-import">${ICONS.import} Restore / sync from file</button>
     </div>
     <p class="hint"><b>Using two devices?</b> Export here and save the file to cloud storage like iCloud Drive or Google Drive (or send it over with AirDrop / Quick Share). On the other device, “Restore / sync from file” merges it in — for every character, chat, preset or lorebook the newer copy wins and nothing is deleted. Then export there and sync back the same way. Deletions don't carry over.</p>
@@ -4004,6 +4014,181 @@ function stripSecrets(o) {
     }
   }
   return o;
+}
+
+// ---------- Export for SillyTavern (.zip) ----------
+// A zip laid out like SillyTavern's data/default-user folder. settings.json is left out on
+// purpose (it would overwrite the user's SillyTavern settings), so personas and global regex
+// come as files to import from SillyTavern's own screens instead. No API keys are included.
+const stStamp = (ts) => {
+  const d = new Date(ts || Date.now());
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}@${p(d.getHours())}h${p(d.getMinutes())}m${p(d.getSeconds())}s`;
+};
+const fileSafe = (s) => String(s || 'untitled').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').replace(/^\.+/, '_').trim().slice(0, 80) || 'untitled';
+
+/** A chat as SillyTavern .jsonl. nameOf(msg) → speaker name; fileOf(msg) → their avatar file (groups). */
+function stChatJsonl(chat, { charName, userName, nameOf, fileOf }) {
+  const lines = [JSON.stringify({ user_name: userName, character_name: charName, create_date: stStamp(chat.createdAt), chat_metadata: {} })];
+  for (const m of chat.messages || []) {
+    const isUser = m.role === 'user';
+    const text = (m.swipes ? m.swipes[m.swipeIdx] : m.text) || '';
+    const when = new Date(m.ts || chat.createdAt || Date.now()).toISOString();
+    const reasoning = m.reasoning && m.reasoning[m.swipeIdx];
+    const extra = { ...(m.role === 'system' ? { type: 'narrator' } : {}), ...(reasoning ? { reasoning } : {}) };
+    const row = {
+      name: isUser ? userName : nameOf(m),
+      is_user: isUser,
+      is_system: !!m.hidden,
+      send_date: when,
+      mes: text,
+      extra,
+    };
+    if (!isUser && fileOf && fileOf(m)) row.original_avatar = fileOf(m);
+    if (!isUser && m.swipes && m.swipes.length > 1) {
+      row.swipes = m.swipes;
+      row.swipe_id = m.swipeIdx;
+      row.swipe_info = m.swipes.map(() => ({ send_date: when, extra: {} }));
+    }
+    lines.push(JSON.stringify(row));
+  }
+  return lines.join('\n');
+}
+
+async function exportForSillyTavern() {
+  if (!confirm('Export everything as a SillyTavern data folder (.zip)?\n\nIt contains your characters, chats, lorebooks, presets, themes, quick replies and personas — no API keys. Keep it private: it has your chats.')) return;
+  const z = new ZipWriter();
+  const count = { chars: 0, chats: 0, groups: 0, books: 0, presets: 0, themes: 0, qr: 0, personas: 0, regex: 0 };
+  try {
+    toast('Building the SillyTavern export…', 60000);
+    const chars = await db.getAll('characters');
+    const chats = await db.getAll('chats');
+    const personaById = new Map(S.settings.personas.map((p) => [p.id, p]));
+    const userNameFor = (char) => ((char && char.personaId && personaById.get(char.personaId)) || activePersona()).name || 'User';
+
+    // Lorebooks first: cards and personas link to them by file name.
+    const bookFile = new Map();
+    for (const b of S.lorebooks) {
+      const path = await z.add(`worlds/${fileSafe(b.name)}.json`, JSON.stringify(exportBook(b), null, 2));
+      bookFile.set(b.id, path.slice('worlds/'.length).replace(/\.json$/, ''));
+      count.books++;
+    }
+
+    // Characters, their sprites and chats.
+    const fileOfChar = new Map();
+    for (let i = 0; i < chars.length; i++) {
+      const c = chars[i];
+      toast(`Building the SillyTavern export… characters ${i + 1}/${chars.length}`, 60000);
+      const base0 = fileSafe(c.fileName || c.name);
+      const path = z.unique(`characters/${base0}.png`);
+      const base = path.slice('characters/'.length).replace(/\.png$/, '');
+      fileOfChar.set(c.id, `${base}.png`);
+      const myChats = chats.filter((x) => x.charId === c.id && !x.groupId).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      const chatNames = new Set();
+      let lastChat = '';
+      for (const ch of myChats) {
+        let nm = `${base} - ${stStamp(ch.createdAt)}`;
+        while (chatNames.has(nm)) nm += '_';
+        chatNames.add(nm);
+        await z.add(`chats/${base}/${nm}.jsonl`, stChatJsonl(ch, { charName: c.name, userName: userNameFor(c), nameOf: (m) => (m.role === 'system' ? (m.name || 'Narrator') : c.name) }));
+        if (!lastChat || ch.id === c.lastChatId) lastChat = nm;
+        count.chats++;
+      }
+      const ext = { ...(c.extensions || {}) };
+      const linked = (c.lorebooks || []).map((id) => bookFile.get(id)).filter(Boolean);
+      if (linked.length && !ext.world) ext.world = linked[0];
+      if (c.fav) ext.fav = true;
+      await z.add(path, await exportCardPng({ ...c, extensions: ext }, lastChat ? { chat: lastChat } : {}));
+      const sp = await spritesOf(c.id);
+      for (const [label, src] of Object.entries(sp || {})) {
+        try { await z.add(`characters/${base}/${fileSafe(label)}.png`, await (await fetch(src)).blob()); } catch { /* skip a broken sprite */ }
+      }
+      count.chars++;
+    }
+
+    // Groups and group chats.
+    const charById = new Map(chars.map((c) => [c.id, c]));
+    for (const g of S.groups) {
+      const gChats = chats.filter((x) => x.groupId === g.id || x.charId === g.id);
+      const ids = [];
+      for (const ch of gChats) {
+        const id = fileSafe(ch.id);
+        await z.add(`group chats/${id}.jsonl`, stChatJsonl(ch, {
+          charName: 'unused', userName: activePersona().name || 'User',
+          nameOf: (m) => (m.role === 'system' ? (m.name || 'Narrator') : (charById.get(m.charId) || {}).name || m.name || '?'),
+          fileOf: (m) => fileOfChar.get(m.charId) || '',
+        }));
+        ids.push(id);
+        count.chats++;
+      }
+      const group = {
+        id: fileSafe(g.id), name: g.name,
+        members: (g.members || []).map((id) => fileOfChar.get(id)).filter(Boolean),
+        disabled_members: (g.muted || []).map((id) => fileOfChar.get(id)).filter(Boolean),
+        avatar_url: '', allow_self_responses: false,
+        activation_strategy: Math.max(0, ['natural', 'list', 'manual'].indexOf(g.strategy)),
+        generation_mode: g.mode === 'join' ? 1 : 0,
+        chat_metadata: {}, fav: !!g.fav, chat_id: g.lastChatId && ids.includes(fileSafe(g.lastChatId)) ? fileSafe(g.lastChatId) : (ids[ids.length - 1] || ''),
+        chats: ids, past_metadata: {},
+      };
+      await z.add(`groups/${group.id}.json`, JSON.stringify(group, null, 2));
+      count.groups++;
+    }
+
+    // Presets, themes, quick replies.
+    for (const p of S.presets) { await z.add(`OpenAI Settings/${fileSafe(p.name)}.json`, JSON.stringify(exportSTPreset(p), null, 2)); count.presets++; }
+    const a = S.settings.appearance;
+    for (const t of a.saved || []) {
+      const theme = exportTheme({ ...a, theme: t.id, colors: {} }, t.name);
+      if (t.hasCss) { try { theme.custom_css = (await db.get('kv', `themecss:${t.id}`)) || ''; } catch { /* none */ } }
+      await z.add(`themes/${fileSafe(t.name)}.json`, JSON.stringify(theme, null, 2));
+      count.themes++;
+    }
+    for (const set of S.qr) {
+      const data = { version: 2, name: set.name, disableSend: false, placeBeforeInput: false, injectInput: false, qrList: set.buttons.map((b, i) => ({ id: i + 1, label: b.label, title: b.title || '', message: b.message, showLabel: true })) };
+      await z.add(`QuickReplies/${fileSafe(set.name)}.json`, JSON.stringify(data, null, 2));
+      count.qr++;
+    }
+
+    // Personas: pictures in User Avatars + a backup to restore in Persona Management.
+    const backup = { personas: {}, persona_descriptions: {}, default_persona: null };
+    for (const [i, pr] of S.settings.personas.entries()) {
+      const path = await z.add(`User Avatars/${Date.now() + i}-${fileSafe(pr.name)}.png`, await pictureToPng(pr.avatar, pr.name));
+      const file = path.slice('User Avatars/'.length);
+      backup.personas[file] = pr.name;
+      const book = (pr.lorebooks || []).map((id) => bookFile.get(id)).find(Boolean);
+      backup.persona_descriptions[file] = { description: pr.description || '', position: 0, ...(book ? { lorebook: book } : {}) };
+      if (pr.id === S.settings.activePersona) backup.default_persona = file;
+      count.personas++;
+    }
+    if (count.personas) await z.add('_Import in SillyTavern/Personas - restore in Persona Management.json', JSON.stringify(backup, null, 2));
+    for (const r of S.regex) { await z.add(`_Import in SillyTavern/Regex/${fileSafe(r.scriptName)}.json`, JSON.stringify(r, null, 2)); count.regex++; }
+
+    await z.add('_Import in SillyTavern/HOW TO USE.txt', [
+      'PocketTavern → SillyTavern export',
+      '',
+      '1. Close SillyTavern.',
+      '2. Unzip this file into SillyTavern/data/default-user (merge the folders; say yes to adding files).',
+      '   It does not contain settings.json, so your SillyTavern settings are kept.',
+      '3. Start SillyTavern. Characters, chats, group chats, lorebooks (World Info), presets,',
+      '   themes, quick replies and persona pictures are now there.',
+      '4. Personas: Persona Management → Restore (the backup icon) → pick',
+      '   "Personas - restore in Persona Management.json" from this folder to get their names and descriptions.',
+      '5. Global regex scripts (if any): Extensions → Regex → Import, and pick the files in the Regex folder.',
+      '',
+      'API keys are not included — paste them into SillyTavern again.',
+    ].join('\r\n'));
+
+    const blob = z.finish();
+    const d = new Date();
+    const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    $('#toast').classList.remove('show');
+    await saveFile(blob, `PocketTavern for SillyTavern ${stamp}.zip`);
+    toast(`Exported ${count.chars} characters, ${count.chats} chats, ${count.books} lorebooks, ${count.presets} presets, ${count.personas} personas. Unzip it into SillyTavern/data/default-user — see "HOW TO USE" inside.`, 9000);
+  } catch (e) {
+    console.error(e);
+    toast(`Export failed: ${e.message || e}`, 8000);
+  }
 }
 
 async function exportBackup() {
@@ -4787,6 +4972,7 @@ const actions = {
     rerenderSettings();
   },
   'backup-export': exportBackup,
+  'st-export': exportForSillyTavern,
   'persona-import': importPersonas,
   'persona-export': exportPersona,
   'secret-clear': (el) => {

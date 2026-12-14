@@ -257,12 +257,17 @@ async function avatarPng(char) {
 }
 
 /** Build a SillyTavern-compatible PNG card (V2 'chara' + V3 'ccv3' chunks). */
-export async function exportCardPng(char) {
+export async function exportCardPng(char, extraTop = {}) {
   const buf = await avatarPng(char);
   return writePngText(buf, {
-    chara: utf8ToB64(JSON.stringify(toV2(char))),
+    chara: utf8ToB64(JSON.stringify({ ...toV2(char), ...extraTop })),
     ccv3: utf8ToB64(JSON.stringify(toV3(char))),
   });
+}
+
+/** Any picture (data: URL) as a PNG Blob; a placeholder with the initial when there's none. */
+export async function pictureToPng(src, name = '?') {
+  return new Blob([await avatarPng({ avatar: src || null, name })], { type: 'image/png' });
 }
 
 export { utf8ToB64, b64ToUtf8 };
