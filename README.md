@@ -49,7 +49,26 @@ on Android open it in Chrome → *Install* (or ⋮ → *Add to Home screen*). It
 
 - **Sync between devices** via a sync file (iCloud Drive / Google Drive / AirDrop / Quick Share): newest copy of each record wins, nothing is deleted
 
-Not supported: arbitrary third-party ST extensions (they run inside SillyTavern itself; popular ones are rebuilt as built-ins), automatic cloud sync (needs a server).
+Not supported: most third-party ST extensions (they run inside SillyTavern itself; popular ones are rebuilt as built-ins), automatic cloud sync (needs a server).
+
+## 📱 Phone (Phone-ST)
+This fork includes [Phone-ST](https://github.com/Delidgi-meow/Phone-ST) by Delidgi1: a phone inside the roleplay with
+texts, calls, social apps, a bank, a calendar and more. Open a chat and tap the floating 📱 button. The phone's language
+(Russian or English) is in the phone's own Settings app. Turn the phone off in Settings → Extensions → Phone.
+
+How it works: Phone-ST is a SillyTavern extension, kept unchanged in `scripts/extensions/third-party/Phone-ST/`.
+`js/st-bridge.js` gives it what SillyTavern would: `SillyTavern.getContext()`, the chat, events, prompt injection,
+`generateRaw` and settings storage. `script.js` and `scripts/*.js` are small stand-ins at the paths where the extension
+expects SillyTavern's own files. The phone's requests use your active connection.
+
+Not available here: SillyTavern's Connection Manager profiles (the phone uses the active connection) and image
+generation that depends on other SillyTavern extensions.
+
+To pull a newer Phone-ST:
+```bash
+git subtree pull --prefix=scripts/extensions/third-party/Phone-ST https://github.com/Delidgi-meow/Phone-ST.git main --squash
+```
+Then bump `CACHE` in `sw.js`.
 
 ## Install on iPhone
 Open the site in Safari → Share → **Add to Home Screen**.
@@ -69,3 +88,8 @@ as long as you keep the copyright and license notice.
 It includes [DOMPurify](https://github.com/cure53/DOMPurify) (`js/vendor/purify.js`), which keeps its own
 license (Apache 2.0 / MPL 2.0) as stated in that file. PocketTavern is an independent project inspired by
 SillyTavern and does not contain SillyTavern code.
+
+**This fork** also includes Phone-ST (`scripts/extensions/third-party/Phone-ST/`), which is licensed under the
+[GNU GPL v3](scripts/extensions/third-party/Phone-ST/LICENSE). Because the app now ships GPL code, this fork as a whole
+must be shared under the GPL v3 terms. PocketTavern's own files keep their MIT notice. It also includes jQuery (MIT,
+`js/vendor/jquery.min.js`) and Font Awesome Free (`css/vendor/fontawesome/`, see its LICENSE.txt), which Phone-ST uses.

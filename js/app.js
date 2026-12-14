@@ -2,12 +2,12 @@ import * as db from './db.js';
 import * as V from './vault.js';
 import { parseCardFile, blobToAvatar, exportCardPng, pictureToPng, toV2, isPng, normalizeCard } from './card.js';
 import { ZipWriter } from './zipwriter.js';
-import { buildPrompt, macros } from './prompt.js';
+import { buildPrompt, macros, collectLoreEntries } from './prompt.js';
 import { PROVIDERS, TEXT_SERVERS, diagnose, generate, setGenerateLogger, listModels, generateImage, ttsAudio, listElevenVoices, embed, blobToDataUrl } from './api.js';
 import { INSTRUCT_TEMPLATES, INSTRUCT_FIELDS, importInstruct, messagesToText } from './instruct.js';
 import * as X from './extras.js';
 import { evaluateMacros } from './macros.js';
-import { normalizeBook, normalizeEntry, exportBook, POSITIONS, LOGIC } from './worldinfo.js';
+import { normalizeBook, normalizeEntry, exportBook, POSITIONS, LOGIC, activateWorldInfo } from './worldinfo.js';
 import { applyRegex, parseRegexFile, normalizeScript, runScript as runRegexScript, regexFromString, PLACEMENT, PLACEMENT_LABELS } from './regex.js';
 import { importSTPreset, exportSTPreset, isSTPreset, MARKER_LABELS, AUTO_SLOTS } from './preset.js';
 import { formatMessage, renderInto, setThemeShadowCss, setExternalMedia } from './render.js';
@@ -15,6 +15,7 @@ import { runScript, COMMANDS } from './stscript.js';
 import { DEFAULT_ENHANCE_SETTINGS, ENHANCE_TOGGLES, buildEnhancementPrompt, buildRawEnhancement, migrateEnhanceSettings, normalizeGeneratedText, DEFAULT_SUMMARIZE_SETTINGS } from './enhance.js';
 import * as MEM from './memory.js';
 import { openZip, classify, readEntry, readText, readJson, baseName, parseStChat } from './stimport.js';
+import * as ST from './st-bridge.js';
 import { CHAT_STYLES, AVATAR_SHAPES, THEMES, COLOR_FIELDS, DEFAULT_APPEARANCE, paletteOf, applyAppearance, importThemeFile, exportTheme } from './theme.js';
 
 const VERSION = '1.12.0';
@@ -208,6 +209,7 @@ function promptFor(chat, char, history, opts = {}) {
     memory: memoryFor(chat), continuity: continuityFor(chat),
     vision: S.settings.ext.vision,
     recall: opts.recall ? { text: opts.recall, depth: S.settings.ext.recall.depth, template: S.settings.ext.recall.template } : null,
+    extensionPrompts: ST.promptInjections(),
   });
 }
 
@@ -1193,6 +1195,7 @@ const go = (hash) => {
 
 async function render() {
   const r = route();
+  await ST.flushPending();
   closeSheet();
   S.openActions = null;
   S.editing = null;
@@ -1596,7 +1599,7 @@ async function exportPersona() {
 // back empty. Never stores API keys or chat text.
 const GEN_LOG_MAX = 60;
 let genLog = null;
-const PURPOSE_LABEL = { summary: 'Summary', reply: 'Reply', continue: 'Continue', impersonate: 'Impersonate', quiet: 'Background task', enhance: 'Enhance reply', memory: 'Memory / summary', script: 'Script', test: 'Connection test', background: 'Background task' };
+const PURPOSE_LABEL = { phone: 'Phone', summary: 'Summary', reply: 'Reply', continue: 'Continue', impersonate: 'Impersonate', quiet: 'Background task', enhance: 'Enhance reply', memory: 'Memory / summary', script: 'Script', test: 'Connection test', background: 'Background task' };
 
 async function loadGenLog() {
   if (!genLog) { try { genLog = (await db.get('kv', 'gen-log')) || []; } catch { genLog = []; } }
@@ -2393,6 +2396,7 @@ async function renderChatView(charId, chatId) {
   // Keep the in-memory object if this chat is currently generating, so streaming continues to update it.
   if (S.chat && S.chat.id === chat.id && S.generating === chat.id) chat = S.chat;
   S.chat = chat;
+  ST.chatOpened(chat);
   const conn = activeConn();
   app.innerHTML = `
     <header class="bar chat-bar" id="top-bar">
@@ -2573,6 +2577,7 @@ function renderMessages(scrollBottom = false) {
   if (scrollBottom || (nearBottom && !S.editing)) box.scrollTop = box.scrollHeight;
   else if (again) pinScroll(box, anchorId, anchorOffset, !!eb);
   if (eb) eb.focus({ preventScroll: true });
+  ST.emit('CHARACTER_MESSAGE_RENDERED', msgs.length - 1);
 }
 
 // Hold a message at the same spot on screen after a redraw. Re-applied for a
@@ -2675,6 +2680,8 @@ async function sendMessage() {
     updateEnhanceButton();
     await saveChat(chat);
     renderMessages(true);
+    await ST.emit('MESSAGE_SENT', chat.messages.length - 1);
+    ST.emit('USER_MESSAGE_RENDERED', chat.messages.length - 1);
   } else if (!chat.messages.length && !S.group) {
     return;
   }
@@ -2793,6 +2800,8 @@ async function runGeneration(mode, speakerId) {
   } else if (!(msg.swipes[idx] || '').trim() && S.lastGen && ['empty', 'blocked'].includes(S.lastGen.status)) {
     toast(`No reply came back. ${genExplain(S.lastGen)[0]} Details in ⋯ → Activity log.`, 9000);
   } else if (msg.swipes[idx] && msg.swipes[idx].trim()) {
+    const at = chat.messages.indexOf(msg);
+    if (S.chat === chat && at >= 0) ST.emit('MESSAGE_RECEIVED', at).then(() => ST.emit('GENERATION_ENDED', at));
     if (S.lastGen && S.lastGen.status === 'cut' && S.lastGen.purpose !== 'quiet') toast('The reply was cut off at the Max response tokens limit. Tap Continue, or raise the limit in Settings → Generation.', 6000);
     maybeSummarize(chat);
     runAuditor(chat, msg).then(() => runMemory(chat, 'auto'));
@@ -2866,6 +2875,7 @@ async function swipe(dir) {
   }
   await saveChat(S.chat);
   renderMessages();
+  ST.emit('MESSAGE_SWIPED', S.chat.messages.length - 1);
 }
 
 // Horizontal swipe gesture on the last character message.
@@ -3189,6 +3199,9 @@ function extSections() {
   const txt = (path, label, hint = '', type = 'text', ph = '') => { const [g, k] = path.split('.'); return `<label class="field"><span class="label">${label}${hint ? ` <span class="hint">${hint}</span>` : ''}</span><span class="row"><input ${type === 'password' ? 'type="password" data-secret' : 'type="text"'} data-x="${path}" ${type === 'password' ? '' : `value="${esc(e[g][k] ?? '')}"`} placeholder="${esc(type === 'password' ? secretHint(e[g][k], ph) : ph)}" autocomplete="off" autocapitalize="off" spellcheck="false">${type === 'password' && e[g][k] ? `<button class="btn sm" data-action="secret-clear" data-path="ext.${path}">Remove</button>` : ''}</span></label>`; };
   const sel = (path, label, opts) => { const [g, k] = path.split('.'); return `<label class="field inline"><span class="label">${label}</span><select data-x-select="${path}">${Object.entries(opts).map(([v, l]) => `<option value="${v}" ${String(e[g][k]) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`; };
   return `
+    <h4 class="sub">📱 Phone <span class="muted small">(Phone-ST)</span></h4>
+    ${tog('phone.enabled', 'Enabled', 'A phone in the chat: texts, calls, social apps, bank and more. Tap the floating phone button. Restart the app after changing this.')}
+
     <h4 class="sub">📷 Images in chat</h4>
     ${tog('vision.enabled', 'Attach photos', 'Adds a 🖼 button by the message box; photos go to vision models')}
     ${e.vision.enabled ? txt('vision.maxImages', 'Images sent per request', '(newest first)') : ''}
@@ -4368,6 +4381,7 @@ const actions = {
     S.editing = null;
     await saveChat(S.chat);
     renderMessages();
+    if (msg) ST.emit('MESSAGE_EDITED', S.chat.messages.indexOf(msg));
   },
   'msg-hide': async (el) => {
     const m = findMsg(el.dataset.id);
@@ -4377,6 +4391,7 @@ const actions = {
     await saveChat(S.chat);
     renderMessages();
     toast(m.hidden ? 'Hidden from the AI (still in the chat)' : 'Visible to the AI again');
+    ST.emit('MESSAGE_UPDATED', S.chat.messages.indexOf(m));
   },
   'msg-del-swipe': async (el) => {
     const m = findMsg(el.dataset.id);
@@ -4389,6 +4404,7 @@ const actions = {
     S.openActions = null;
     await saveChat(S.chat);
     renderMessages();
+    ST.emit('MESSAGE_SWIPED', S.chat.messages.indexOf(m));
   },
   'persona-lock': async () => {
     const c = await db.get('characters', S.char.id);
@@ -4712,6 +4728,7 @@ const actions = {
     S.openActions = null;
     await saveChat(S.chat);
     renderMessages();
+    ST.emit('MESSAGE_DELETED', S.chat.messages.length);
   },
   'msg-branch': async (el) => {
     const i = S.chat.messages.findIndex((m) => m.id === el.dataset.id);
@@ -5342,6 +5359,66 @@ function applyMediaPolicy() {
   document.head.appendChild(m);
 }
 
+// ---------- SillyTavern extensions (js/st-bridge.js) ----------
+function connectStBridge() {
+  ST.connectHost({
+    getChat: () => S.chat,
+    getChar: () => S.char,
+    getGroup: () => (S.group && S.chat && S.chat.groupId === S.group.id ? S.group : null),
+    getMembers: () => groupMembers(),
+    getPersona: () => activePersona(),
+    getPreset: () => S.settings.preset,
+    isChatCompletion: () => !isTextConn(),
+    saveChat: (chat) => saveChat(chat),
+    render: () => { if (S.curRoute === 'chat' && $('#chat')) renderMessages(); },
+    macros: (text, extra = {}) => evaluateMacros(text, {
+      char: extra.char || (S.char && S.char.name) || '', user: extra.user || activePersona().name || 'User',
+      vars: { ...((S.chat && S.chat.vars) || {}) }, globals: S.settings.globalVars || {},
+      persona: activePersona().description || '', description: (S.char && S.char.description) || '',
+      personality: (S.char && S.char.personality) || '', scenario: (S.char && S.char.scenario) || '',
+    }),
+    // The phone's own requests: no character card, preset or chat history, just what it sends.
+    generate: async (messages, { maxTokens, signal } = {}) => {
+      const conn = activeConn();
+      if (!connReady(conn)) throw new Error('Set up an API connection first (Settings → Connection).');
+      const preset = { ...S.settings.preset, stream: false };
+      if (maxTokens) preset.max_tokens = maxTokens;
+      return generate(conn, preset, messages, { signal, ...genOptions('quiet'), purpose: 'phone' });
+    },
+    worldInfo: async (messages, scan = {}) => {
+      const char = S.char;
+      if (!char) return { worldInfoBefore: '', worldInfoAfter: '' };
+      const { entries } = collectLoreEntries({ char: { ...char, _embeddedEntries: char._embedded || embeddedEntries(char) }, persona: activePersona(), lorebooks: S.lorebooks });
+      const history = (messages || []).map((m) => (typeof m === 'string' ? m : (m && (m.mes || m.content)) || '')).reverse();
+      const P = S.settings.prompt;
+      const wi = activateWorldInfo({
+        entries, history, char: { ...char, description: scan.characterDescription || char.description }, persona: { ...activePersona(), description: scan.personaDescription || activePersona().description },
+        defaultDepth: P.wi_scan_depth || 4, recursion: P.wi_recursion !== false, maxRecursion: P.wi_max_recursion ?? 3,
+        budget: P.wi_budget > 0 ? Math.round((S.settings.preset.context_size || 8192) * P.wi_budget / 100) : 0,
+      });
+      const text = (list) => list.map((e) => evaluateMacros(e.content || '', { char: char.name, user: activePersona().name || 'User' }).trim()).filter(Boolean).join('\n');
+      return { worldInfoBefore: text(wi.before), worldInfoAfter: text([...wi.after, ...wi.anTop, ...wi.anBottom, ...wi.depth]), worldInfoDepth: [] };
+    },
+    sendUserMessage: async (text) => {
+      const chat = S.chat;
+      if (!chat) throw new Error('Open a chat first.');
+      chat.messages.push({ id: db.uid(), role: 'user', swipes: [text], swipeIdx: 0, ts: Date.now() });
+      await saveChat(chat);
+      if (S.chat === chat && S.curRoute === 'chat') renderMessages(true);
+      await ST.emit('MESSAGE_SENT', chat.messages.length - 1);
+      ST.emit('USER_MESSAGE_RENDERED', chat.messages.length - 1);
+    },
+    deleteMessage: async (i) => {
+      const chat = S.chat;
+      if (!chat || !chat.messages[i]) return;
+      chat.messages.splice(i, 1);
+      await saveChat(chat);
+      if (S.curRoute === 'chat') renderMessages();
+      await ST.emit('MESSAGE_DELETED', chat.messages.length);
+    },
+  });
+}
+
 async function boot() {
   fitViewport();
   let settings = null;
@@ -5382,8 +5459,10 @@ async function boot() {
     try { S[key] = (await db.get('kv', key)) || []; } catch { S[key] = []; }
   }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  connectStBridge();
   await render();
   S.booted = true;
+  if (S.settings.ext.phone.enabled) ST.loadExtensions(['Phone-ST']).catch((e) => console.error('Phone failed to load', e));
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW registration failed', e));
   }

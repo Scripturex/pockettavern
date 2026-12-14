@@ -60,7 +60,7 @@ function formatExamples(raw, heading) {
  * group: { names: 'A, B', nameOf(msg) } for group chats (names are prefixed to history, nudge added)
  * Returns { messages, stats, vars }
  */
-export function buildPrompt({ char, persona, settings, chat, history, preset, lorebooks, regexScripts, model, embeddedEntries, mode = 'normal', group = null, quietPrompt = '', summary = null, timed = null, memory = null, continuity = '', vision = null, recall = null }) {
+export function buildPrompt({ char, persona, settings, chat, history, preset, lorebooks, regexScripts, model, embeddedEntries, mode = 'normal', group = null, quietPrompt = '', summary = null, timed = null, memory = null, continuity = '', vision = null, recall = null, extensionPrompts = [] }) {
   // Ghosted messages are covered by long-term memory and not sent (they stay visible in the chat).
   const fullLength = history.length; // timed lorebook effects count every message
   history = history.filter((m) => !m.ghost && !m.hidden);
@@ -214,6 +214,16 @@ export function buildPrompt({ char, persona, settings, chat, history, preset, lo
   if (recall && recall.text && recall.text.trim()) {
     injections.push({ depth: Number(recall.depth) || 0, order: 60, role: recall.role || 'system', content: macro((recall.template || '{{text}}').replace(/\{\{text\}\}/gi, recall.text.trim())) });
   }
+
+  // Prompts added by SillyTavern extensions (setExtensionPrompt): in the chat at a depth,
+  // right after the main prompt, or before everything.
+  // (Inserted after the main prompt first: putting one before everything moves the main prompt.)
+  const extPrompts = (extensionPrompts || []).map((x) => ({ ...x, content: macro(x.content || '').trim() })).filter((x) => x.content);
+  for (const x of extPrompts) {
+    if (x.position === 'chat') injections.push({ depth: Number(x.depth) || 0, order: 110, role: x.role || 'system', content: x.content });
+    else if (x.position !== 'before') blocks.splice(mainAt >= 0 ? mainAt + 1 : 0, 0, { role: x.role || 'system', content: x.content });
+  }
+  for (const x of extPrompts) if (x.position === 'before') blocks.unshift({ role: x.role || 'system', content: x.content });
 
   const fixed = blocks.reduce((s, b) => s + (b.content ? estTokens(b.content) + 4 : 0), 0)
     + injections.reduce((s, i) => s + estTokens(i.content) + 4, 0)
