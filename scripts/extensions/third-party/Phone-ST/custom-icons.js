@@ -1,7 +1,7 @@
 // Custom picture icons.
 // Put a PNG in the icons/ folder next to this file, named as below
-// (for example icons/owl-post.png), and that app shows the picture
-// instead of its symbol. Missing files are simply skipped.
+// (for example icons/owl-post.png), and add its name to icons/list.json
+// (for example ["owl-post"]). That app then shows the picture instead of its symbol.
 
 // file name → home-screen icon class (gp-app-<class>)
 export const CUSTOM_ICON_FILES = {
@@ -33,8 +33,15 @@ export async function loadCustomIcons() {
     const style = document.createElement('style');
     style.id = 'glassphone-custom-icons';
     document.head.appendChild(style);
+    let listed = [];
+    try {
+        const res = await fetch(new URL('./icons/list.json', import.meta.url), { cache: 'no-cache' });
+        if (res.ok) listed = await res.json();
+    } catch { /* no list: keep the symbol icons */ }
+    if (!Array.isArray(listed)) return;
     const rules = [];
-    await Promise.all(Object.entries(CUSTOM_ICON_FILES).map(async ([file, cls]) => {
+    await Promise.all(listed.filter(file => CUSTOM_ICON_FILES[file]).map(async file => {
+        const cls = CUSTOM_ICON_FILES[file];
         const url = new URL(`./icons/${file}.png`, import.meta.url).href;
         if (!(await probe(url))) return;
         const sel = `#gp-phone .gp-app-icon.gp-app-${cls}`;
