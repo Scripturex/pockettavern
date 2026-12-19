@@ -29,6 +29,14 @@ export const PHONE_APPS = [
     ['hogsmeade','Хогсмид','Hogsmeade','fa-signs-post','#7a4a2a','Выходные в деревне','Village weekends and plans'],
     ['dances','Балы','Dances','fa-champagne-glasses','#8a3a6a','Балы, пары и наряды','Balls, dates and outfits'],
     ['letters','Любовные письма','Love Letters','fa-heart','#a3201f','Письма и тайные поклонники','Letters and secret admirers'],
+    ['wand','Палочка','Wand','fa-wand-sparkles','#7a5a2a','Твоя палочка и её история','Your wand and its history'],
+    ['patronus','Патронус','Patronus','fa-paw','#4a7aa8','Патронус и анимагия','Patronus and Animagus training'],
+    ['greenhouse','Теплица','Greenhouse','fa-seedling','#3a7a3a','Растения и уход','Your plants and their care'],
+    ['divination','Прорицания','Divination','fa-eye','#5a3a7a','Гадания и пророчества','Fortunes and prophecies'],
+    ['creatures','Существа','Creatures','fa-dragon','#7a3a2a','Питомцы и бестиарий','Pets and bestiary'],
+    ['frogcards','Карточки','Frog Cards','fa-frog','#6a4a2a','Коллекция карточек','Chocolate Frog card collection'],
+    ['quidditch','Квиддич','Quidditch','fa-broom','#8a6a1a','Лига, матчи и команда','League, fixtures and your team'],
+    ['ministry','Министерство','Ministry','fa-landmark','#3a3a4a','Официальные уведомления','Official notices and warnings'],
     ['appearance','Оформление','Appearance','fa-palette','#8d9acb','Темы и обои','Themes and wallpapers'],
     ['settings','Настройки','Settings','fa-gear','#89909c','Настройки телефона','Phone settings',true],
     ['appstore','App Store','App Store','fa-store','#559ce6','Приложения твоего телефона','Apps for your phone',true],
@@ -49,6 +57,6 @@ export function phoneAppInstalled(settings,id){
 export function phoneTagApp(kind){
     return ({sms:'list',out:'list',contact:'contacts',call:'phone',tweet:'tw',insta:'ig',igdm:'ig',igact:'ig',ignotify:'ig',igstory:'ig',
         chan:'chans',anon:'chans',anonbust:'chans',plan:'calendar',bank:'bank',
-        points:'house',score:'house',housechat:'house',sorted:'house',spell:'spells',potion:'potions',ingredient:'potions',invite:'invites',class:'timetable',homework:'timetable',grade:'report',club:'clubs',hogsmeade:'hogsmeade',dance:'dances',letter:'letters'})[kind.toLowerCase()]||null;
+        points:'house',score:'house',housechat:'house',sorted:'house',spell:'spells',potion:'potions',ingredient:'potions',invite:'invites',class:'timetable',homework:'timetable',grade:'report',club:'clubs',hogsmeade:'hogsmeade',dance:'dances',letter:'letters',wand:'wand',patronus:'patronus',animagus:'patronus',plant:'greenhouse',prophecy:'divination',creature:'creatures',frog:'frogcards',frogcard:'frogcards',quidditch:'quidditch',ministry:'ministry'})[kind.toLowerCase()]||null;
 }
 export function phonePlatformApp(platform){return ({twitter:'tw',instagram:'ig',onlyfans:'of',channel:'chans',channels:'chans',phone:'events',web:'browser',map:'maps'})[platform]||phoneAppId(platform);}

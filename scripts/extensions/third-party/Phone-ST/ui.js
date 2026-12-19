@@ -102,6 +102,7 @@ import { getTwitch, findStream, refreshStreams, tickStream, donateToStream, star
 import { renderNotesApp } from './notes-ui.js';
 import { renderHogwartsApp } from './hogwarts-ui.js';
 import { HOGWARTS_APPS, hogState, inviteList, homeworkList } from './hogwarts.js';
+import { worldState, ministryUnread } from './hogwarts-world.js';
 import {
     tinderEnabled, getTinder, getTinderMe, saveTinderMe, setTinderMePhoto,
     addTinderProfiles, currentCard, findProfile, swipeTinder, undoSwipe,
@@ -659,6 +660,9 @@ function syncPhoneViewOwner() {
 
 function hogInviteBadge() {
     try { return inviteList(hogState()).filter(i => i.status === 'pending').length; } catch (e) { return 0; }
+}
+function hogMinistryBadge() {
+    try { return ministryUnread(worldState()); } catch (e) { return 0; }
 }
 function hogHomeworkBadge() {
     try { return homeworkList(hogState()).filter(h => !h.done).length; } catch (e) { return 0; }
@@ -1565,6 +1569,14 @@ function renderHome(screen) {
                 <div class="gp-app" data-app="hogsmeade"><div class="gp-app-icon gp-app-hogsmeade">${ic('fa-signs-post')}</div><div class="gp-app-name">Hogsmeade</div></div>
                 <div class="gp-app" data-app="dances"><div class="gp-app-icon gp-app-dances">${ic('fa-champagne-glasses')}</div><div class="gp-app-name">Dances</div></div>
                 <div class="gp-app" data-app="letters"><div class="gp-app-icon gp-app-letters">${ic('fa-heart')}</div><div class="gp-app-name">Love Letters</div></div>
+                <div class="gp-app" data-app="wand"><div class="gp-app-icon gp-app-wand">${ic('fa-wand-sparkles')}</div><div class="gp-app-name">Wand</div></div>
+                <div class="gp-app" data-app="patronus"><div class="gp-app-icon gp-app-patronus">${ic('fa-paw')}</div><div class="gp-app-name">Patronus</div></div>
+                <div class="gp-app" data-app="greenhouse"><div class="gp-app-icon gp-app-greenhouse">${ic('fa-seedling')}</div><div class="gp-app-name">Greenhouse</div></div>
+                <div class="gp-app" data-app="divination"><div class="gp-app-icon gp-app-divination">${ic('fa-eye')}</div><div class="gp-app-name">Divination</div></div>
+                <div class="gp-app" data-app="creatures"><div class="gp-app-icon gp-app-creatures">${ic('fa-dragon')}</div><div class="gp-app-name">Creatures</div></div>
+                <div class="gp-app" data-app="frogcards"><div class="gp-app-icon gp-app-frogcards">${ic('fa-frog')}</div><div class="gp-app-name">Frog Cards</div></div>
+                <div class="gp-app" data-app="quidditch"><div class="gp-app-icon gp-app-quidditch">${ic('fa-broom')}</div><div class="gp-app-name">Quidditch</div></div>
+                <div class="gp-app" data-app="ministry"><div class="gp-app-icon gp-app-ministry">${ic('fa-landmark')}${hogMinistryBadge() ? `<span class="gp-app-badge">${hogMinistryBadge()}</span>` : ''}</div><div class="gp-app-name">Ministry</div></div>
                 <div class="gp-app" data-app="notes"><div class="gp-app-icon gp-app-notes">${ic('fa-note-sticky')}</div><div class="gp-app-name">Заметки</div></div>
                 <div class="gp-app" data-app="calendar"><div class="gp-app-icon gp-app-calendar">${ic('fa-calendar-days')}${plansBadgeCount()>0 ? `<span class="gp-app-badge">${plansBadgeCount()}</span>` : ''}</div><div class="gp-app-name">Календарь</div></div>
                 ${tinderEnabled() ? `

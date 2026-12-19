@@ -9,6 +9,7 @@
 
 import { getMeta, saveMeta, getPhoneMessageText, stripThink, isPhoneAppInstalled } from './state.js';
 import { generateRaw } from '../../../../script.js';
+import { worldSync, worldInjectBlock } from './hogwarts-world.js';
 
 export const HOUSES = ['Gryffindor', 'Hufflepuff', 'Ravenclaw', 'Slytherin'];
 export const HOUSE_STYLE = {
@@ -17,23 +18,24 @@ export const HOUSE_STYLE = {
     Ravenclaw: { color: '#1d3b78', accent: '#a7743a', animal: 'fa-feather-pointed', motto: 'Wit, learning and wisdom' },
     Slytherin: { color: '#1a5c38', accent: '#a9b4ad', animal: 'fa-staff-snake', motto: 'Ambition, cunning and resourcefulness' },
 };
-export const HOGWARTS_APPS = ['house', 'spells', 'potions', 'invites', 'timetable', 'report', 'sorting', 'clubs', 'hogsmeade', 'dances', 'letters'];
+export const HOGWARTS_APPS = ['house', 'spells', 'potions', 'invites', 'timetable', 'report', 'sorting', 'clubs', 'hogsmeade', 'dances', 'letters',
+    'wand', 'patronus', 'greenhouse', 'divination', 'creatures', 'frogcards', 'quidditch', 'ministry'];
 
 const KINDS = 'points|score|spell|potion|ingredient|invite|housechat|sorted|class|homework|grade|club|hogsmeade|dance|letter';
 const TAG_RE = new RegExp(`<!--\\s*tel:(${KINDS}):(\\{[\\s\\S]*?\\})\\s*-->`, 'gi');
 const SPELL_STATUS = ['heard of', 'learning', 'learned', 'mastered'];
 
-function hash32(str) {
+export function hash32(str) {
     let h = 2166136261;
     for (const ch of String(str)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
     return (h >>> 0).toString(36);
 }
-function safeJson(raw) {
+export function safeJson(raw) {
     try { return JSON.parse(raw); } catch { /* fall through */ }
     try { return JSON.parse(String(raw).replace(/[“”]/g, '"').replace(/,\s*([}\]])/g, '$1')); } catch { return null; }
 }
-const str = (v, max = 400) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
-const norm = (v) => str(v).toLowerCase();
+export const str = (v, max = 400) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+export const norm = (v) => str(v).toLowerCase();
 export function canonicalHouse(v) {
     const n = norm(v);
     return HOUSES.find((h) => n === h.toLowerCase() || (n && h.toLowerCase().startsWith(n))) || '';
@@ -61,10 +63,10 @@ export function hogStore() {
     return h;
 }
 
-function chatMessages() {
+export function chatMessages() {
     try { return SillyTavern.getContext()?.chat || []; } catch { return []; }
 }
-function storyName(fallback = 'You') {
+export function storyName(fallback = 'You') {
     try { return SillyTavern.getContext()?.name1 || fallback; } catch { return fallback; }
 }
 
@@ -542,7 +544,7 @@ export function houseMembers(s = hogState()) {
     return [...new Set(s.chat.filter((c) => !c.mine && norm(c.from) !== me).map((c) => c.from))].slice(0, 12);
 }
 
-function parseJsonObject(text) {
+export function parseJsonObject(text) {
     const t = String(text || '');
     const start = t.indexOf('{');
     const end = t.lastIndexOf('}');
@@ -550,7 +552,7 @@ function parseJsonObject(text) {
     return safeJson(t.slice(start, end + 1));
 }
 
-function recentStory(max = 14) {
+export function recentStory(max = 14) {
     const chat = chatMessages();
     const lines = [];
     for (let i = chat.length - 1; i >= 0 && lines.length < max; i--) {
@@ -663,6 +665,7 @@ export function hogwartsSync({ silent = false } = {}) {
             out.push({ text: `${str(j.name || j.club, 40)} · ${ev === 'joined' ? 'you joined!' : ev === 'left' ? 'you left' : str(j.text, 60) || (ev === 'meeting' ? 'meeting' + (str(j.when) ? ' ' + str(j.when, 30) : '') : 'news')}`, icon: 'fa-people-group', app: 'clubs' });
         }
     }
+    out.push(...worldSync(silent));
     if (store.seen.length > 2000) store.seen.splice(0, store.seen.length - 2000);
     if (seen.size !== new Set(hogStore().seen).size || out.length) saveMeta();
     return out;
@@ -762,13 +765,15 @@ export function hogwartsInjectBlock() {
     if (on('sorting') && store.quiz && chatMessages().length - (store.quiz.chatLength || 0) <= 6) {
         parts.push(`${me} just took a Sorting quiz on their phone and got ${store.quiz.house}${s.house && s.house !== store.quiz.house ? ` (though they are in ${s.house})` : ''}. Friends may tease or ask about it.`);
     }
+    const world = worldInjectBlock();
+    if (world) parts.push(world);
     return parts.join('\n');
 }
 
 /** Short tracking rules for quiet mode (no incoming messages, but tracking apps keep working). */
 export function hogwartsQuietRule() {
     const on = (id) => isPhoneAppInstalled(id);
-    const kinds = [on('house') ? 'tel:points, tel:score' : '', on('spells') ? 'tel:spell' : '', on('potions') ? 'tel:potion, tel:ingredient' : '', on('timetable') ? 'tel:class' : '', on('report') ? 'tel:grade' : '', on('clubs') ? 'tel:club' : '', on('hogsmeade') ? 'tel:hogsmeade' : '', on('dances') ? 'tel:dance' : '', on('letters') ? 'tel:letter' : ''].filter(Boolean);
+    const kinds = [on('house') ? 'tel:points, tel:score' : '', on('spells') ? 'tel:spell' : '', on('potions') ? 'tel:potion, tel:ingredient' : '', on('timetable') ? 'tel:class' : '', on('report') ? 'tel:grade' : '', on('clubs') ? 'tel:club' : '', on('hogsmeade') ? 'tel:hogsmeade' : '', on('dances') ? 'tel:dance' : '', on('letters') ? 'tel:letter' : '', ['wand', 'patronus', 'greenhouse', 'divination', 'creatures', 'frogcards', 'quidditch', 'ministry'].some(on) ? 'world' : ''].filter(Boolean);
     if (!kinds.length) return '';
-    return hogwartsInjectBlock().split('\n').filter((l) => /^(HOGWARTS|HOUSE POINTS|TOURNAMENT|SPELLS|POTIONS|SORTING|TIMETABLE|GRADES|CLUBS|HOGSMEADE|DANCES|LOVE LETTERS)/.test(l)).join('\n');
+    return hogwartsInjectBlock().split('\n').filter((l) => /^(HOGWARTS|HOUSE POINTS|TOURNAMENT|SPELLS|POTIONS|SORTING|TIMETABLE|GRADES|CLUBS|HOGSMEADE|DANCES|LOVE LETTERS|WAND|PATRONUS|GREENHOUSE|DIVINATION|MAGICAL CREATURES|CHOCOLATE FROGS|QUIDDITCH|MINISTRY)/.test(l)).join('\n');
 }

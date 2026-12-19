@@ -73,6 +73,9 @@ house) and Clubs & Societies (join or leave; meetings and news from the story). 
 Life apps (`hogwarts-life-ui.js`): Hogsmeade (weekends, permission slip, plan your day, places visited), Dances
 (balls from the story, ask someone by owl, outfit, dance card) and Love Letters (receive signed or secret-admirer
 letters, guess who sent them, write your own, signed or not). Tags: `tel:hogsmeade`, `tel:dance`, `tel:letter`.
+World apps (`hogwarts-world.js` / `hogwarts-world-ui.js`): Wand, Patronus & Animagus, Greenhouse (water, feed,
+prune, sing), Divination (ask for a reading; prophecies from the story), Creatures (pets and a bestiary), Chocolate Frog
+Cards (open frogs, collect 24 cards), Quidditch (league table, fixtures, your position) and Ministry alerts.
 
 **Wizarding world** (`wizarding.js`, on by default, switch in the phone's Settings): Messages becomes Owl Post,
 the bank becomes Gringotts (a vault in Galleons) and the shop becomes Diagon Alley (wand, robe, book, apothecary,
