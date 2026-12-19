@@ -15,7 +15,7 @@ export const CUSTOM_ICON_FILES = {
     // Other phone apps
     'phone': 'phone', 'contacts': 'contacts', 'events': 'events', 'onlyfans': 'of', 'channels': 'chans',
     'casino': 'casino', 'browser': 'browser', 'maps': 'maps', 'discord': 'discord', 'twitch': 'twitch',
-    'notes': 'notes', 'calendar': 'calendar', 'tinder': 'tinder', 'app-store': 'appstore',
+    'notes': 'notes', 'calendar': 'calendar', 'amortentia': 'tinder', 'app-store': 'appstore',
     'settings': 'settings', 'appearance': 'appearance',
 };
 

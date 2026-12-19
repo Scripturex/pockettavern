@@ -1353,7 +1353,7 @@ function lockNotifications() {
             if (!isPhoneAppInstalled(phoneAppForThread(t.key)) || !t.unread || !t.last) continue;
             out.push({
                 icon: phoneAppForThread(t.key)==='tinder'?'fa-fire':t.isGroup ? 'fa-user-group' : 'fa-comment-dots',
-                title: phoneAppForThread(t.key)==='tinder'?'Tinder · '+t.name:t.name,
+                title: phoneAppForThread(t.key)==='tinder'?wizName('tinder', 'Tinder')+' · '+t.name:t.name,
                 text: t.last.photoDesc && !t.last.text ? 'Фото' : (t.last.text || ''),
                 count: t.unread, time:t.last.eventId||`${t.last.idx}:${t.last.tagStart||0}`,
                 go: () => { currentThreadKey = t.key; goto('thread'); },
@@ -1581,8 +1581,8 @@ function renderHome(screen) {
                 <div class="gp-app" data-app="calendar"><div class="gp-app-icon gp-app-calendar">${ic('fa-calendar-days')}${plansBadgeCount()>0 ? `<span class="gp-app-badge">${plansBadgeCount()}</span>` : ''}</div><div class="gp-app-name">Календарь</div></div>
                 ${tinderEnabled() ? `
                 <div class="gp-app" data-app="tinder">
-                    <div class="gp-app-icon gp-app-tinder">${ic('fa-fire')}${matchBadge() > 0 ? `<span class="gp-app-badge">${matchBadge()}</span>` : ''}</div>
-                    <div class="gp-app-name">Tinder</div>
+                    <div class="gp-app-icon gp-app-tinder">${ic(wizIcon('tinder', 'fa-fire'))}${matchBadge() > 0 ? `<span class="gp-app-badge">${matchBadge()}</span>` : ''}</div>
+                    <div class="gp-app-name">${wizName('tinder', 'Tinder')}</div>
                 </div>` : ''}
                 <div class="gp-app" data-app="appstore"><div class="gp-app-icon gp-app-appstore"><i class="fa-solid fa-store"></i></div><div class="gp-app-name">App Store</div></div>
                 <div class="gp-app" data-app="settings"><div class="gp-app-icon gp-app-settings">${ic('fa-gear')}</div><div class="gp-app-name">Настройки</div></div>
@@ -5114,7 +5114,7 @@ function renderTinder(screen) {
         <div class="gp-tin-skin">
             <div class="gp-header gp-thread-header gp-tin-head">
                 <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
-                <div class="gp-title gp-title-app"><i class="fa-solid fa-fire gp-tin-flame"></i> Tinder</div>
+                <div class="gp-title gp-title-app"><i class="fa-solid ${wizIcon('tinder', 'fa-fire')} gp-tin-flame"></i> ${wizName('tinder', 'Tinder')}</div>
                 <button class="gp-iconbtn" id="gp-tin-me" title="Моя анкета">${ic('fa-user-pen')}</button>
                 <button class="gp-iconbtn gp-tin-matchbtn" id="gp-tin-matches" title="Мэтчи">${ic('fa-comment-dots')}${badge ? `<span class="gp-app-badge">${badge}</span>` : ''}</button>
                 <button class="gp-iconbtn" id="gp-tin-more" title="Ещё анкеты" ${_tinBusy ? 'disabled' : ''}>${ic(_tinBusy ? 'fa-spinner fa-spin' : 'fa-rotate')}</button>
@@ -5133,7 +5133,7 @@ function renderTinder(screen) {
                         </div>
                     </div>` : `
                     <div class="gp-tin-empty">
-                        <div class="gp-empty-icon"><i class="fa-solid fa-fire gp-tin-flame"></i></div>
+                        <div class="gp-empty-icon"><i class="fa-solid ${wizIcon('tinder', 'fa-fire')} gp-tin-flame"></i></div>
                         <div class="gp-empty-title">Анкеты кончились</div>
                         <div class="gp-empty-text">Нажми ↻ — подтянутся новые люди${getTinderMe() ? '' : '.<br>Сначала лучше заполнить свою анкету'}</div>
                     </div>`}

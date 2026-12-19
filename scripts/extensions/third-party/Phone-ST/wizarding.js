@@ -1,5 +1,5 @@
 // Wizarding world: Messages becomes Owl Post, the bank Gringotts (money in Galleons), the shop Diagon Alley,
-// Twitter the Daily Prophet and Instagram Moving Pictures. One switch in Settings turns it on or off; the apps' data and tags stay the same.
+// Twitter the Daily Prophet, Instagram Moving Pictures and Tinder Amortentia. One switch in Settings turns it on or off; the apps' data and tags stay the same.
 import { getSettings } from './state.js';
 import { PHONE_APPS } from './phone-apps.js';
 
@@ -10,6 +10,7 @@ export const WIZ_APPS = {
     bank: { en: 'Gringotts', icon: 'fa-building-columns', descriptionEn: 'Your vault: Galleons, payments and debts' },
     tw: { en: 'Daily Prophet', icon: 'fa-newspaper', descriptionEn: 'Wizarding news, gossip columns and posts' },
     ig: { en: 'Moving Pictures', icon: 'fa-camera-retro', descriptionEn: 'Photos that move, stories and Direct' },
+    tinder: { en: 'Amortentia', icon: 'fa-heart-pulse', descriptionEn: 'Swipe on witches and wizards, matches and owls' },
     shop: { en: 'Diagon Alley', icon: 'fa-hat-wizard', descriptionEn: 'Wands, robes, books and sweets, delivered by owl' },
 };
 const originals = {};
@@ -52,6 +53,7 @@ export function wizardingInjectLine() {
     if (!wizarding()) return '';
     return 'WIZARDING WORLD: on this phone Messages is called Owl Post (letters may be delivered by owl), the bank is Gringotts '
         + '(money is in Galleons; 1 Galleon = 17 Sickles = 493 Knuts), the shop is Diagon Alley (orders arrive by owl), '
+        + 'the dating app (Tinder) is Amortentia, where witches and wizards swipe on each other, '
         + 'Twitter is the Daily Prophet feed (wizarding news, gossip columns and posts by witches and wizards) and Instagram is Moving Pictures (wizarding photos that move). '
         + 'Keep phone texts, bank entries and orders in that world. The phone tags themselves stay exactly the same.';
 }

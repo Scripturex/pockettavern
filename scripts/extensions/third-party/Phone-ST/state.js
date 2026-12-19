@@ -161,10 +161,17 @@ export function getSettings() {
     if (!s.hogwartsAppsTrim1) {
         s.hogwartsAppsTrim1 = true;
         if (!s.removedPhoneApps || typeof s.removedPhoneApps !== 'object') s.removedPhoneApps = {};
-        for (const id of ['of', 'chans', 'casino', 'browser', 'discord', 'twitch', 'tinder']) s.removedPhoneApps[id] = true;
+        for (const id of ['of', 'chans', 'casino', 'discord', 'twitch']) s.removedPhoneApps[id] = true;
         s.phoneActivityVersion = (Number(s.phoneActivityVersion) || 0) + 1;
         const dock = s.homeLayout?.dock;
-        if (Array.isArray(dock) && dock.includes('browser') && !dock.includes('calendar')) dock[dock.indexOf('browser')] = 'calendar';
+    }
+    // Browser and Tinder (now Amortentia) stay after all: undo the first trim for those two.
+    if (!s.hogwartsAppsTrim2) {
+        s.hogwartsAppsTrim2 = true;
+        if (s.removedPhoneApps && typeof s.removedPhoneApps === 'object') { delete s.removedPhoneApps.browser; delete s.removedPhoneApps.tinder; }
+        s.phoneActivityVersion = (Number(s.phoneActivityVersion) || 0) + 1;
+        const dock = s.homeLayout?.dock;
+        if (Array.isArray(dock) && !dock.includes('browser') && dock.includes('calendar')) dock[dock.indexOf('calendar')] = 'browser';
     }
     if (!Array.isArray(s.themePresets)) s.themePresets = [];
     else s.themePresets = s.themePresets.filter(p => p && typeof p === 'object' && typeof p.id === 'string');

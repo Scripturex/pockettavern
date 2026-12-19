@@ -30,8 +30,8 @@ export function disposePhoneHome(screen){if(screen){screen.querySelectorAll('.gp
 function save(){saveSettingsDebounced();}
 function layout(templates){
     const settings=getSettings();let changed=false;
-    if(!settings.homeLayout||typeof settings.homeLayout!=='object'){settings.homeLayout={version:1,entries:[],dock:['list','phone','calendar','maps'],widgets:[]};changed=true;}
-    const h=settings.homeLayout;h.entries=Array.isArray(h.entries)?h.entries:[];h.widgets=Array.isArray(h.widgets)?h.widgets:[];h.dock=Array.isArray(h.dock)?h.dock.slice(0,4):['list','phone','calendar','maps'];
+    if(!settings.homeLayout||typeof settings.homeLayout!=='object'){settings.homeLayout={version:1,entries:[],dock:['list','phone','browser','maps'],widgets:[]};changed=true;}
+    const h=settings.homeLayout;h.entries=Array.isArray(h.entries)?h.entries:[];h.widgets=Array.isArray(h.widgets)?h.widgets:[];h.dock=Array.isArray(h.dock)?h.dock.slice(0,4):['list','phone','browser','maps'];
     const before=JSON.stringify([h.entries,h.dock,h.widgets]);
     while(h.dock.length<4)h.dock.push(null);
     const used=new Set();h.dock=h.dock.map(app=>{if(!known.has(app)||used.has(app))return null;used.add(app);return app;});

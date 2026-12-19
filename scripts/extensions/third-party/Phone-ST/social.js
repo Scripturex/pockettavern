@@ -35,6 +35,7 @@ import { lang } from './i18n.js';
 import { getBank, addTransaction, privateBankPrompt } from './bank.js';
 import { logReq, logOk, logFail } from './debug-log.js';
 import { addIgActivity } from './instagram-state.js';
+import { wizarding } from './wizarding.js';
 
 function requirePhoneApp(app) {
     if (!isPhoneAppInstalled(app)) throw Object.assign(new Error('Приложение удалено. Его можно установить в App Store.'), { name: 'AbortError' });
@@ -2225,7 +2226,7 @@ export async function generateTinderDeck(me = null, existing = [], allowKnown = 
     const prompt = `${await taskHeader(`invent people who show up in ${getUserName()}'s dating app right now.`)}
 ${meBlock}
 ${allowKnown ? `${contactsBlock()}\nONE of these profiles MAY be a person ${getUserName()} already knows from the story (set "known": true and use their real name) — only if it is genuinely plausible that they are single and on a dating app. If nothing fits, make them all strangers.\n` : ''}${existing.length ? `Already shown (do NOT repeat these people):\n${existing.slice(0, 12).map(x => `- ${x}`).join('\n')}\n` : ''}
-Write 4-5 profiles of people who live in this world and city. Each one must be a PLAYABLE character, not a label — someone a reader would want to talk to.
+${wizarding() ? 'This dating app is Amortentia, used by witches and wizards. Every profile is an adult witch or wizard (or someone else from the wizarding world): give them wizarding jobs, their old house or school, their wand, pets and magical hobbies, and keep "voice" to robes, brooms and what is in their bag.\n' : ''}Write 4-5 profiles of people who live in this world and city. Each one must be a PLAYABLE character, not a label — someone a reader would want to talk to.
 
 Make all profiles adults, distinct in age, build, background, temperament and motives. Show traits through specific habits/possessions rather than generic adjectives. Give each an individual ritual/object and a contradiction. Use numeric ages and measurements.
 
