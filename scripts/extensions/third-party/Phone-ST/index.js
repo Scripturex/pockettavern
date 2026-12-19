@@ -39,6 +39,13 @@ if (!document.getElementById('glassphone-enchanted-css')) {
     link.href = new URL('./enchanted.css', import.meta.url).href;
     document.head.appendChild(link);
 }
+if (!document.getElementById('glassphone-houses-css')) {
+    const link = document.createElement('link');
+    link.id = 'glassphone-houses-css';
+    link.rel = 'stylesheet';
+    link.href = new URL('./houses.css', import.meta.url).href;
+    document.head.appendChild(link);
+}
 if (!document.getElementById('glassphone-hogwarts-css')) {
     const link = document.createElement('link');
     link.id = 'glassphone-hogwarts-css';

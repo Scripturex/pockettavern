@@ -453,7 +453,7 @@ function createPhone() {
 }
 
 // ═══ Скины и кастомный CSS ═══
-const SKINS = ['arcane', 'liquid', 'indigo', 'quiet', 'sunset', 'zephyr', 'neon', 'noir', 'fern', 'lcd', 'void', 'porcelain', 'minimal'];
+const SKINS = ['arcane', 'gryffindor', 'slytherin', 'ravenclaw', 'hufflepuff', 'liquid', 'indigo', 'quiet', 'sunset', 'zephyr', 'neon', 'noir', 'fern', 'lcd', 'void', 'porcelain', 'minimal'];
 
 // Варианты уведомлений. Разметка у всех одна — отличается только оформление,
 // поэтому переключение не трогает ни один из ~40 вызовов toast().
@@ -467,8 +467,15 @@ const TOAST_STYLES = [
     { id: 'editorial', name: 'Редакторский' },
 ];
 const LEGACY_SKINS = { rose: 'sunset', emerald: 'fern', mono: 'lcd' };
+// House themes: the Enchanted look in house colors, with the house picture as the background.
+const HOUSE_SKINS = ['gryffindor', 'slytherin', 'ravenclaw', 'hufflepuff'];
+const houseWallpaper = (skin) => HOUSE_SKINS.includes(skin) ? new URL(`./assets/houses/${skin}.jpg`, import.meta.url).href : '';
 const THEME_INFO = [
     { id: 'arcane', name: 'Enchanted', note: 'Brass, starlight and parchment', colors: ['#e8c36a', '#b07a2a', '#1b1538'] },
+    { id: 'gryffindor', name: 'Gryffindor', note: 'Scarlet and gold, the lion', colors: ['#e8c36a', '#b5322f', '#4a0f12'] },
+    { id: 'slytherin', name: 'Slytherin', note: 'Emerald and silver, the serpent', colors: ['#d4dcd8', '#2f8a5c', '#0d2a1c'] },
+    { id: 'ravenclaw', name: 'Ravenclaw', note: 'Midnight blue and bronze, the eagle', colors: ['#d9b46e', '#4a6fb0', '#101a33'] },
+    { id: 'hufflepuff', name: 'Hufflepuff', note: 'Black and honey gold, the badger', colors: ['#f0c94a', '#a8862e', '#1a1608'] },
     { id: 'liquid', name: 'Жидкое стекло', note: 'Блики, глубина и воздух', colors: ['#a8d7ff', '#b3eedc', '#e9f4ff'] },
     { id: 'indigo', name: 'Индиго', note: 'Синее сияние', colors: ['#6a8dff', '#9a6aff', '#4aaaff'] },
     { id: 'quiet', name: 'Тихий', note: 'Графит и роза', colors: ['#e79bb4', '#c9738f', '#2a2927'] },
@@ -537,8 +544,10 @@ export function applySkin() {
         const skin = LEGACY_SKINS[savedSkin] || (SKINS.includes(savedSkin) ? savedSkin : 'indigo');
         if (savedSkin !== skin) { getSettings().skin = skin; saveSettingsDebounced(); }
         if (skin !== 'indigo') ph.classList.add(`gp-skin-${skin}`);
+        if (HOUSE_SKINS.includes(skin)) ph.classList.add('gp-skin-arcane', 'gp-skin-house');
         if (document.body) document.body.classList.remove(...[...document.body.classList].filter(c => c.startsWith('gp-theme-')));
         document.body?.classList.add(`gp-theme-${skin}`);
+        if (HOUSE_SKINS.includes(skin)) document.body?.classList.add('gp-theme-arcane');
 
         const c = normalizedThemeCustom();
         const theme = THEME_INFO.find(x => x.id === skin) || THEME_INFO[0];
@@ -621,7 +630,7 @@ export function applySkin() {
 export function applyWallpaper() {
     const ph = document.getElementById('gp-phone');
     if (!ph) return;
-    const url = getSettings().wallpaper || '';
+    const url = getSettings().wallpaper || houseWallpaper(getSettings().skin);
     let layer = ph.querySelector('.gp-wallpaper');
     if (url) {
         if (!layer) {
@@ -1614,7 +1623,7 @@ function renderAppearance(screen) {
     const cssMode = _appearanceCssMode;
     const cards = THEME_INFO.map(t => `
         <button class="gp-theme-card${(!cssMode && t.id === skin) ? ' gp-active' : ''}" data-skin="${t.id}" type="button">
-            <span class="gp-theme-preview gp-preview-${t.id}">
+            <span class="gp-theme-preview gp-preview-${t.id}"${HOUSE_SKINS.includes(t.id) ? ` style="background:url('${houseWallpaper(t.id)}') center 40% / cover"` : ''}>
                 <span class="gp-preview-island"></span>
                 <span class="gp-preview-lines"><i></i><i></i><i></i></span>
                 <span class="gp-preview-dock">${t.colors.map(c => `<i style="background:${c}"></i>`).join('')}</span>
@@ -1809,6 +1818,8 @@ function renderAppearance(screen) {
         _centerActiveTheme = true;   // выбранная карточка встаёт по центру
         _appearanceCssMode = false; // выбор обычной темы выходит из CSS-режима
         getSettings().skin = nextSkin;
+        // A house theme brings its own picture; your own photo can still be put back on top.
+        if (HOUSE_SKINS.includes(nextSkin)) getSettings().wallpaper = '';
         saveSettingsDebounced();
         applySkin();
         const select = document.getElementById('gp-set-skin');

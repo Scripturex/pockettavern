@@ -1,0 +1,85 @@
+/* ═══ House themes: Gryffindor, Slytherin, Ravenclaw, Hufflepuff ═══
+   Each is the Enchanted theme (the phone also gets .gp-skin-arcane) recoloured for its house,
+   with the house picture from assets/houses/ as the background. */
+
+/* The night sky behind the picture, in house colours (shows while the picture loads) */
+#gp-phone#gp-phone.gp-skin-gryffindor { background: linear-gradient(175deg, #4a0f12, #2a080a 55%, #160405) !important; }
+#gp-phone#gp-phone.gp-skin-slytherin { background: linear-gradient(175deg, #0d2a1c, #08180f 55%, #040c08) !important; }
+#gp-phone#gp-phone.gp-skin-ravenclaw { background: linear-gradient(175deg, #101a33, #0a1122 55%, #050913) !important; }
+#gp-phone#gp-phone.gp-skin-hufflepuff { background: linear-gradient(175deg, #1a1608, #110e05 55%, #080702) !important; }
+
+/* Lighter veil on the home screen so the picture shows; a deeper one inside apps so text stays readable */
+#gp-phone.gp-skin-house .gp-wallpaper::after { background: linear-gradient(180deg, rgba(0,0,0,.5) 0%, rgba(0,0,0,.08) 16%, rgba(0,0,0,.12) 72%, rgba(0,0,0,.55) 100%); }
+#gp-phone.gp-skin-house:not(:has(#gp-screen .gp-home-os)) .gp-wallpaper::after { background: rgba(6, 5, 10, .74); }
+#gp-phone.gp-skin-gryffindor:not(:has(#gp-screen .gp-home-os)) .gp-wallpaper::after { background: rgba(26, 5, 7, .76); }
+#gp-phone.gp-skin-slytherin:not(:has(#gp-screen .gp-home-os)) .gp-wallpaper::after { background: rgba(3, 14, 9, .76); }
+#gp-phone.gp-skin-ravenclaw:not(:has(#gp-screen .gp-home-os)) .gp-wallpaper::after { background: rgba(4, 8, 20, .76); }
+#gp-phone.gp-skin-hufflepuff:not(:has(#gp-screen .gp-home-os)) .gp-wallpaper::after { background: rgba(10, 8, 2, .76); }
+
+/* The gem at the top takes the house colour */
+#gp-phone#gp-phone.gp-skin-gryffindor > .gp-island { background: radial-gradient(circle at 35% 30%, #ffe3a3 0 8%, #e0413a 22%, #8e1414 58%, #3a0505) !important; box-shadow: 0 0 0 1px #4a2c16, 0 0 14px rgba(240, 70, 50, .7), inset 0 -3px 6px rgba(0,0,0,.5) !important; animation: none; }
+#gp-phone#gp-phone.gp-skin-slytherin > .gp-island { background: radial-gradient(circle at 35% 30%, #e6fff0 0 8%, #3fbf7f 22%, #0f6b3c 58%, #032312) !important; border-color: #b9c4c0 !important; box-shadow: 0 0 0 1px #2a3330, 0 0 14px rgba(60, 200, 130, .7), inset 0 -3px 6px rgba(0,0,0,.5) !important; animation: none; }
+#gp-phone#gp-phone.gp-skin-ravenclaw > .gp-island { background: radial-gradient(circle at 35% 30%, #e3efff 0 8%, #4f86e0 22%, #1c3f8e 58%, #07142e) !important; box-shadow: 0 0 0 1px #4a2c16, 0 0 14px rgba(80, 140, 240, .7), inset 0 -3px 6px rgba(0,0,0,.5) !important; animation: none; }
+#gp-phone#gp-phone.gp-skin-hufflepuff > .gp-island { background: radial-gradient(circle at 35% 30%, #fff6d0 0 8%, #f2c43a 22%, #9a7414 58%, #2e2205) !important; box-shadow: 0 0 0 1px #4a2c16, 0 0 14px rgba(240, 200, 60, .7), inset 0 -3px 6px rgba(0,0,0,.5) !important; animation: none; }
+
+/* ── Slytherin trades brass for silver ── */
+#gp-phone.gp-skin-slytherin {
+    --gp-accent-a-rgb: 212, 220, 216;
+    --gp-glass: rgba(200, 220, 210, .07); --gp-glass-strong: rgba(200, 220, 210, .12);
+    --gp-border: rgba(200, 214, 208, .55); --gp-border-soft: rgba(200, 214, 208, .24);
+    --gp-text: #e8efeb; --gp-text-dim: rgba(196, 212, 204, .62);
+    --gp-theme-frame: #b9c4c0;
+}
+#gp-phone#gp-phone.gp-skin-slytherin {
+    border-color: #1f2a26;
+    box-shadow:
+        0 0 0 3px #c9d2ce, 0 0 0 5px #1f2a26, 0 0 0 9px #8e9a96, 0 0 0 10px #eef3f1, 0 0 0 12px #17201c,
+        0 0 50px 14px rgba(80, 200, 140, .2), 0 40px 90px rgba(0,0,0,.75),
+        inset 0 0 60px rgba(0,0,0,.55), inset 0 0 0 1px rgba(220, 235, 228, .35) !important;
+}
+#gp-phone.gp-skin-slytherin::before,
+#gp-phone.gp-skin-slytherin::after,
+#gp-phone.gp-skin-slytherin .gp-homebar { filter: grayscale(1) brightness(1.35); }
+#gp-phone#gp-phone.gp-skin-slytherin > .gp-statusbar,
+#gp-phone.gp-skin-slytherin .gp-status-right::before { color: #d4dcd8; }
+#gp-phone.gp-skin-slytherin .gp-title,
+#gp-phone.gp-skin-slytherin .gp-hog-title,
+#gp-phone.gp-skin-slytherin .gp-home-clock,
+#gp-phone.gp-skin-slytherin .gp-lock-clock { background-image: linear-gradient(180deg, #ffffff, #c9d3cf 55%, #7d8a85); }
+#gp-phone.gp-skin-slytherin .gp-home-date,
+#gp-phone.gp-skin-slytherin .gp-lock-date { color: #c9d6cf; }
+#gp-phone.gp-skin-slytherin .gp-app-icon {
+    color: #10241a !important;
+    background:
+        radial-gradient(circle at 50% 50%, transparent 56%, rgba(20, 40, 30, .5) 57%, transparent 60%),
+        radial-gradient(circle at 32% 26%, #ffffff, #d6dedb 28%, #8f9c97 62%, #3d4844) !important;
+    border-color: #1f2a26 !important;
+    box-shadow: 0 0 0 1.5px #c9d2ce, 0 6px 14px rgba(0,0,0,.55), inset 0 -4px 8px rgba(20, 40, 30, .5), inset 0 3px 5px rgba(255,255,255,.6) !important;
+}
+#gp-phone.gp-skin-slytherin .gp-app-name { color: #e4ebe7; }
+
+/* House-coloured coins for the other three */
+#gp-phone.gp-skin-gryffindor .gp-app-icon { color: #4a0d0d !important; }
+#gp-phone.gp-skin-ravenclaw .gp-app-icon {
+    color: #13254a !important;
+    background:
+        radial-gradient(circle at 50% 50%, transparent 56%, rgba(40, 30, 15, .5) 57%, transparent 60%),
+        radial-gradient(circle at 32% 26%, #fff0d0, #dcb579 28%, #a87a3e 62%, #5a3c18) !important;
+}
+#gp-phone.gp-skin-hufflepuff .gp-app-icon {
+    color: #1c1606 !important;
+    background:
+        radial-gradient(circle at 50% 50%, transparent 56%, rgba(60, 45, 5, .5) 57%, transparent 60%),
+        radial-gradient(circle at 32% 26%, #fff8cf, #f3d15a 28%, #c39a24 62%, #6e5208) !important;
+}
+
+/* App names stay readable on a busy picture */
+#gp-phone.gp-skin-house .gp-app-name { text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.85); }
+
+/* Slytherin: silver dock and buttons */
+#gp-phone.gp-skin-slytherin .gp-home-dock {
+    background: linear-gradient(180deg, rgba(20, 40, 30, .75), rgba(8, 20, 14, .88)) !important;
+    border-color: #b9c4c0 !important;
+    box-shadow: inset 0 1px 0 rgba(230, 240, 235, .35), 0 0 0 3px rgba(20, 40, 30, .7), 0 6px 18px rgba(0,0,0,.5) !important;
+}
+#gp-phone.gp-skin-slytherin .gp-iconbtn { background: radial-gradient(circle at 35% 30%, #2c4a3a, #0e1f17); border-color: #b9c4c0; color: #e1e8e5; }
