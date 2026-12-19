@@ -17,9 +17,10 @@ export const HOUSE_STYLE = {
     Ravenclaw: { color: '#1d3b78', accent: '#a7743a', animal: 'fa-feather-pointed', motto: 'Wit, learning and wisdom' },
     Slytherin: { color: '#1a5c38', accent: '#a9b4ad', animal: 'fa-staff-snake', motto: 'Ambition, cunning and resourcefulness' },
 };
-export const HOGWARTS_APPS = ['house', 'spells', 'potions', 'invites'];
+export const HOGWARTS_APPS = ['house', 'spells', 'potions', 'invites', 'timetable', 'report', 'sorting', 'clubs'];
 
-const TAG_RE = /<!--\s*tel:(points|score|spell|potion|ingredient|invite|housechat|sorted):(\{[\s\S]*?\})\s*-->/gi;
+const KINDS = 'points|score|spell|potion|ingredient|invite|housechat|sorted|class|homework|grade|club';
+const TAG_RE = new RegExp(`<!--\\s*tel:(${KINDS}):(\\{[\\s\\S]*?\\})\\s*-->`, 'gi');
 const SPELL_STATUS = ['heard of', 'learning', 'learned', 'mastered'];
 
 function hash32(str) {
@@ -48,6 +49,10 @@ export function hogStore() {
     if (!Array.isArray(h.chat)) h.chat = [];                           // house chat: { id, from, text, mine, at, key }
     if (!Array.isArray(h.seen)) h.seen = [];                           // tag keys already announced
     if (!h.favorites || typeof h.favorites !== 'object') h.favorites = {};
+    if (!Array.isArray(h.timetable)) h.timetable = [];                 // generated weekly timetable slots
+    if (!h.homeworkDone || typeof h.homeworkDone !== 'object') h.homeworkDone = {}; // homework id -> { at, chatLength }
+    if (!h.clubs || typeof h.clubs !== 'object') h.clubs = {};         // club id -> { joined, at, chatLength }
+    if (h.quiz !== null && typeof h.quiz !== 'object') h.quiz = null;  // { house, scores, at, chatLength }
     return h;
 }
 
@@ -67,12 +72,14 @@ export function hogState() {
         points: Object.fromEntries(HOUSES.map((h) => [h, 0])), pointLog: [],
         events: new Map(), spells: new Map(), potions: new Map(), ingredients: new Map(),
         brews: [], invites: new Map(), chat: [], keys: [],
+        classes: new Map(), homework: new Map(), grades: [], clubNews: [],
+        clubs: new Map(DEFAULT_CLUBS.map((c) => [c.id, { ...c, news: [], joined: false }])),
     };
     for (let i = 0; i < chat.length; i++) {
         const msg = chat[i];
         if (!msg || msg.is_user) continue;
         const raw = getPhoneMessageText(msg, i);
-        if (!raw || !/tel:(points|score|spell|potion|ingredient|invite|housechat|sorted)/i.test(raw)) continue;
+        if (!raw || !new RegExp(`tel:(${KINDS})`, 'i').test(raw)) continue;
         const text = stripThink(raw);
         const occ = {};
         TAG_RE.lastIndex = 0;
@@ -95,6 +102,11 @@ export function hogState() {
     for (const inv of s.invites.values()) {
         const a = store.answers[inv.id];
         if (a) Object.assign(inv, { status: a.status, note: a.note || '', answeredAt: a.at });
+    }
+    for (const hw of s.homework.values()) if (store.homeworkDone[hw.id]) hw.done = true;
+    for (const [id, c] of Object.entries(store.clubs)) {
+        const club = s.clubs.get(id);
+        if (club && (club.storyAt === undefined || (c.chatLength ?? 0) > club.storyAt)) club.joined = !!c.joined;
     }
     return s;
 }
@@ -194,6 +206,56 @@ function apply(s, kind, j, key, index) {
         s.invites.set(id, { id, from, event, when: str(j.when, 80), where: str(j.where, 80), text: str(j.text, 500), dress: str(j.dress, 120), status: 'pending', index: at, key });
         return;
     }
+    if (kind === 'class') {
+        const subject = str(j.subject || j.name, 60);
+        const day = canonicalDay(j.day);
+        if (!subject || !day) return;
+        const id = norm(subject) + '|' + day + '|' + str(j.time, 20);
+        if (j.cancelled || /^cancel/i.test(str(j.status))) { s.classes.delete(id); return; }
+        s.classes.set(id, { subject, day, time: str(j.time, 20), end: str(j.end, 20), room: str(j.room, 60), teacher: str(j.teacher, 60), with: str(j.with, 60), story: true });
+        return;
+    }
+    if (kind === 'homework') {
+        const subject = str(j.subject, 60);
+        const task = str(j.task || j.text, 300);
+        if (!subject || !task) return;
+        const id = 'hw' + hash32(norm(subject) + '|' + norm(task));
+        const old = s.homework.get(id);
+        const hw = old || { id, subject, task, due: '', from: '', done: false, index: at, key };
+        if (str(j.due)) hw.due = str(j.due, 60);
+        if (str(j.from || j.teacher)) hw.from = str(j.from || j.teacher, 60);
+        if (j.done || /^(done|handed in|submitted|finished)$/i.test(str(j.status))) hw.done = true;
+        if (j.cancelled) { s.homework.delete(id); return; }
+        s.homework.set(id, hw);
+        return;
+    }
+    if (kind === 'grade') {
+        const subject = str(j.subject, 60);
+        const grade = canonicalGrade(j.grade);
+        if (!subject || !grade) return;
+        s.grades.push({ key, subject, grade, for: str(j.for || j.task, 160), by: str(j.by || j.teacher, 60), note: str(j.note, 240), index: at });
+        return;
+    }
+    if (kind === 'club') {
+        const name = str(j.name || j.club, 60);
+        if (!name) return;
+        const id = clubId(name);
+        const def = DEFAULT_CLUBS.find((c) => c.id === id);
+        const club = s.clubs.get(id) || { ...(def || { id, name, icon: 'fa-people-group', desc: '' }), news: [], joined: false, story: true };
+        if (str(j.desc)) club.desc = str(j.desc, 200);
+        if (str(j.leader)) club.leader = str(j.leader, 60);
+        if (str(j.meets)) club.meets = str(j.meets, 80);
+        const ev = norm(j.event || j.status);
+        if (ev === 'joined' || ev === 'left') { club.joined = ev === 'joined'; club.storyAt = at; }
+        const line = str(j.text, 300);
+        if (line || ['meeting', 'news', 'event'].includes(ev)) {
+            const item = { club: club.name, event: ev || 'news', text: line, when: str(j.when, 60), where: str(j.where, 60), index: at };
+            club.news.push(item);
+            s.clubNews.push(item);
+        }
+        s.clubs.set(id, club);
+        return;
+    }
     if (kind === 'housechat') {
         const from = str(j.from, 80);
         const t = str(j.text, 600);
@@ -205,6 +267,161 @@ function apply(s, kind, j, key, index) {
 export const spellList = (s) => [...s.spells.values()].sort((a, b) => SPELL_STATUS.indexOf(b.status) - SPELL_STATUS.indexOf(a.status) || a.name.localeCompare(b.name));
 export const potionList = (s) => [...s.potions.values()].sort((a, b) => a.name.localeCompare(b.name));
 export const inviteList = (s) => [...s.invites.values()].filter((i) => !i.cancelled).sort((a, b) => b.index - a.index);
+export const homeworkList = (s) => [...s.homework.values()].sort((a, b) => Number(a.done) - Number(b.done) || b.index - a.index);
+export const clubList = (s) => [...s.clubs.values()].sort((a, b) => Number(b.joined) - Number(a.joined) || a.name.localeCompare(b.name));
+
+// ---------- school: timetable, grades, clubs, sorting quiz ----------
+export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export function canonicalDay(v) {
+    const n = norm(v);
+    return n ? DAYS.find((d) => d.toLowerCase().startsWith(n.slice(0, 3))) || '' : '';
+}
+/** Wizarding exam grades, best first, with points for averaging. */
+export const GRADES = [
+    { g: 'O', name: 'Outstanding', pts: 6, pass: true }, { g: 'E', name: 'Exceeds Expectations', pts: 5, pass: true },
+    { g: 'A', name: 'Acceptable', pts: 4, pass: true }, { g: 'P', name: 'Poor', pts: 3, pass: false },
+    { g: 'D', name: 'Dreadful', pts: 2, pass: false }, { g: 'T', name: 'Troll', pts: 1, pass: false },
+];
+export function canonicalGrade(v) {
+    const t = str(String(v ?? ''), 40);
+    if (!t) return '';
+    const exact = GRADES.find((x) => x.g === t.toUpperCase());
+    if (exact) return exact.g;
+    const n = t.toLowerCase();
+    return GRADES.find((x) => x.name.toLowerCase().startsWith(n) || n.startsWith(x.name.toLowerCase().split(' ')[0]))?.g || '';
+}
+export const gradeInfo = (g) => GRADES.find((x) => x.g === g);
+export function gradeFromPoints(pts) {
+    return GRADES.reduce((best, x) => (Math.abs(x.pts - pts) < Math.abs(best.pts - pts) ? x : best), GRADES[0]).g;
+}
+/** Grades per subject with a rounded average. */
+export function reportCard(s) {
+    const subjects = new Map();
+    for (const gr of s.grades) {
+        const id = norm(gr.subject);
+        const sub = subjects.get(id) || { subject: gr.subject, grades: [], teacher: '' };
+        sub.grades.push(gr);
+        if (gr.by) sub.teacher = gr.by;
+        subjects.set(id, sub);
+    }
+    const list = [...subjects.values()].map((sub) => {
+        const avg = sub.grades.reduce((n, x) => n + gradeInfo(x.grade).pts, 0) / sub.grades.length;
+        return { ...sub, avg, grade: gradeFromPoints(avg), latest: sub.grades[sub.grades.length - 1] };
+    }).sort((a, b) => a.subject.localeCompare(b.subject));
+    const all = s.grades.length ? s.grades.reduce((n, x) => n + gradeInfo(x.grade).pts, 0) / s.grades.length : 0;
+    return { subjects: list, overall: all ? gradeFromPoints(all) : '' };
+}
+
+export const clubId = (name) => 'club-' + norm(name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const DEFAULT_CLUBS = [
+    { name: 'Duelling Club', icon: 'fa-wand-sparkles', desc: 'Practice duels, shield charms and disarming, under a teacher’s eye.', meets: 'Thursday evenings, Great Hall' },
+    { name: 'Gobstones Club', icon: 'fa-circle-dot', desc: 'The old wizarding marbles game, where losing points squirt foul liquid at you.', meets: 'Wednesday after dinner' },
+    { name: 'Charms Club', icon: 'fa-wand-magic-sparkles', desc: 'Extra charm work beyond the syllabus, from cheering charms to tricky illusions.', meets: 'Tuesday after classes' },
+    { name: 'School Choir', icon: 'fa-music', desc: 'Sings at feasts and festivities, sometimes with rather loud toads.', meets: 'Monday evenings' },
+    { name: 'Astronomy Society', icon: 'fa-moon', desc: 'Late nights on the tallest tower, mapping stars and planets.', meets: 'Clear Friday nights, Astronomy Tower' },
+    { name: 'Herbology Club', icon: 'fa-seedling', desc: 'Tends the rarest plants in the greenhouses. Earmuffs provided.', meets: 'Saturday mornings, Greenhouse 3' },
+    { name: 'Magical Creatures Club', icon: 'fa-paw', desc: 'Care and study of beasts, from flobberworms to the occasional hippogriff.', meets: 'Sunday afternoons by the forest' },
+    { name: 'Wizard Chess Club', icon: 'fa-chess-knight', desc: 'Matches with pieces that argue back and smash each other to bits.', meets: 'Wednesday, library alcove' },
+    { name: 'Art & Moving Portraits', icon: 'fa-palette', desc: 'Painting, sketching and coaxing your portraits to move.', meets: 'Thursday afternoons' },
+    { name: 'House Quidditch Team', icon: 'fa-broom', desc: 'Tryouts each autumn; practices in all weathers.', meets: 'Practice times set by the captain' },
+].map((c) => ({ ...c, id: clubId(c.name) }));
+
+export function setClubJoined(id, joined) {
+    hogStore().clubs[id] = { joined: !!joined, at: Date.now(), chatLength: chatMessages().length };
+    saveMeta();
+}
+export function setHomeworkDone(id, done) {
+    const store = hogStore();
+    if (done) store.homeworkDone[id] = { at: Date.now(), chatLength: chatMessages().length };
+    else delete store.homeworkDone[id];
+    saveMeta();
+}
+
+/** The week: the generated timetable, with classes the story set taking their place. */
+export function timetable(s) {
+    const slots = hogStore().timetable.map((x) => ({ ...x }));
+    for (const c of s.classes.values()) {
+        const i = slots.findIndex((x) => x.day === c.day && x.time === c.time);
+        if (i >= 0) slots[i] = c; else slots.push(c);
+    }
+    const minutes = (t) => { const m = /(\d{1,2})[:.](\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : 9999; };
+    return slots.sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day) || minutes(a.time) - minutes(b.time));
+}
+
+/** Ask the model for a weekly timetable that fits the story. */
+export async function generateTimetable(year) {
+    const s = hogState();
+    const me = storyName();
+    const known = [...s.classes.values()].map((c) => `${c.day} ${c.time} ${c.subject}${c.teacher ? ' with ' + c.teacher : ''}`).join('; ');
+    const prompt = `Write the weekly class timetable for ${me}, a year ${year} student${s.house ? ' in ' + s.house : ''} at a school of witchcraft and wizardry, in an ongoing roleplay.
+Use subjects fitting that year (core: Charms, Transfiguration, Potions, Defence Against the Dark Arts, Herbology, Astronomy, History of Magic; from year 3 add two electives such as Care of Magical Creatures, Divination, Arithmancy, Ancient Runes, Muggle Studies).
+Use the teachers, rooms and classmates from the story where known, otherwise invent plausible ones. Classes with another house are shared.
+${known ? 'Classes already fixed in the story (keep them): ' + known + '\n' : ''}
+RECENT STORY:
+${recentStory(10) || '(the story has just started)'}
+
+Monday to Friday, 3-5 lessons a day between 9:00 and 17:00, Astronomy at night once a week.
+Return JSON only: {"slots":[{"day":"Monday","time":"9:00","end":"10:30","subject":"Potions","room":"Dungeons","teacher":"Professor Name","with":"Slytherin"}]}`;
+    const raw = await generateRaw({ prompt, responseLength: 1600 });
+    const obj = parseJsonObject(raw);
+    const slots = (Array.isArray(obj?.slots) ? obj.slots : []).map((x) => ({
+        day: canonicalDay(x?.day), time: str(x?.time, 20), end: str(x?.end, 20), subject: str(x?.subject, 60),
+        room: str(x?.room, 60), teacher: str(x?.teacher, 60), with: str(x?.with, 60),
+    })).filter((x) => x.day && x.subject).slice(0, 40);
+    if (!slots.length) throw new Error('The timetable came back empty. Try again.');
+    const store = hogStore();
+    store.timetable = slots;
+    store.year = year;
+    saveMeta();
+    return slots.length;
+}
+
+// Sorting quiz: each answer leans towards one house. Order of answers is shuffled per question.
+export const SORTING_QUIZ = [
+    { q: 'A door in the castle you have never seen before is slightly open. You…', a: [
+        ['Push it open and walk straight in.', 'Gryffindor'], ['Fetch a friend first, so neither of you goes alone.', 'Hufflepuff'],
+        ['Study the carvings on it for clues about where it leads.', 'Ravenclaw'], ['Remember where it is. It might be useful later.', 'Slytherin']] },
+    { q: 'Which would you most like to be remembered for?', a: [
+        ['Standing up when nobody else would.', 'Gryffindor'], ['Being someone people could always count on.', 'Hufflepuff'],
+        ['An idea that changed how people think.', 'Ravenclaw'], ['Building something that outlasts you.', 'Slytherin']] },
+    { q: 'You find a purse of Galleons in an empty corridor.', a: [
+        ['Hand it in at once, loudly, so the owner hears.', 'Gryffindor'], ['Ask around until you find whose it is.', 'Hufflepuff'],
+        ['Work out the owner from what is inside it.', 'Ravenclaw'], ['Return it, and make sure they know they owe you.', 'Slytherin']] },
+    { q: 'Pick a subject to be brilliant at.', a: [
+        ['Defence Against the Dark Arts', 'Gryffindor'], ['Herbology', 'Hufflepuff'], ['Charms', 'Ravenclaw'], ['Potions', 'Slytherin']] },
+    { q: 'A friend is about to fail an exam you have already passed.', a: [
+        ['Tell the professor the test was unfair to them.', 'Gryffindor'], ['Spend every evening studying with them.', 'Hufflepuff'],
+        ['Write them the clearest revision notes they have ever seen.', 'Ravenclaw'], ['Find out what will be on the paper.', 'Slytherin']] },
+    { q: 'What scares you most?', a: [
+        ['Being called a coward.', 'Gryffindor'], ['Being left out or forgotten.', 'Hufflepuff'],
+        ['Being thought stupid.', 'Ravenclaw'], ['Being ordinary.', 'Slytherin']] },
+    { q: 'Choose a creature to keep.', a: [
+        ['A hippogriff that has to earn your trust.', 'Gryffindor'], ['A loyal old dog that follows you everywhere.', 'Hufflepuff'],
+        ['An owl that seems to know things.', 'Ravenclaw'], ['A sleek snake that only you can handle.', 'Slytherin']] },
+    { q: 'The night before a big match, you are…', a: [
+        ['Out on the pitch, flying one more lap in the dark.', 'Gryffindor'], ['Making sure everyone on the team has eaten.', 'Hufflepuff'],
+        ['Reading up on the other team’s tactics.', 'Ravenclaw'], ['Working out the other team’s weak spot.', 'Slytherin']] },
+    { q: 'Pick a smell from the Amortentia cauldron.', a: [
+        ['Woodsmoke and rain on a broom handle.', 'Gryffindor'], ['Fresh bread and warm earth.', 'Hufflepuff'],
+        ['Old books and new parchment.', 'Ravenclaw'], ['The sea, and expensive candles.', 'Slytherin']] },
+    { q: 'Someone has broken a school rule that hurts nobody. You…', a: [
+        ['Probably joined in.', 'Gryffindor'], ['Worry they will get caught, and cover for them.', 'Hufflepuff'],
+        ['Wonder why the rule exists at all.', 'Ravenclaw'], ['Keep it to yourself, in case you need a favour.', 'Slytherin']] },
+];
+export function scoreSorting(answers) {
+    const scores = Object.fromEntries(HOUSES.map((h) => [h, 0]));
+    answers.forEach((house) => { if (scores[house] !== undefined) scores[house] += 1; });
+    const best = Math.max(...Object.values(scores));
+    // Ties go to the house of the latest answer among the tied ones, like a hat having the last word.
+    const tied = HOUSES.filter((h) => scores[h] === best);
+    const house = [...answers].reverse().find((h) => tied.includes(h)) || tied[0];
+    return { house, scores };
+}
+export function saveSortingResult(result) {
+    hogStore().quiz = { ...result, at: Date.now(), chatLength: chatMessages().length };
+    saveMeta();
+}
+
 export const standings = (s) => HOUSES.map((h) => ({ house: h, points: s.points[h] })).sort((a, b) => b.points - a.points);
 
 // ---------- what the player does in the phone ----------
@@ -321,6 +538,17 @@ export function hogwartsSync({ silent = false } = {}) {
         } else if (kind === 'sorted' && isPhoneAppInstalled('house')) {
             const h = canonicalHouse(j.house);
             if (h) out.push({ text: `Sorted into ${h}!`, icon: 'fa-hat-wizard', app: 'house' });
+        } else if (kind === 'class' && isPhoneAppInstalled('timetable')) {
+            const day = canonicalDay(j.day);
+            if (day) out.push({ text: `Timetable · ${str(j.subject || j.name, 40)} ${j.cancelled ? 'cancelled' : 'on'} ${day}${str(j.time) ? ' ' + str(j.time, 10) : ''}`, icon: 'fa-calendar-week', app: 'timetable' });
+        } else if (kind === 'homework' && isPhoneAppInstalled('timetable')) {
+            out.push({ text: `Homework · ${str(j.subject, 30)}: ${str(j.task || j.text, 60)}${str(j.due) ? ' (due ' + str(j.due, 30) + ')' : ''}`, icon: 'fa-feather-pointed', app: 'timetable' });
+        } else if (kind === 'grade' && isPhoneAppInstalled('report')) {
+            const g = canonicalGrade(j.grade);
+            if (g) out.push({ text: `Report card · ${str(j.subject, 30)}: ${g} (${gradeInfo(g).name})${str(j.for) ? ' · ' + str(j.for, 40) : ''}`, icon: 'fa-graduation-cap', app: 'report' });
+        } else if (kind === 'club' && isPhoneAppInstalled('clubs')) {
+            const ev = norm(j.event || j.status);
+            out.push({ text: `${str(j.name || j.club, 40)} · ${ev === 'joined' ? 'you joined!' : ev === 'left' ? 'you left' : str(j.text, 60) || (ev === 'meeting' ? 'meeting' + (str(j.when) ? ' ' + str(j.when, 30) : '') : 'news')}`, icon: 'fa-people-group', app: 'clubs' });
         }
     }
     if (store.seen.length > 2000) store.seen.splice(0, store.seen.length - 2000);
@@ -371,13 +599,40 @@ export function hogwartsInjectBlock() {
         const accepted = invs.filter((i) => i.status === 'accepted').slice(0, 6);
         if (accepted.length) parts.push('Accepted plans: ' + accepted.map((i) => `${i.event} with ${i.from}${i.when ? ' (' + i.when + ')' : ''}`).join('; ') + '.');
     }
+    if (on('timetable')) {
+        parts.push(`TIMETABLE: when the story fixes or changes one of ${me}’s lessons: <!--tel:class:{"subject":"Potions","day":"Monday","time":"9:00","end":"10:30","room":"where","teacher":"who","with":"other house"}--> ("cancelled":true to drop it). HOMEWORK set for ${me}: <!--tel:homework:{"subject":"Potions","task":"what to do","due":"when","from":"teacher"}--> (same subject+task with "done":true when handed in).`);
+        const week = timetable(s);
+        if (week.length) parts.push(`${me}’s timetable: ` + DAYS.map((d) => [d, week.filter((x) => x.day === d)]).filter(([, l]) => l.length).map(([d, l]) => `${d}: ${l.map((x) => `${x.time ? x.time + ' ' : ''}${x.subject}`).join(', ')}`).join('; ') + '. Keep lessons in the story consistent with it.');
+        const hw = homeworkList(s);
+        const due = hw.filter((x) => !x.done);
+        if (due.length) parts.push('Homework still to do: ' + due.slice(0, 8).map((x) => `${x.subject}: ${x.task}${x.due ? ' (due ' + x.due + ')' : ''}`).join('; ') + '.');
+        const len = chatMessages().length;
+        const fresh = hw.filter((x) => x.done && store.homeworkDone[x.id] && len - (store.homeworkDone[x.id].chatLength || 0) <= 6);
+        if (fresh.length) parts.push(`${me} has just finished this homework (ticked off in the phone): ` + fresh.map((x) => `${x.subject}: ${x.task}`).join('; ') + '.');
+    }
+    if (on('report')) {
+        parts.push(`GRADES: when a teacher marks ${me}’s work, test or exam: <!--tel:grade:{"subject":"Charms","grade":"O|E|A|P|D|T","for":"what was marked","by":"teacher","note":"short comment"}--> (O Outstanding, E Exceeds Expectations, A Acceptable, P Poor, D Dreadful, T Troll).`);
+        const rc = reportCard(s);
+        if (rc.subjects.length) parts.push(`${me}’s grades so far: ` + rc.subjects.map((x) => `${x.subject} ${x.grade}`).join(', ') + '. Teachers know these.');
+    }
+    if (on('clubs')) {
+        parts.push(`CLUBS: when ${me} joins or leaves a club or society, or a club ${me} is in meets or has news: <!--tel:club:{"name":"Club name","event":"joined|left|meeting|news","when":"when","where":"where","text":"short news","leader":"who runs it"}-->.`);
+        const mine = clubList(s).filter((c) => c.joined);
+        if (mine.length) parts.push(`${me}’s clubs: ` + mine.map((c) => `${c.name}${c.meets ? ' (' + c.meets + ')' : ''}`).join('; ') + '.');
+        const len = chatMessages().length;
+        const changed = Object.entries(store.clubs).filter(([, c]) => len - (c.chatLength || 0) <= 6).map(([id, c]) => `${c.joined ? 'joined' : 'left'} ${s.clubs.get(id)?.name || id}`);
+        if (changed.length) parts.push(`${me} just ${changed.join(' and ')} (signed up in the phone); club members may react.`);
+    }
+    if (on('sorting') && store.quiz && chatMessages().length - (store.quiz.chatLength || 0) <= 6) {
+        parts.push(`${me} just took a Sorting quiz on their phone and got ${store.quiz.house}${s.house && s.house !== store.quiz.house ? ` (though they are in ${s.house})` : ''}. Friends may tease or ask about it.`);
+    }
     return parts.join('\n');
 }
 
 /** Short tracking rules for quiet mode (no incoming messages, but tracking apps keep working). */
 export function hogwartsQuietRule() {
     const on = (id) => isPhoneAppInstalled(id);
-    const kinds = [on('house') ? 'tel:points, tel:score' : '', on('spells') ? 'tel:spell' : '', on('potions') ? 'tel:potion, tel:ingredient' : ''].filter(Boolean);
+    const kinds = [on('house') ? 'tel:points, tel:score' : '', on('spells') ? 'tel:spell' : '', on('potions') ? 'tel:potion, tel:ingredient' : '', on('timetable') ? 'tel:class' : '', on('report') ? 'tel:grade' : '', on('clubs') ? 'tel:club' : ''].filter(Boolean);
     if (!kinds.length) return '';
-    return hogwartsInjectBlock().split('\n').filter((l) => /^(HOGWARTS|HOUSE POINTS|TOURNAMENT|SPELLS|POTIONS|SORTING)/.test(l)).join('\n');
+    return hogwartsInjectBlock().split('\n').filter((l) => /^(HOGWARTS|HOUSE POINTS|TOURNAMENT|SPELLS|POTIONS|SORTING|TIMETABLE|GRADES|CLUBS)/.test(l)).join('\n');
 }

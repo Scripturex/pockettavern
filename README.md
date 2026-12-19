@@ -66,6 +66,10 @@ House (house points, House Cup, tournaments and match scores, house group chat),
 (recipes, ingredients, brewing log) and Invitations (accept or decline). The roleplay model updates them as the story
 happens, with hidden tags such as `<!--tel:spell:{...}-->`, `<!--tel:points:{...}-->` and `<!--tel:invite:{...}-->`.
 They're rebuilt from the chat, so swiping or deleting a message takes its points and spells with it.
+School apps (`hogwarts-school-ui.js`): Timetable (a week drawn up by the model to fit the story, lessons the story
+sets, homework to tick off), Report Card (O/E/A/P/D/T marks per subject), Sorting Quiz (ten questions, can set your
+house) and Clubs & Societies (join or leave; meetings and news from the story). Their tags are `tel:class`,
+`tel:homework`, `tel:grade` and `tel:club`.
 
 **Wizarding world** (`wizarding.js`, on by default, switch in the phone's Settings): Messages becomes Owl Post,
 the bank becomes Gringotts (a vault in Galleons) and the shop becomes Diagon Alley (wand, robe, book, apothecary,

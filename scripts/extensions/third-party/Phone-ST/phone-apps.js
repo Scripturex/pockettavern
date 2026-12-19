@@ -22,6 +22,10 @@ export const PHONE_APPS = [
     ['spells','Книга заклинаний','Spellbook','fa-wand-magic-sparkles','#6b4fb0','Заклинания из ролевой','Spells from your story, updated live'],
     ['potions','Зелья','Potions','fa-flask','#1d7a55','Рецепты, ингредиенты и варка','Recipes, ingredients and brewing log'],
     ['invites','Приглашения','Invitations','fa-envelope-open-text','#b0803e','Принять или отклонить','Accept or decline invitations'],
+    ['timetable','Расписание','Timetable','fa-calendar-week','#3d6b8f','Уроки и домашка','Lessons and homework'],
+    ['report','Табель','Report Card','fa-graduation-cap','#6b5a2e','Оценки по предметам','Grades for every subject'],
+    ['sorting','Распределение','Sorting Quiz','fa-hat-wizard','#5a3d7a','Какой ты факультет?','Which house are you?'],
+    ['clubs','Клубы','Clubs','fa-people-group','#2e6b5a','Клубы и общества','Clubs and societies'],
     ['appearance','Оформление','Appearance','fa-palette','#8d9acb','Темы и обои','Themes and wallpapers'],
     ['settings','Настройки','Settings','fa-gear','#89909c','Настройки телефона','Phone settings',true],
     ['appstore','App Store','App Store','fa-store','#559ce6','Приложения твоего телефона','Apps for your phone',true],
@@ -42,6 +46,6 @@ export function phoneAppInstalled(settings,id){
 export function phoneTagApp(kind){
     return ({sms:'list',out:'list',contact:'contacts',call:'phone',tweet:'tw',insta:'ig',igdm:'ig',igact:'ig',ignotify:'ig',igstory:'ig',
         chan:'chans',anon:'chans',anonbust:'chans',plan:'calendar',bank:'bank',
-        points:'house',score:'house',housechat:'house',sorted:'house',spell:'spells',potion:'potions',ingredient:'potions',invite:'invites'})[kind.toLowerCase()]||null;
+        points:'house',score:'house',housechat:'house',sorted:'house',spell:'spells',potion:'potions',ingredient:'potions',invite:'invites',class:'timetable',homework:'timetable',grade:'report',club:'clubs'})[kind.toLowerCase()]||null;
 }
 export function phonePlatformApp(platform){return ({twitter:'tw',instagram:'ig',onlyfans:'of',channel:'chans',channels:'chans',phone:'events',web:'browser',map:'maps'})[platform]||phoneAppId(platform);}

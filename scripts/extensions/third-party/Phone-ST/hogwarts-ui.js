@@ -3,28 +3,30 @@ import {
     HOUSES, HOUSE_STYLE, hogState, hogStore, setHouse, answerInvite, sendHouseChat, houseMembers,
     spellList, potionList, inviteList, standings,
 } from './hogwarts.js';
+import { saveMeta } from './state.js';
+import { renderSchoolApp, SCHOOL_APPS } from './hogwarts-school-ui.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ic = (name) => `<i class="fa-solid ${name}" aria-hidden="true"></i>`;
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const ic = (name) => `<i class="fa-solid ${name}" aria-hidden="true"></i>`;
 const cap = (s) => String(s || '').replace(/^./, (c) => c.toUpperCase());
 
 const ui = { houseTab: 'points', potionTab: 'recipes', inviteTab: 'pending', spellOpen: null, potionOpen: null, spellFilter: '', answering: null, sending: false };
 
-function header(title, extra = '') {
+export function header(title, extra = '') {
     return `<div class="gp-header gp-hog-header">
         <button type="button" class="gp-iconbtn" data-hog-home aria-label="Home">${ic('fa-chevron-left')}</button>
         <div class="gp-title gp-hog-title">${title}</div>${extra || '<span style="width:34px"></span>'}
     </div>`;
 }
-function tabs(list, current, attr) {
+export function tabs(list, current, attr) {
     return `<div class="gp-hog-tabs" role="tablist">${list.map(([id, label, badge]) => `<button type="button" role="tab" aria-selected="${id === current}" data-${attr}="${id}">${label}${badge ? `<span class="gp-hog-badge">${badge}</span>` : ''}</button>`).join('')}</div>`;
 }
-function crest(house, size = 'md') {
+export function crest(house, size = 'md') {
     const st = HOUSE_STYLE[house];
     if (!st) return `<span class="gp-hog-crest gp-hog-crest-${size} gp-hog-crest-none">${ic('fa-hat-wizard')}</span>`;
     return `<span class="gp-hog-crest gp-hog-crest-${size}" style="--hc:${st.color};--ha:${st.accent}">${ic(st.animal)}</span>`;
 }
-function keepScroll(screen, html) {
+export function keepScroll(screen, html) {
     const prev = screen.querySelector('.gp-hog-scroll')?.scrollTop ?? null;
     screen.innerHTML = html;
     const el = screen.querySelector('.gp-hog-scroll');
@@ -38,6 +40,7 @@ export function renderHogwartsApp(screen, id, api) {
         else if (id === 'spells') renderSpells(screen, api);
         else if (id === 'potions') renderPotions(screen, api);
         else if (id === 'invites') renderInvites(screen, api);
+        else if (SCHOOL_APPS.includes(id)) renderSchoolApp(screen, id, api);
     } catch (e) {
         console.error('[Hogwarts] render failed', e);
         screen.innerHTML = header('Hogwarts') + `<div class="gp-hog-empty">Something went wrong: ${esc(e.message)}</div>`;
@@ -264,6 +267,7 @@ function renderInvites(screen, api) {
     screen.querySelectorAll('[data-hog-undo]').forEach((b) => b.onclick = () => {
         const store = hogStore();
         delete store.answers[b.dataset.hogUndo];
+        saveMeta();
         ui.inviteTab = 'pending';
         api.changed();
     });

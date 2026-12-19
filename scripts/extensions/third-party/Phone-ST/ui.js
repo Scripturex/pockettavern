@@ -101,7 +101,7 @@ import { getDiscord, findDServer, findDChannel, refreshDiscordServers, createOwn
 import { getTwitch, findStream, refreshStreams, tickStream, donateToStream, startMyStream, tickMyStream, endMyStream, getTwitchNick, setTwitchNick } from './twitch.js';
 import { renderNotesApp } from './notes-ui.js';
 import { renderHogwartsApp } from './hogwarts-ui.js';
-import { HOGWARTS_APPS, hogState, inviteList } from './hogwarts.js';
+import { HOGWARTS_APPS, hogState, inviteList, homeworkList } from './hogwarts.js';
 import {
     tinderEnabled, getTinder, getTinderMe, saveTinderMe, setTinderMePhoto,
     addTinderProfiles, currentCard, findProfile, swipeTinder, undoSwipe,
@@ -659,6 +659,9 @@ function syncPhoneViewOwner() {
 
 function hogInviteBadge() {
     try { return inviteList(hogState()).filter(i => i.status === 'pending').length; } catch (e) { return 0; }
+}
+function hogHomeworkBadge() {
+    try { return homeworkList(hogState()).filter(h => !h.done).length; } catch (e) { return 0; }
 }
 /** Open the phone straight into one app (used by Hogwarts notifications). */
 export function openPhoneApp(id) {
@@ -1555,6 +1558,10 @@ function renderHome(screen) {
                 <div class="gp-app" data-app="spells"><div class="gp-app-icon gp-app-spells">${ic('fa-wand-magic-sparkles')}</div><div class="gp-app-name">Spellbook</div></div>
                 <div class="gp-app" data-app="potions"><div class="gp-app-icon gp-app-potions">${ic('fa-flask')}</div><div class="gp-app-name">Potions</div></div>
                 <div class="gp-app" data-app="invites"><div class="gp-app-icon gp-app-invites">${ic('fa-envelope-open-text')}${hogInviteBadge() ? `<span class="gp-app-badge">${hogInviteBadge()}</span>` : ''}</div><div class="gp-app-name">Invitations</div></div>
+                <div class="gp-app" data-app="timetable"><div class="gp-app-icon gp-app-timetable">${ic('fa-calendar-week')}${hogHomeworkBadge() ? `<span class="gp-app-badge">${hogHomeworkBadge()}</span>` : ''}</div><div class="gp-app-name">Timetable</div></div>
+                <div class="gp-app" data-app="report"><div class="gp-app-icon gp-app-report">${ic('fa-graduation-cap')}</div><div class="gp-app-name">Report Card</div></div>
+                <div class="gp-app" data-app="sorting"><div class="gp-app-icon gp-app-sorting">${ic('fa-hat-wizard')}</div><div class="gp-app-name">Sorting Quiz</div></div>
+                <div class="gp-app" data-app="clubs"><div class="gp-app-icon gp-app-clubs">${ic('fa-people-group')}</div><div class="gp-app-name">Clubs</div></div>
                 <div class="gp-app" data-app="notes"><div class="gp-app-icon gp-app-notes">${ic('fa-note-sticky')}</div><div class="gp-app-name">Заметки</div></div>
                 <div class="gp-app" data-app="calendar"><div class="gp-app-icon gp-app-calendar">${ic('fa-calendar-days')}${plansBadgeCount()>0 ? `<span class="gp-app-badge">${plansBadgeCount()}</span>` : ''}</div><div class="gp-app-name">Календарь</div></div>
                 ${tinderEnabled() ? `

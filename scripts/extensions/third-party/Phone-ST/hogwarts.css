@@ -3,6 +3,10 @@
 .gp-app-spells { background: linear-gradient(145deg, #3b2a63, #8a6bd1) !important; }
 .gp-app-potions { background: linear-gradient(145deg, #12513a, #3fae7c) !important; }
 .gp-app-invites { background: linear-gradient(145deg, #8b5e2b, #e2b66b) !important; }
+.gp-app-timetable { background: linear-gradient(145deg, #1f3d5c, #5a8fbf) !important; }
+.gp-app-report { background: linear-gradient(145deg, #4a3b1a, #b08d3e) !important; }
+.gp-app-sorting { background: linear-gradient(145deg, #3a2650, #8a6a3a) !important; }
+.gp-app-clubs { background: linear-gradient(145deg, #1d4d40, #4fa58a) !important; }
 
 .gp-hog { display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--gp-text); --hc: #5b4a86; --ha: #d4a72c; }
 .gp-hog-header .gp-hog-title { display: flex; align-items: center; gap: 8px; font-size: 22px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -152,3 +156,63 @@ button.gp-hog-row { cursor: pointer; }
 /* Diagon Alley: shop fronts on a cobbled street */
 #gp-phone.gp-wizarding .gp-market-category > button:first-child { border-color: rgba(232, 195, 106, .35); background: linear-gradient(180deg, rgba(232, 195, 106, .1), rgba(232, 195, 106, .03)); border-radius: 14px 14px 6px 6px; }
 #gp-phone.gp-wizarding .gp-market-category b { font-family: 'GP Cinzel', Georgia, serif; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; }
+
+/* ═══ School apps (hogwarts-school-ui.js): Timetable, Report Card, Sorting Quiz, Clubs ═══ */
+.gp-hog-big { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin: 16px auto 6px; padding: 12px 20px; border-radius: 22px; border: 1px solid var(--ha, #d4a72c); background: color-mix(in srgb, var(--hc, #5b4a86) 70%, #000); color: #fff6dd; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.gp-hog-big:disabled { opacity: .7; cursor: progress; }
+.gp-hog-link { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 14px 0 4px; padding: 8px; border: 0; background: none; color: var(--gp-text-dim); font: inherit; font-size: 12px; cursor: pointer; }
+
+/* Timetable */
+.gp-hog-days { display: flex; gap: 4px; margin: 2px 4px 10px; }
+.gp-hog-days button { position: relative; flex: 1; padding: 8px 0; border-radius: 10px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass); color: inherit; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.gp-hog-days button[aria-selected="true"] { background: color-mix(in srgb, var(--hc) 55%, transparent); border-color: var(--ha); }
+.gp-hog-days button i { position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--ha); }
+.gp-hog-lesson { display: flex; gap: 10px; margin: 6px 4px; padding: 10px; border-radius: 12px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass); }
+.gp-hog-lesson.gp-hog-next { border-color: var(--ha); box-shadow: 0 0 0 1px var(--ha), 0 0 14px color-mix(in srgb, var(--ha) 35%, transparent); }
+.gp-hog-lesson-time { width: 48px; flex: 0 0 auto; text-align: right; font-size: 13px; border-right: 1px solid var(--gp-border-soft); padding-right: 10px; }
+.gp-hog-lesson-time b, .gp-hog-lesson-time small { display: block; }
+.gp-hog-lesson-time small { color: var(--gp-text-dim); font-size: 11px; }
+.gp-hog-lesson-main { min-width: 0; font-size: 14px; }
+.gp-hog-lesson-main b { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.gp-hog-lesson-main small { display: block; margin-top: 3px; color: var(--gp-text-dim); font-size: 11.5px; }
+.gp-hog-hw { cursor: pointer; }
+.gp-hog-hw input { width: 18px; height: 18px; flex: 0 0 auto; accent-color: var(--ha); }
+.gp-hog-hw.gp-hog-done .gp-hog-row-main { opacity: .55; text-decoration: line-through; }
+
+/* Report card */
+.gp-hog-grade { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: 0 0 auto; border-radius: 50%; font-weight: 800; font-size: 14px; color: #fff; background: #6b6b6b; border: 2px solid rgba(255, 255, 255, .25); font-family: 'GP Cinzel', Georgia, serif; }
+.gp-hog-grade-big { width: 44px; height: 44px; font-size: 22px; }
+.gp-hog-grade-O { background: #b8860b; border-color: #ffe08a; }
+.gp-hog-grade-E { background: #2f7a4d; }
+.gp-hog-grade-A { background: #3d6b8f; }
+.gp-hog-grade-P { background: #9a6a1f; }
+.gp-hog-grade-D { background: #8e2b2b; }
+.gp-hog-grade-T { background: #4a3b3b; }
+.gp-hog-report-top { display: flex; align-items: center; gap: 10px; }
+.gp-hog-overall { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: var(--gp-text-dim); text-transform: uppercase; letter-spacing: .06em; }
+.gp-hog-mark { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid rgba(90, 60, 20, .25); }
+.gp-hog-mark span { min-width: 0; }
+.gp-hog-mark small { display: block; margin-top: 2px; opacity: .75; }
+.gp-hog-page h2 .gp-hog-grade { vertical-align: middle; margin-left: 6px; }
+.gp-hog-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding: 0 8px; font-size: 12px; color: var(--gp-text-dim); }
+.gp-hog-legend span { display: flex; align-items: center; gap: 6px; }
+.gp-hog-legend .gp-hog-grade { width: 22px; height: 22px; font-size: 11px; }
+
+/* Sorting quiz */
+.gp-hog-quiz { padding: 6px 8px; }
+.gp-hog-quiz h3 { margin: 8px 0 14px; font-size: 19px; line-height: 1.3; }
+.gp-hog-progress { height: 5px; border-radius: 3px; background: var(--gp-glass); overflow: hidden; margin: 4px 0 14px; }
+.gp-hog-progress i { display: block; height: 100%; background: linear-gradient(90deg, #9c1c22, #c79a16, #1d3b78, #1a5c38); transition: width .3s; }
+.gp-hog-option { display: block; width: 100%; margin: 8px 0; padding: 13px 14px; border-radius: 14px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass); color: inherit; font: inherit; font-size: 14.5px; line-height: 1.35; text-align: left; cursor: pointer; transition: transform .1s, border-color .1s; }
+.gp-hog-option:active { transform: scale(.98); border-color: var(--ha, #d4a72c); }
+.gp-hog-last { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+.gp-hog-quiz-result h3 { font-size: 28px; }
+.gp-hog-quiz-result .gp-hog-card { text-align: left; }
+
+/* Clubs */
+.gp-hog-club p { margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--gp-text-dim); }
+.gp-hog-club-head { display: flex; align-items: center; gap: 10px; }
+.gp-hog-club-head button { flex: 0 0 auto; padding: 7px 14px; border-radius: 16px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass); color: inherit; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.gp-hog-club-head .gp-hog-accept { background: #2f7a4d; color: #fff; border-color: #2f7a4d; }
+.gp-hog-joined { border-color: color-mix(in srgb, #4fa58a 70%, transparent); }
+.gp-hog-quiz-result .gp-hog-page-kicker { margin-top: 12px; }
