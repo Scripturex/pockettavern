@@ -157,6 +157,15 @@ export function getSettings() {
     }
     // Hogwarts edition: switch to the Enchanted theme once; the Appearance app can change it afterwards.
     if (!s.enchantedTheme1) { s.enchantedTheme1 = true; s.skin = 'arcane'; }
+    // Hogwarts edition: take the non-wizarding apps off the phone once (the App Store can put them back).
+    if (!s.hogwartsAppsTrim1) {
+        s.hogwartsAppsTrim1 = true;
+        if (!s.removedPhoneApps || typeof s.removedPhoneApps !== 'object') s.removedPhoneApps = {};
+        for (const id of ['of', 'chans', 'casino', 'browser', 'discord', 'twitch', 'tinder']) s.removedPhoneApps[id] = true;
+        s.phoneActivityVersion = (Number(s.phoneActivityVersion) || 0) + 1;
+        const dock = s.homeLayout?.dock;
+        if (Array.isArray(dock) && dock.includes('browser') && !dock.includes('calendar')) dock[dock.indexOf('browser')] = 'calendar';
+    }
     if (!Array.isArray(s.themePresets)) s.themePresets = [];
     else s.themePresets = s.themePresets.filter(p => p && typeof p === 'object' && typeof p.id === 'string');
     return s;
