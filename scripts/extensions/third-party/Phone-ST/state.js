@@ -23,7 +23,7 @@ const META_KEY = 'glassphone';
 const defaultSettings = () => ({
     isEnabled: true,
     // Язык интерфейса: 'ru' | 'en' (переводится и панель настроек, и весь телефон)
-    lang: 'ru',
+    lang: 'en',
     injectPrompt: true,
     quietMode: false,
     phoneActivityVersion: 0,
@@ -99,7 +99,7 @@ const defaultSettings = () => ({
     // Размыть обои (blur-фильтр на слое обоев)
     wallpaperBlur: false,
     // Тема телефона: indigo | sunset | zephyr | neon | noir | fern | lcd | void | porcelain
-    skin: 'quiet',
+    skin: 'arcane',
     // Визуальные поправки, настраиваемые прямо в приложении «Оформление».
     // null у цветов означает «использовать авторскую палитру выбранной темы».
     themeCustom: {
@@ -153,6 +153,8 @@ export function getSettings() {
     } else {
         for (const k in def.themeCustom) if (s.themeCustom[k] === undefined) s.themeCustom[k] = def.themeCustom[k];
     }
+    // Hogwarts edition: switch to the Enchanted theme once; the Appearance app can change it afterwards.
+    if (!s.enchantedTheme1) { s.enchantedTheme1 = true; s.skin = 'arcane'; }
     if (!Array.isArray(s.themePresets)) s.themePresets = [];
     else s.themePresets = s.themePresets.filter(p => p && typeof p === 'object' && typeof p.id === 'string');
     return s;

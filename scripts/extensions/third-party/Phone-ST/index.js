@@ -30,6 +30,13 @@ function syncHogwarts(silent = false) {
         for (const n of hogwartsSync({ silent }).slice(0, 4)) toast(n.text, n.icon, null, () => openPhoneApp(n.app));
     } catch (e) { console.warn('[GlassPhone] Hogwarts:', e); }
 }
+if (!document.getElementById('glassphone-enchanted-css')) {
+    const link = document.createElement('link');
+    link.id = 'glassphone-enchanted-css';
+    link.rel = 'stylesheet';
+    link.href = new URL('./enchanted.css', import.meta.url).href;
+    document.head.appendChild(link);
+}
 if (!document.getElementById('glassphone-hogwarts-css')) {
     const link = document.createElement('link');
     link.id = 'glassphone-hogwarts-css';
