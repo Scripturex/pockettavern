@@ -70,10 +70,14 @@ School apps (`hogwarts-school-ui.js`): Timetable (a week drawn up by the model t
 sets, homework to tick off), Report Card (O/E/A/P/D/T marks per subject), Sorting Quiz (ten questions, can set your
 house) and Clubs & Societies (join or leave; meetings and news from the story). Their tags are `tel:class`,
 `tel:homework`, `tel:grade` and `tel:club`.
+Life apps (`hogwarts-life-ui.js`): Hogsmeade (weekends, permission slip, plan your day, places visited), Dances
+(balls from the story, ask someone by owl, outfit, dance card) and Love Letters (receive signed or secret-admirer
+letters, guess who sent them, write your own, signed or not). Tags: `tel:hogsmeade`, `tel:dance`, `tel:letter`.
 
 **Wizarding world** (`wizarding.js`, on by default, switch in the phone's Settings): Messages becomes Owl Post,
 the bank becomes Gringotts (a vault in Galleons) and the shop becomes Diagon Alley (wand, robe, book, apothecary,
-sweet, pet, Quidditch and joke shops, plus Knockturn Alley). The roleplay model is told about the new names.
+sweet, pet, Quidditch and joke shops, plus Knockturn Alley), Twitter becomes the Daily Prophet and Instagram becomes
+Moving Pictures (photos gently move). The roleplay model is told about the new names.
 
 **Enchanted theme** (`enchanted.css`, the default skin in this fork): an arched brass-framed mirror with a gem for
 a notch, a night sky behind the glass, brass medallion app icons and parchment messages. Switch themes in the phone's

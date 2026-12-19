@@ -26,6 +26,9 @@ export const PHONE_APPS = [
     ['report','Табель','Report Card','fa-graduation-cap','#6b5a2e','Оценки по предметам','Grades for every subject'],
     ['sorting','Распределение','Sorting Quiz','fa-hat-wizard','#5a3d7a','Какой ты факультет?','Which house are you?'],
     ['clubs','Клубы','Clubs','fa-people-group','#2e6b5a','Клубы и общества','Clubs and societies'],
+    ['hogsmeade','Хогсмид','Hogsmeade','fa-signs-post','#7a4a2a','Выходные в деревне','Village weekends and plans'],
+    ['dances','Балы','Dances','fa-champagne-glasses','#8a3a6a','Балы, пары и наряды','Balls, dates and outfits'],
+    ['letters','Любовные письма','Love Letters','fa-heart','#a3201f','Письма и тайные поклонники','Letters and secret admirers'],
     ['appearance','Оформление','Appearance','fa-palette','#8d9acb','Темы и обои','Themes and wallpapers'],
     ['settings','Настройки','Settings','fa-gear','#89909c','Настройки телефона','Phone settings',true],
     ['appstore','App Store','App Store','fa-store','#559ce6','Приложения твоего телефона','Apps for your phone',true],
@@ -46,6 +49,6 @@ export function phoneAppInstalled(settings,id){
 export function phoneTagApp(kind){
     return ({sms:'list',out:'list',contact:'contacts',call:'phone',tweet:'tw',insta:'ig',igdm:'ig',igact:'ig',ignotify:'ig',igstory:'ig',
         chan:'chans',anon:'chans',anonbust:'chans',plan:'calendar',bank:'bank',
-        points:'house',score:'house',housechat:'house',sorted:'house',spell:'spells',potion:'potions',ingredient:'potions',invite:'invites',class:'timetable',homework:'timetable',grade:'report',club:'clubs'})[kind.toLowerCase()]||null;
+        points:'house',score:'house',housechat:'house',sorted:'house',spell:'spells',potion:'potions',ingredient:'potions',invite:'invites',class:'timetable',homework:'timetable',grade:'report',club:'clubs',hogsmeade:'hogsmeade',dance:'dances',letter:'letters'})[kind.toLowerCase()]||null;
 }
 export function phonePlatformApp(platform){return ({twitter:'tw',instagram:'ig',onlyfans:'of',channel:'chans',channels:'chans',phone:'events',web:'browser',map:'maps'})[platform]||phoneAppId(platform);}

@@ -136,6 +136,9 @@
 #gp-phone.gp-skin-arcane .gp-app-report { background: radial-gradient(circle at 50% 50%, #5a4316 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #ffe9b0 !important; }
 #gp-phone.gp-skin-arcane .gp-app-sorting { background: radial-gradient(circle at 50% 50%, #3a2650 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #f3e1ff !important; }
 #gp-phone.gp-skin-arcane .gp-app-clubs { background: radial-gradient(circle at 50% 50%, #1d5c4a 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #d8fff0 !important; }
+#gp-phone.gp-skin-arcane .gp-app-hogsmeade { background: radial-gradient(circle at 50% 50%, #6a3a1a 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #ffe2c0 !important; }
+#gp-phone.gp-skin-arcane .gp-app-dances { background: radial-gradient(circle at 50% 50%, #6a2a5a 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #ffd8ee !important; }
+#gp-phone.gp-skin-arcane .gp-app-letters { background: radial-gradient(circle at 50% 50%, #8e1f2a 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #ffd0d8 !important; }
 #gp-phone.gp-skin-arcane .gp-app-name { font-family: 'GP Cinzel', Georgia, serif; font-size: 9.5px; letter-spacing: .05em; color: #ecd9a8; text-shadow: 0 1px 3px #000; }
 #gp-phone.gp-skin-arcane .gp-app-badge { background: radial-gradient(circle at 35% 30%, #ff8a8a, #b3202b 60%, #6b0d14); color: #ffeccc; border: 1px solid #f1d48a; font-family: 'GP Cinzel', serif; box-shadow: 0 0 6px rgba(230, 60, 60, .7); }
 #gp-phone.gp-skin-arcane .gp-home-dock {

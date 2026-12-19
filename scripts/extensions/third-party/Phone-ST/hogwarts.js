@@ -17,9 +17,9 @@ export const HOUSE_STYLE = {
     Ravenclaw: { color: '#1d3b78', accent: '#a7743a', animal: 'fa-feather-pointed', motto: 'Wit, learning and wisdom' },
     Slytherin: { color: '#1a5c38', accent: '#a9b4ad', animal: 'fa-staff-snake', motto: 'Ambition, cunning and resourcefulness' },
 };
-export const HOGWARTS_APPS = ['house', 'spells', 'potions', 'invites', 'timetable', 'report', 'sorting', 'clubs'];
+export const HOGWARTS_APPS = ['house', 'spells', 'potions', 'invites', 'timetable', 'report', 'sorting', 'clubs', 'hogsmeade', 'dances', 'letters'];
 
-const KINDS = 'points|score|spell|potion|ingredient|invite|housechat|sorted|class|homework|grade|club';
+const KINDS = 'points|score|spell|potion|ingredient|invite|housechat|sorted|class|homework|grade|club|hogsmeade|dance|letter';
 const TAG_RE = new RegExp(`<!--\\s*tel:(${KINDS}):(\\{[\\s\\S]*?\\})\\s*-->`, 'gi');
 const SPELL_STATUS = ['heard of', 'learning', 'learned', 'mastered'];
 
@@ -53,6 +53,11 @@ export function hogStore() {
     if (!h.homeworkDone || typeof h.homeworkDone !== 'object') h.homeworkDone = {}; // homework id -> { at, chatLength }
     if (!h.clubs || typeof h.clubs !== 'object') h.clubs = {};         // club id -> { joined, at, chatLength }
     if (h.quiz !== null && typeof h.quiz !== 'object') h.quiz = null;  // { house, scores, at, chatLength }
+    if (h.plan !== null && typeof h.plan !== 'object') h.plan = null;  // Hogsmeade plan: { trip, places, with, note, at, chatLength }
+    if (!h.asks || typeof h.asks !== 'object') h.asks = {};            // dance id -> { who, note, at, chatLength }
+    if (!h.outfits || typeof h.outfits !== 'object') h.outfits = {};   // dance id -> { text, color, at, chatLength }
+    if (!Array.isArray(h.sentLetters)) h.sentLetters = [];             // { id, to, text, anonymous, seal, at, chatLength }
+    if (!h.guesses || typeof h.guesses !== 'object') h.guesses = {};   // letter id -> guessed name
     return h;
 }
 
@@ -73,6 +78,7 @@ export function hogState() {
         events: new Map(), spells: new Map(), potions: new Map(), ingredients: new Map(),
         brews: [], invites: new Map(), chat: [], keys: [],
         classes: new Map(), homework: new Map(), grades: [], clubNews: [],
+        trips: new Map(), visits: [], permission: '', dances: new Map(), letters: [],
         clubs: new Map(DEFAULT_CLUBS.map((c) => [c.id, { ...c, news: [], joined: false }])),
     };
     for (let i = 0; i < chat.length; i++) {
@@ -256,6 +262,52 @@ function apply(s, kind, j, key, index) {
         s.clubs.set(id, club);
         return;
     }
+    if (kind === 'hogsmeade') {
+        const perm = norm(j.permission);
+        if (perm) s.permission = /^(signed|yes|ok|granted|true)/.test(perm) ? 'signed' : 'missing';
+        const place = str(j.place, 60);
+        if (place) {
+            s.visits.push({ key, place, with: str(j.with, 80), note: str(j.note || j.text, 240), index: at });
+            return;
+        }
+        const trip = str(j.trip || j.event, 80) || (str(j.when) ? 'Hogsmeade weekend' : '');
+        if (!trip) return;
+        const id = 'trip' + hash32(norm(trip));
+        if (j.cancelled || /^cancel/i.test(str(j.status))) { const t = s.trips.get(id); if (t) t.cancelled = true; return; }
+        const t = s.trips.get(id) || { id, name: trip, when: '', note: '', index: at };
+        if (str(j.when)) t.when = str(j.when, 80);
+        if (str(j.note || j.text)) t.note = str(j.note || j.text, 240);
+        t.cancelled = false;
+        t.index = at;
+        s.trips.set(id, t);
+        return;
+    }
+    if (kind === 'dance') {
+        const event = str(j.event || j.name, 80);
+        if (!event) return;
+        const id = danceId(event);
+        const d = s.dances.get(id) || { id, event, when: '', where: '', dress: '', theme: '', date: '', answer: null, card: [], notes: [], index: at };
+        for (const f of ['when', 'where', 'dress', 'theme']) if (str(j[f])) d[f] = str(j[f], 120);
+        if (str(j.date)) d.date = str(j.date, 60);
+        const ans = norm(j.answer);
+        if (str(j.who) && ans) {
+            d.answer = { who: str(j.who, 60), yes: /^(yes|accepted|accept|sure|y)/.test(ans), text: str(j.text, 300), index: at };
+            if (d.answer.yes) d.date = d.answer.who;
+        }
+        if (str(j.partner)) d.card.push({ partner: str(j.partner, 60), dance: str(j.dance, 60), note: str(j.note, 160) });
+        else if (str(j.note)) d.notes.push(str(j.note, 240));
+        if (j.cancelled) d.cancelled = true;
+        s.dances.set(id, d);
+        return;
+    }
+    if (kind === 'letter') {
+        const text = str(j.text, 2000);
+        if (!text) return;
+        const from = str(j.from, 60);
+        const anonymous = j.signed === false || !from || /admirer|anonymous|unsigned|unknown/i.test(from);
+        s.letters.push({ id: 'ltr' + hash32(text + '|' + from) + '_' + at, from: anonymous ? '' : from, anonymous, text, seal: str(j.seal, 20), scent: str(j.scent, 60), index: at, key });
+        return;
+    }
     if (kind === 'housechat') {
         const from = str(j.from, 80);
         const t = str(j.text, 600);
@@ -325,6 +377,55 @@ export const DEFAULT_CLUBS = [
     { name: 'Art & Moving Portraits', icon: 'fa-palette', desc: 'Painting, sketching and coaxing your portraits to move.', meets: 'Thursday afternoons' },
     { name: 'House Quidditch Team', icon: 'fa-broom', desc: 'Tryouts each autumn; practices in all weathers.', meets: 'Practice times set by the captain' },
 ].map((c) => ({ ...c, id: clubId(c.name) }));
+
+// ---------- Hogsmeade, dances, love letters ----------
+export const danceId = (name) => 'dance-' + norm(name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const HOGSMEADE_PLACES = [
+    { name: 'The Three Broomsticks', icon: 'fa-beer-mug-empty', desc: 'Warm, crowded pub. Butterbeer by the fire.' },
+    { name: 'Honeydukes', icon: 'fa-candy-cane', desc: 'Sweet shop stacked to the ceiling.' },
+    { name: 'Zonko’s Joke Shop', icon: 'fa-face-grin-squint-tears', desc: 'Dungbombs, fanged frisbees and trick wands.' },
+    { name: 'Madam Puddifoot’s', icon: 'fa-mug-saucer', desc: 'Tiny tea shop full of frills. Popular with couples.' },
+    { name: 'The Hog’s Head', icon: 'fa-skull-crossbones', desc: 'Dingy inn for those who don’t want to be overheard.' },
+    { name: 'Scrivenshaft’s Quill Shop', icon: 'fa-feather-pointed', desc: 'Quills, inks and fine parchment.' },
+    { name: 'Dervish and Banges', icon: 'fa-gears', desc: 'Magical instruments, repairs and gadgets.' },
+    { name: 'Gladrags Wizardwear', icon: 'fa-shirt', desc: 'Robes, hats and very odd socks.' },
+    { name: 'Hogsmeade Post Office', icon: 'fa-dove', desc: 'Hundreds of owls, colour-coded by speed.' },
+    { name: 'The Shrieking Shack', icon: 'fa-house-crack', desc: 'Said to be the most haunted building in Britain.' },
+];
+export const tripList = (s) => [...s.trips.values()].filter((t) => !t.cancelled).sort((a, b) => b.index - a.index);
+export const danceList = (s) => [...s.dances.values()].filter((d) => !d.cancelled).sort((a, b) => b.index - a.index);
+/** Your date for a dance: the story's word, else an accepted invitation to an event with the same name. */
+export function danceDate(s, d) {
+    if (d.date) return d.date;
+    const inv = inviteList(s).find((i) => i.status === 'accepted' && danceId(i.event) === d.id);
+    return inv ? inv.from : '';
+}
+export function savePlan(plan) {
+    hogStore().plan = plan ? { ...plan, at: Date.now(), chatLength: chatMessages().length } : null;
+    saveMeta();
+}
+export function askToDance(id, who, note) {
+    hogStore().asks[id] = { who: str(who, 60), note: str(note, 300), at: Date.now(), chatLength: chatMessages().length };
+    saveMeta();
+}
+export function cancelAsk(id) { delete hogStore().asks[id]; saveMeta(); }
+export function saveOutfit(id, text, color) {
+    hogStore().outfits[id] = { text: str(text, 400), color: str(color, 20), at: Date.now(), chatLength: chatMessages().length };
+    saveMeta();
+}
+export function sendLetter(to, text, anonymous, seal) {
+    const store = hogStore();
+    const letter = { id: 'sent' + Date.now().toString(36), to: str(to, 60), text: str(text, 2000), anonymous: !!anonymous, seal: str(seal, 20), at: Date.now(), chatLength: chatMessages().length };
+    store.sentLetters.push(letter);
+    if (store.sentLetters.length > 100) store.sentLetters.splice(0, store.sentLetters.length - 100);
+    saveMeta();
+    return letter;
+}
+export function guessAdmirer(id, name) {
+    const store = hogStore();
+    if (str(name)) store.guesses[id] = str(name, 60); else delete store.guesses[id];
+    saveMeta();
+}
 
 export function setClubJoined(id, joined) {
     hogStore().clubs[id] = { joined: !!joined, at: Date.now(), chatLength: chatMessages().length };
@@ -546,6 +647,17 @@ export function hogwartsSync({ silent = false } = {}) {
         } else if (kind === 'grade' && isPhoneAppInstalled('report')) {
             const g = canonicalGrade(j.grade);
             if (g) out.push({ text: `Report card · ${str(j.subject, 30)}: ${g} (${gradeInfo(g).name})${str(j.for) ? ' · ' + str(j.for, 40) : ''}`, icon: 'fa-graduation-cap', app: 'report' });
+        } else if (kind === 'hogsmeade' && isPhoneAppInstalled('hogsmeade')) {
+            if (str(j.place)) out.push({ text: `Hogsmeade · ${str(j.place, 40)}${str(j.with) ? ' with ' + str(j.with, 30) : ''}`, icon: 'fa-signs-post', app: 'hogsmeade' });
+            else if (str(j.trip || j.event || j.when)) out.push({ text: `Hogsmeade · ${j.cancelled ? 'cancelled: ' : ''}${str(j.trip || j.event, 40) || 'weekend'}${str(j.when) ? ' · ' + str(j.when, 30) : ''}`, icon: 'fa-signs-post', app: 'hogsmeade' });
+            else if (str(j.permission)) out.push({ text: `Hogsmeade · permission slip ${str(j.permission, 20)}`, icon: 'fa-signs-post', app: 'hogsmeade' });
+        } else if (kind === 'dance' && isPhoneAppInstalled('dances')) {
+            const ans = norm(j.answer);
+            if (str(j.who) && ans) out.push({ text: `${str(j.who, 30)} said ${/^(yes|accept|sure|y)/.test(ans) ? 'yes! 💃' : 'no'} · ${str(j.event, 40)}`, icon: 'fa-champagne-glasses', app: 'dances' });
+            else out.push({ text: `${str(j.event || j.name, 40)}${str(j.when) ? ' · ' + str(j.when, 30) : ''}${str(j.partner) ? ' · danced with ' + str(j.partner, 30) : ''}`, icon: 'fa-champagne-glasses', app: 'dances' });
+        } else if (kind === 'letter' && isPhoneAppInstalled('letters')) {
+            const anon = j.signed === false || !str(j.from) || /admirer|anonymous|unsigned|unknown/i.test(str(j.from));
+            out.push({ text: anon ? 'A love letter… unsigned 💌' : `A love letter from ${str(j.from, 40)} 💌`, icon: 'fa-heart', app: 'letters' });
         } else if (kind === 'club' && isPhoneAppInstalled('clubs')) {
             const ev = norm(j.event || j.status);
             out.push({ text: `${str(j.name || j.club, 40)} · ${ev === 'joined' ? 'you joined!' : ev === 'left' ? 'you left' : str(j.text, 60) || (ev === 'meeting' ? 'meeting' + (str(j.when) ? ' ' + str(j.when, 30) : '') : 'news')}`, icon: 'fa-people-group', app: 'clubs' });
@@ -623,6 +735,30 @@ export function hogwartsInjectBlock() {
         const changed = Object.entries(store.clubs).filter(([, c]) => len - (c.chatLength || 0) <= 6).map(([id, c]) => `${c.joined ? 'joined' : 'left'} ${s.clubs.get(id)?.name || id}`);
         if (changed.length) parts.push(`${me} just ${changed.join(' and ')} (signed up in the phone); club members may react.`);
     }
+    const len2 = chatMessages().length;
+    if (on('hogsmeade')) {
+        parts.push(`HOGSMEADE: when a Hogsmeade weekend is announced or changed: <!--tel:hogsmeade:{"trip":"name","when":"date"}-->; permission slips: <!--tel:hogsmeade:{"permission":"signed|missing"}-->; when ${me} visits a place there: <!--tel:hogsmeade:{"place":"The Three Broomsticks","with":"who","note":"what happened"}-->.`);
+        const trips = tripList(s);
+        if (trips.length) parts.push('Hogsmeade trips: ' + trips.slice(0, 3).map((t) => `${t.name}${t.when ? ' (' + t.when + ')' : ''}`).join('; ') + `. Permission slip: ${s.permission || 'unknown'}.`);
+        if (store.plan && store.plan.places?.length) parts.push(`${me}’s plan for ${store.plan.trip || 'the next Hogsmeade weekend'}: ${store.plan.places.join(', ')}${store.plan.with ? ' with ' + store.plan.with : ''}${store.plan.note ? ' (' + store.plan.note + ')' : ''}. Follow it when the trip happens unless the story changes it.`);
+    }
+    if (on('dances')) {
+        parts.push(`DANCES & BALLS: when a ball or dance is announced or changed: <!--tel:dance:{"event":"Yule Ball","when":"when","where":"where","dress":"dress code","theme":"theme"}-->. When ${me} dances with someone there: add "partner":"who","dance":"waltz". When someone answers ${me}’s request to go together: <!--tel:dance:{"event":"Yule Ball","who":"CharacterName","answer":"yes|no","text":"their reply"}-->. If ${me}’s date is settled in the story: "date":"who".`);
+        for (const d of danceList(s).slice(0, 3)) {
+            const ask = store.asks[d.id];
+            const outfit = store.outfits[d.id];
+            const date = danceDate(s, d);
+            const bits = [`${d.event}${d.when ? ' (' + d.when + ')' : ''}`, date ? `${me}’s date: ${date}` : `${me} has no date yet`];
+            if (outfit?.text) bits.push(`${me} will wear: ${outfit.text}`);
+            if (ask && !(d.answer && norm(d.answer.who) === norm(ask.who) && d.answer.index >= 0 && (ask.chatLength ?? 0) <= d.answer.index)) bits.push(`${me} has asked ${ask.who} to go with them (by owl${ask.note ? ', note: "' + ask.note + '"' : ''}); ${ask.who} should answer in the story soon with the answer tag`);
+            parts.push('Dance: ' + bits.join('; ') + '.');
+        }
+    }
+    if (on('letters')) {
+        parts.push(`LOVE LETTERS: when ${me} receives a love letter or note (by owl, slipped in a book, left on a pillow): <!--tel:letter:{"from":"who, or leave empty for a secret admirer","signed":true,"text":"the letter in full","seal":"red|pink|gold|green|blue|black","scent":"optional"}-->. Secret admirers should not reveal themselves until the story is ready.`);
+        const sent = store.sentLetters.filter((l) => len2 - (l.chatLength || 0) <= 8);
+        if (sent.length) parts.push(sent.map((l) => `${me} has sent ${l.anonymous ? 'an UNSIGNED love letter (they do not know it is from ' + me + ')' : 'a signed love letter'} to ${l.to}: "${l.text.slice(0, 500)}". It arrives by owl; ${l.to} reacts in the story when it fits.`).join('\n'));
+    }
     if (on('sorting') && store.quiz && chatMessages().length - (store.quiz.chatLength || 0) <= 6) {
         parts.push(`${me} just took a Sorting quiz on their phone and got ${store.quiz.house}${s.house && s.house !== store.quiz.house ? ` (though they are in ${s.house})` : ''}. Friends may tease or ask about it.`);
     }
@@ -632,7 +768,7 @@ export function hogwartsInjectBlock() {
 /** Short tracking rules for quiet mode (no incoming messages, but tracking apps keep working). */
 export function hogwartsQuietRule() {
     const on = (id) => isPhoneAppInstalled(id);
-    const kinds = [on('house') ? 'tel:points, tel:score' : '', on('spells') ? 'tel:spell' : '', on('potions') ? 'tel:potion, tel:ingredient' : '', on('timetable') ? 'tel:class' : '', on('report') ? 'tel:grade' : '', on('clubs') ? 'tel:club' : ''].filter(Boolean);
+    const kinds = [on('house') ? 'tel:points, tel:score' : '', on('spells') ? 'tel:spell' : '', on('potions') ? 'tel:potion, tel:ingredient' : '', on('timetable') ? 'tel:class' : '', on('report') ? 'tel:grade' : '', on('clubs') ? 'tel:club' : '', on('hogsmeade') ? 'tel:hogsmeade' : '', on('dances') ? 'tel:dance' : '', on('letters') ? 'tel:letter' : ''].filter(Boolean);
     if (!kinds.length) return '';
-    return hogwartsInjectBlock().split('\n').filter((l) => /^(HOGWARTS|HOUSE POINTS|TOURNAMENT|SPELLS|POTIONS|SORTING|TIMETABLE|GRADES|CLUBS)/.test(l)).join('\n');
+    return hogwartsInjectBlock().split('\n').filter((l) => /^(HOGWARTS|HOUSE POINTS|TOURNAMENT|SPELLS|POTIONS|SORTING|TIMETABLE|GRADES|CLUBS|HOGSMEADE|DANCES|LOVE LETTERS)/.test(l)).join('\n');
 }

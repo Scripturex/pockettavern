@@ -1507,12 +1507,12 @@ function renderHome(screen) {
                     <div class="gp-app-name">Контакты</div>
                 </div>
                 <div class="gp-app" data-app="tw">
-                    <div class="gp-app-icon gp-app-tw">${brand('fa-x-twitter')}</div>
-                    <div class="gp-app-name">Twitter</div>
+                    <div class="gp-app-icon gp-app-tw">${wizarding() ? ic('fa-newspaper') : brand('fa-x-twitter')}</div>
+                    <div class="gp-app-name">${wizName('tw', 'Twitter')}</div>
                 </div>
                 <div class="gp-app" data-app="ig">
-                    <div class="gp-app-icon gp-app-ig">${brand('fa-instagram')}</div>
-                    <div class="gp-app-name">Instagram</div>
+                    <div class="gp-app-icon gp-app-ig">${wizarding() ? ic('fa-camera-retro') : brand('fa-instagram')}</div>
+                    <div class="gp-app-name">${wizName('ig', 'Instagram')}</div>
                 </div>
                 <div class="gp-app" data-app="${activeStoryEvent ? 'storyevent' : 'socialhub'}">
                     <div class="gp-app-icon gp-app-events${activeStoryEvent ? ' gp-event-pulse' : ''}">${ic('gp-event-sparkles')}${activeStoryEvent ? '<span class="gp-app-badge">!</span>' : ''}</div>
@@ -1562,6 +1562,9 @@ function renderHome(screen) {
                 <div class="gp-app" data-app="report"><div class="gp-app-icon gp-app-report">${ic('fa-graduation-cap')}</div><div class="gp-app-name">Report Card</div></div>
                 <div class="gp-app" data-app="sorting"><div class="gp-app-icon gp-app-sorting">${ic('fa-hat-wizard')}</div><div class="gp-app-name">Sorting Quiz</div></div>
                 <div class="gp-app" data-app="clubs"><div class="gp-app-icon gp-app-clubs">${ic('fa-people-group')}</div><div class="gp-app-name">Clubs</div></div>
+                <div class="gp-app" data-app="hogsmeade"><div class="gp-app-icon gp-app-hogsmeade">${ic('fa-signs-post')}</div><div class="gp-app-name">Hogsmeade</div></div>
+                <div class="gp-app" data-app="dances"><div class="gp-app-icon gp-app-dances">${ic('fa-champagne-glasses')}</div><div class="gp-app-name">Dances</div></div>
+                <div class="gp-app" data-app="letters"><div class="gp-app-icon gp-app-letters">${ic('fa-heart')}</div><div class="gp-app-name">Love Letters</div></div>
                 <div class="gp-app" data-app="notes"><div class="gp-app-icon gp-app-notes">${ic('fa-note-sticky')}</div><div class="gp-app-name">Заметки</div></div>
                 <div class="gp-app" data-app="calendar"><div class="gp-app-icon gp-app-calendar">${ic('fa-calendar-days')}${plansBadgeCount()>0 ? `<span class="gp-app-badge">${plansBadgeCount()}</span>` : ''}</div><div class="gp-app-name">Календарь</div></div>
                 ${tinderEnabled() ? `
@@ -2696,7 +2699,7 @@ function renderTw(screen) {
     setHtmlKeepScroll(screen, '.gp-feed', `
         <div class="gp-header gp-thread-header">
             <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
-            <div class="gp-title gp-title-app">${brand('fa-x-twitter')}</div>
+            <div class="gp-title gp-title-app">${wizarding() ? '<span class="gp-prophet-title">The Daily Prophet</span>' : brand('fa-x-twitter')}</div>
             <button class="gp-iconbtn" data-open-social title="Профиль и задания">${ic('fa-chart-line')}</button>
             <button class="gp-iconbtn" id="gp-tw-refresh" title="Пересобрать ленту заново" ${genBusy ? 'disabled' : ''}>${ic('fa-rotate')}</button>
             <button class="gp-iconbtn" id="gp-tw-gen" title="Дописать в ленту" ${genBusy ? 'disabled' : ''}>${genBusy ? ic('fa-spinner fa-spin') : ic('fa-wand-magic-sparkles')}</button>
@@ -2709,7 +2712,7 @@ function renderTw(screen) {
         </div>
         <div class="gp-feed" id="gp-tw-feed">
             ${tweets.length === 0
-                ? `<div class="gp-empty"><div class="gp-empty-icon">${brand('fa-x-twitter')}</div><div class="gp-empty-title">Лента пуста</div><div class="gp-empty-text">Нажми ${ic('fa-wand-magic-sparkles')} — лента сгенерируется<br>по событиям твоей ролевой</div></div>`
+                ? `<div class="gp-empty"><div class="gp-empty-icon">${wizarding() ? ic('fa-newspaper') : brand('fa-x-twitter')}</div><div class="gp-empty-title">Лента пуста</div><div class="gp-empty-text">Нажми ${ic('fa-wand-magic-sparkles')} — лента сгенерируется<br>по событиям твоей ролевой</div></div>`
                 : tweets.map(t => twCard(t)).join('')}
         </div>`);
 

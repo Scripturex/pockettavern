@@ -5,6 +5,7 @@ import {
 } from './hogwarts.js';
 import { saveMeta } from './state.js';
 import { renderSchoolApp, SCHOOL_APPS } from './hogwarts-school-ui.js';
+import { renderLifeApp, LIFE_APPS } from './hogwarts-life-ui.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const ic = (name) => `<i class="fa-solid ${name}" aria-hidden="true"></i>`;
@@ -41,6 +42,7 @@ export function renderHogwartsApp(screen, id, api) {
         else if (id === 'potions') renderPotions(screen, api);
         else if (id === 'invites') renderInvites(screen, api);
         else if (SCHOOL_APPS.includes(id)) renderSchoolApp(screen, id, api);
+        else if (LIFE_APPS.includes(id)) renderLifeApp(screen, id, api);
     } catch (e) {
         console.error('[Hogwarts] render failed', e);
         screen.innerHTML = header('Hogwarts') + `<div class="gp-hog-empty">Something went wrong: ${esc(e.message)}</div>`;

@@ -7,6 +7,9 @@
 .gp-app-report { background: linear-gradient(145deg, #4a3b1a, #b08d3e) !important; }
 .gp-app-sorting { background: linear-gradient(145deg, #3a2650, #8a6a3a) !important; }
 .gp-app-clubs { background: linear-gradient(145deg, #1d4d40, #4fa58a) !important; }
+.gp-app-hogsmeade { background: linear-gradient(145deg, #5a3218, #c08a4a) !important; }
+.gp-app-dances { background: linear-gradient(145deg, #4a1f4a, #c06a9a) !important; }
+.gp-app-letters { background: linear-gradient(145deg, #7a1424, #e0708a) !important; }
 
 .gp-hog { display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--gp-text); --hc: #5b4a86; --ha: #d4a72c; }
 .gp-hog-header .gp-hog-title { display: flex; align-items: center; gap: 8px; font-size: 22px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -216,3 +219,64 @@ button.gp-hog-row { cursor: pointer; }
 .gp-hog-club-head .gp-hog-accept { background: #2f7a4d; color: #fff; border-color: #2f7a4d; }
 .gp-hog-joined { border-color: color-mix(in srgb, #4fa58a 70%, transparent); }
 .gp-hog-quiz-result .gp-hog-page-kicker { margin-top: 12px; }
+
+/* ═══ Hogsmeade, Dances, Love Letters (hogwarts-life-ui.js) ═══ */
+.gp-hog-field { display: block; margin: 10px 4px; font-size: 12px; color: var(--gp-text-dim); }
+.gp-hog-field span { display: block; margin-bottom: 4px; font-weight: 700; }
+.gp-hog-field input, .gp-hog-field textarea, .gp-hog-plan > textarea, .gp-hog-guess input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass); color: var(--gp-text); font: inherit; font-size: 14px; resize: vertical; }
+.gp-hog-plan > textarea { margin: 8px 4px 0; width: calc(100% - 8px); }
+.gp-hog-plan .gp-hog-big { display: flex; width: calc(100% - 8px); margin: 14px 4px 4px; }
+.gp-hog-places { display: flex; flex-direction: column; gap: 6px; padding: 0 4px; }
+.gp-hog-place { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.gp-hog-place[aria-pressed="true"] { border-color: #c08a4a; background: color-mix(in srgb, #c08a4a 22%, transparent); }
+.gp-hog-order { width: 24px; height: 24px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; background: #c08a4a; color: #2b1a07; font-weight: 800; font-size: 12px; }
+.gp-hog-slip { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.gp-hog-slip-signed { border-color: #2f7a4d; } .gp-hog-slip-signed i { color: #4fbf7d; }
+.gp-hog-slip-missing { border-color: #8e2b2b; } .gp-hog-slip-missing i { color: #e06a6a; }
+.gp-hog-trip-next { border-color: #c08a4a; }
+.gp-hog-trip p { margin: 6px 0 0; font-size: 13px; }
+
+.gp-hog-ballcard h3 { margin: 4px 0 8px; font-family: 'GP Cinzel', Georgia, serif; }
+.gp-hog-date { margin: 4px 4px 8px; padding: 12px; border-radius: 14px; border: 1px solid #c06a9a; background: color-mix(in srgb, #c06a9a 18%, transparent); font-size: 14px; }
+.gp-hog-date i { color: #e88ab8; margin-right: 4px; }
+.gp-hog-date.gp-hog-waiting { border-style: dashed; }
+.gp-hog-date.gp-hog-no { border-color: var(--gp-border-soft); background: var(--gp-glass); }
+.gp-hog-date .gp-hog-link { justify-content: flex-start; padding: 6px 0 0; margin: 0; }
+.gp-hog-swatches { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px; }
+.gp-hog-swatches button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .25); background: var(--sw); cursor: pointer; }
+.gp-hog-swatches button[aria-pressed="true"] { outline: 2px solid var(--gp-text); outline-offset: 2px; }
+.gp-hog-dancecard div { padding: 6px 0; border-bottom: 1px dashed var(--gp-border-soft); font-size: 14px; }
+.gp-hog-dancecard div:last-child { border-bottom: 0; }
+.gp-hog-dancecard span { color: var(--gp-text-dim); margin-right: 4px; }
+.gp-hog-dancecard small { display: block; color: var(--gp-text-dim); }
+
+/* Love letters: envelopes with wax seals; open letters on pink-tinted parchment */
+.gp-hog-envelope { display: flex; align-items: center; gap: 12px; width: 100%; margin: 6px 0; padding: 12px; border-radius: 6px; border: 0; color: #3a2a17; font: inherit; text-align: left; cursor: pointer;
+    background: linear-gradient(160deg, transparent 49.5%, rgba(120, 80, 40, .12) 50%, transparent 51%), linear-gradient(20deg, transparent 49.5%, rgba(120, 80, 40, .12) 50%, transparent 51%), #f3e6cf; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+.gp-hog-envelope .gp-hog-row-main small { color: #6b5638; }
+.gp-hog-inline { display: inline !important; font-style: italic; }
+.gp-hog-wax { width: 38px; height: 38px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; color: rgba(255, 235, 235, .85); font-size: 14px;
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--seal) 60%, #fff), var(--seal) 45%, color-mix(in srgb, var(--seal) 70%, #000)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--seal) 70%, transparent), 0 2px 4px rgba(0, 0, 0, .4); }
+.gp-hog-loveletter { position: relative; margin: 26px 6px 10px; padding: 34px 20px 20px; border-radius: 4px; color: #3a2417; background: linear-gradient(180deg, #fbefe6, #f3dccb); box-shadow: 0 4px 18px rgba(0, 0, 0, .45); font-family: 'GP Cormorant', Georgia, serif; }
+.gp-hog-loveletter .gp-hog-wax { position: absolute; top: -19px; left: 50%; margin-left: -19px; }
+.gp-hog-letter-head { text-align: center; font-style: italic; font-size: 14px; color: #8a4a5a; margin-bottom: 14px; }
+.gp-hog-letter-body { font-size: 17px; line-height: 1.55; font-style: italic; }
+.gp-hog-letter-scent { margin-top: 14px; font-size: 13px; color: #8a4a5a; }
+.gp-hog-guess { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 18px; padding-top: 12px; border-top: 1px dashed rgba(138, 74, 90, .4); font-size: 13px; }
+.gp-hog-guess span { width: 100%; }
+.gp-hog-guess input { flex: 1; background: rgba(255, 255, 255, .6); color: #3a2417; border-color: rgba(138, 74, 90, .4); }
+.gp-hog-guess button { padding: 9px 14px; border-radius: 10px; border: 0; background: #8a4a5a; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.gp-hog-check { display: flex; align-items: center; gap: 8px; margin: 12px 4px; font-size: 14px; cursor: pointer; }
+.gp-hog-check input { width: 18px; height: 18px; accent-color: #c06a9a; }
+
+/* Daily Prophet and Moving Pictures (wizarding re-themes of Twitter and Instagram) */
+#gp-phone.gp-wizarding .gp-prophet-title { font-family: 'GP Cinzel', Georgia, serif; font-weight: 700; font-size: 18px; letter-spacing: .03em; white-space: nowrap; }
+#gp-phone.gp-wizarding .gp-tw-card { font-family: 'GP Cormorant', Georgia, serif; font-size: 15px; }
+#gp-phone.gp-wizarding .gp-insta-header h1 { font-family: 'GP Cinzel', Georgia, serif; font-weight: 700; font-size: 19px; letter-spacing: .03em; }
+/* Wizarding photographs move: a slow drift, like the people in them are breathing */
+@keyframes gp-moving-picture { 0% { transform: scale(1.04) translate(0, 0) rotate(0); } 33% { transform: scale(1.08) translate(-1.2%, .8%) rotate(-.4deg); } 66% { transform: scale(1.05) translate(1%, -.6%) rotate(.3deg); } 100% { transform: scale(1.04) translate(0, 0) rotate(0); } }
+#gp-phone.gp-wizarding .gp-instagram-shell img:not([class*="avatar"] img):not([class*="avatar"]),
+#gp-phone.gp-wizarding .gp-ig-img img,
+#gp-phone.gp-wizarding .gp-igst-media img { animation: gp-moving-picture 9s ease-in-out infinite; transform-origin: 50% 50%; }
+#gp-phone.gp-wizarding .gp-ig-img, #gp-phone.gp-wizarding .gp-igst-media { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { #gp-phone.gp-wizarding .gp-ig-img img, #gp-phone.gp-wizarding .gp-instagram-shell img, #gp-phone.gp-wizarding .gp-igst-media img { animation: none; } }
