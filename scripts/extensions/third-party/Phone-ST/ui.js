@@ -4078,7 +4078,7 @@ function renderShopCat(screen) {
     if (busy) {
         body = `<div class="gp-empty"><div class="gp-empty-icon">${ic('fa-spinner fa-spin')}</div><div class="gp-empty-title" data-shop-status>Загружаю каталог...</div><div class="gp-empty-text">Магазины и товары подбираются под твою ролевую</div></div>`;
     } else if (!data || !data.stores?.length) {
-        body = `<div class="gp-empty"><div class="gp-empty-icon">${shopCategoryIcon(cat.id)}</div><div class="gp-empty-title">${esc(cat.name)}</div><div class="gp-empty-text">Подберём магазины и товары для твоей ролевой.</div><button class="gp-market-find" id="gp-shop-gen">${bankIcon('Sparkles')} Открыть каталог</button></div>`;
+        body = `<div class="gp-empty"><div class="gp-empty-icon">${shopCategoryIcon(cat.id)}</div><div class="gp-empty-title">${esc(cat.name)}</div><div class="gp-empty-text">${lang() === 'en' ? 'We’ll find shops and goods that fit your story.' : 'Подберём магазины и товары для твоей ролевой.'}</div><button class="gp-market-find" id="gp-shop-gen">${bankIcon('Sparkles')} ${lang() === 'en' ? 'Open catalog' : 'Открыть каталог'}</button></div>`;
     } else {
         body = data.stores.map(st => `
             <div class="gp-shop-store">
