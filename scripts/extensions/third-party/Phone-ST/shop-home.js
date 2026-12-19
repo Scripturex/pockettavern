@@ -1,6 +1,7 @@
+import { wizarding } from './wizarding.js';
 import { getMeta } from './state.js';
 import { getBank, fmtMoney } from './bank.js';
-import { SHOP_CATS, getCustomCats, getCategory, getOrders, findShopProducts, searchShopProducts, addCustomCat, delCustomCat } from './shop.js';
+import { shopCats, catById, getCustomCats, getCategory, getOrders, findShopProducts, searchShopProducts, addCustomCat, delCustomCat } from './shop.js';
 import { bankIcon as icon } from './bank-icons.js';
 import { openPhoneSheet, closePhoneSheet } from './phone-modal.js';
 import { lang } from './i18n.js';
@@ -9,7 +10,7 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const icons={food:'Utensils',grocery:'ShoppingBasket',clothes:'Shirt',beauty:'Sparkles',kids:'Baby',tech:'MonitorSmartphone',jewelry:'Gem',furniture:'Armchair',home:'House',adult:'Heart',hotels:'BedDouble',travel:'Plane'};
 const states=new WeakMap();
 function state(){const owner=getMeta();if(!states.has(owner))states.set(owner,{query:'',busy:false,busyQuery:''});return states.get(owner);}
-export const shopCategoryIcon=id=>icon(icons[id]||'ShoppingBag');
+export const shopCategoryIcon=id=>{const fa=catById(id)?.fa;return fa?`<span class="fa-solid ${fa} gp-da-icon" aria-hidden="true"></span>`:icon(icons[id]||'ShoppingBag');};
 
 function custom(host,api){
     const owner=getMeta(), shade=openPhoneSheet(host,L('Свой магазин','Custom store'),`<form class="gp-market-form"><label>${L('Что будем искать?','What are you looking for?')}<input name="name" maxlength="40" placeholder="${L('Например, книги или цветы','For example, books or flowers')}" required></label><button type="submit">${L('Добавить магазин','Add store')}</button></form>`,'shop');
@@ -20,8 +21,8 @@ function custom(host,api){
 export function renderShopHome(host,api){
     const owner=getMeta(),s=state(),bank=getBank(),orders=getOrders();
     const top=host.querySelector('.gp-market-scroll')?.scrollTop||0;
-    const results=findShopProducts(s.query), shown=results.slice(0,s.query?80:6), categories=[...SHOP_CATS,...getCustomCats()];
-    const markup=`<div class="gp-market-home"><header class="gp-market-header"><button type="button" data-market-home aria-label="${L('Назад','Back')}">${icon('ChevronLeft')}</button><h2>${L('Магазин','Shop')}</h2><button type="button" data-market-orders aria-label="${L('Мои заказы','My orders')}">${icon('Package')}${orders.length?`<span>${orders.length>9?'9+':orders.length}</span>`:''}</button></header>
+    const results=findShopProducts(s.query), shown=results.slice(0,s.query?80:6), categories=[...shopCats(),...getCustomCats()];
+    const markup=`<div class="gp-market-home"><header class="gp-market-header"><button type="button" data-market-home aria-label="${L('Назад','Back')}">${icon('ChevronLeft')}</button><h2>${wizarding()?'Diagon Alley':L('Магазин','Shop')}</h2><button type="button" data-market-orders aria-label="${L('Мои заказы','My orders')}">${icon('Package')}${orders.length?`<span>${orders.length>9?'9+':orders.length}</span>`:''}</button></header>
         <form class="gp-market-search" data-market-search>${icon('Search')}<input type="search" data-market-query value="${esc(s.query)}" placeholder="${L('Найти товар','Find a product')}" aria-label="${L('Поиск товара','Product search')}" maxlength="100" autocomplete="off"><button type="submit" ${s.busy?'disabled':''} aria-label="${L('Найти','Search')}">${icon(s.busy?'LoaderCircle':'ArrowRight')}</button></form>
         <div class="gp-market-balance"><span>${L('На счёте','Available')}</span><b>${esc(fmtMoney(bank.balance))}</b></div>
         <div class="gp-market-scroll">

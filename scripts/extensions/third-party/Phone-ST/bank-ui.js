@@ -1,3 +1,4 @@
+import { wizarding, vaultNumber } from './wizarding.js';
 import {
     getBank, fmtMoney, roundMoney, addTransaction, deleteTransaction, incomeExpenseTotals,
     getBankReminders, monthlyObligations, monthlyLoanPayment, spendingByCategory,
@@ -38,10 +39,11 @@ function mainHtml() {
     const personalDebt = b.loans.reduce((sum,l)=>sum+(!l.paidOff && l.kind !== 'mortgage' ? l.remaining : 0),0);
     const homeDebt = b.loans.reduce((sum,l)=>sum+(!l.paidOff && l.kind === 'mortgage' ? l.remaining : 0),0);
     const categories = spendingByCategory(3), max = categories[0]?.sum || 1;
-    return `${header('Банк', 'home', `<button type="button" class="gp-wallet-currency" data-wallet="currency" aria-label="Выбрать валюту: ${esc(info.name)}">${esc(info.code)}${icon('ChevronRight')}</button>`)}
+    const wiz = wizarding();
+    return `${header(wiz ? 'Gringotts' : 'Банк', 'home', `<button type="button" class="gp-wallet-currency" data-wallet="currency" aria-label="Выбрать валюту: ${esc(info.name)}">${esc(info.code)}${icon('ChevronRight')}</button>`)}
         <div class="gp-wallet-scroll">
             <section class="gp-wallet-balance-card">
-                <div class="gp-wallet-card-top"><span>${icon('WalletCards')} Личный счёт</span><span class="gp-wallet-card-mark" aria-hidden="true"><i></i><i></i></span></div>
+                <div class="gp-wallet-card-top"><span>${wiz ? `<i class="fa-solid fa-key" aria-hidden="true"></i> Vault ${vaultNumber(b)}` : `${icon('WalletCards')} Личный счёт`}</span><span class="gp-wallet-card-mark" aria-hidden="true"><i></i><i></i></span></div>
                 <span class="gp-wallet-caption">Доступно</span><strong class="gp-wallet-balance ${b.balance < 0 ? 'is-negative' : ''}">${esc(fmtMoney(b.balance))}</strong>
                 <div class="gp-wallet-card-foot"><span>${esc(info.name)}</span><span>${esc(info.code)}</span></div>
             </section>

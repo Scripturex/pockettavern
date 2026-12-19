@@ -2,6 +2,7 @@ import { isPhoneAppInstalled, resolveContactKey, contactOriginalName } from './s
 import { parsePhoneJson } from './phone-text.js';
 
 import { getMeta, saveMeta, getRpDateTime, stripThink, getPhoneAppText as getPhoneMessageText } from './state.js';
+import { wizarding } from './wizarding.js';
 import { normalizeCurrency, currencyInfo, roundCurrency, formatCurrency, currencyStep } from './currencies.js';
 import { bankEvent, paymentPayer, smsPaymentPayer } from './bank-protocol.js';
 
@@ -24,10 +25,19 @@ export function getBank() {
     const m = getMeta();
     const fresh = !m.bank || typeof m.bank !== 'object' || Array.isArray(m.bank);
     if (fresh) {
-        const opening = (20 + Math.floor(Math.random() * 181)) * 500;
-        m.bank = { balance:opening, currency:'RUB', openingBalance:opening, openingAt:Date.now() };
+        const wiz = wizarding();
+        const opening = wiz ? 50 + Math.floor(Math.random() * 451) : (20 + Math.floor(Math.random() * 181)) * 500;
+        m.bank = { balance:opening, currency:wiz ? 'GAL' : 'RUB', openingBalance:opening, openingAt:Date.now(), wizChecked:wiz };
     }
     const b = m.bank;
+    // A vault opened before Gringotts existed here and never used: give it Galleons instead of roubles.
+    if (!b.wizChecked && wizarding()) {
+        b.wizChecked = true;
+        if (['RUB', '₽'].includes(b.currency) && !b.transactions?.length && !b.loans?.length && !b.recurring?.length && !b.seenRpBalances?.length) {
+            const opening = 50 + Math.floor(Math.random() * 451);
+            Object.assign(b, { currency:'GAL', balance:opening, openingBalance:opening });
+        }
+    }
     if (typeof b.balance !== 'number') b.balance = 0;
     if (typeof b.currency !== 'string') b.currency = '₽';
     if (!Array.isArray(b.transactions)) b.transactions = [];

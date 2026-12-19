@@ -67,6 +67,10 @@ House (house points, House Cup, tournaments and match scores, house group chat),
 happens, with hidden tags such as `<!--tel:spell:{...}-->`, `<!--tel:points:{...}-->` and `<!--tel:invite:{...}-->`.
 They're rebuilt from the chat, so swiping or deleting a message takes its points and spells with it.
 
+**Wizarding world** (`wizarding.js`, on by default, switch in the phone's Settings): Messages becomes Owl Post,
+the bank becomes Gringotts (a vault in Galleons) and the shop becomes Diagon Alley (wand, robe, book, apothecary,
+sweet, pet, Quidditch and joke shops, plus Knockturn Alley). The roleplay model is told about the new names.
+
 **Enchanted theme** (`enchanted.css`, the default skin in this fork): an arched brass-framed mirror with a gem for
 a notch, a night sky behind the glass, brass medallion app icons and parchment messages. Switch themes in the phone's
 Appearance app. It uses the Cinzel and Cormorant Garamond fonts, bundled in `fonts/` under the SIL Open Font License.

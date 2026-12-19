@@ -100,6 +100,8 @@ const defaultSettings = () => ({
     wallpaperBlur: false,
     // Тема телефона: indigo | sunset | zephyr | neon | noir | fern | lcd | void | porcelain
     skin: 'arcane',
+    // Wizarding world names and looks: Owl Post, Gringotts, Diagon Alley (wizarding.js)
+    wizarding: true,
     // Визуальные поправки, настраиваемые прямо в приложении «Оформление».
     // null у цветов означает «использовать авторскую палитру выбранной темы».
     themeCustom: {

@@ -18,6 +18,7 @@ import { tinderInjectLine, inAppMatchNames } from './tinder.js';
 import { pendingConsequences } from './social-events.js';
 import { instagramInjectLine } from './instagram.js';
 import { hogwartsInjectBlock, hogwartsQuietRule } from './hogwarts.js';
+import { wizardingInjectLine } from './wizarding.js';
 
 const CHAT_KEY = EXT_NAME;
 const SYS_KEY = EXT_NAME + '_sys';
@@ -57,7 +58,7 @@ function buildPrompt() {
         const parts = ['<phone_directive>',
             'PHONE QUIET MODE: incoming phone activity is disabled. No incoming SMS, calls, Direct, social posts, reactions, channel posts or other phone notifications; do not narrate their arrival or output their event tags. Do not queue them for later. Only installed tracking apps may record established story events.'];
         if (phoneTurnState() === 'now') parts.push('The latest user phone message is an app action. Return <!--tel:silent--> and tags for installed tracking apps only, with no visible prose or invented user actions.');
-        for (const producer of [bankInjectRule, getBankSummaryLine, bankTransfersContext, plansInjectRule, plansInjectLine, hogwartsQuietRule]) {
+        for (const producer of [bankInjectRule, getBankSummaryLine, bankTransfersContext, plansInjectRule, plansInjectLine, hogwartsQuietRule, wizardingInjectLine]) {
             try { const text = producer(); if (text) parts.push(text); } catch (_error) { /* Optional state. */ }
         }
         if (getSettings().timeTag !== false) parts.push('PLAYER REACTIONS: never put react/reactions/botReactions fields on a newly written SMS or claim the player reacted to your own message. User reactions come from their UI actions. CLOCK: last line <!--tel:time:HH:MM DD.MM.YYYY--> using story time.');
@@ -149,6 +150,7 @@ function buildPrompt() {
     add(instagramInjectLine);
     add(plansInjectLine);
     add(notesInjectBlock);
+    add(wizardingInjectLine);
     add(hogwartsInjectBlock);
     if(isPhoneAppInstalled('shop'))add(()=>shopOrdersContext(getMeta()));
     add(twitchInjectLine);

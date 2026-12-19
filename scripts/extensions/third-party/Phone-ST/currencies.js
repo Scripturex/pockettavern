@@ -8,6 +8,8 @@ const LEGACY = { '₽':'RUB', 'р':'RUB', 'руб':'RUB', '$':'USD', '€':'EUR'
 const RU_NAMES = { JPY:'Японская иена', CNY:'Китайский юань', KRW:'Южнокорейская вона', KPW:'Северокорейская вона', XCG:'Карибский гульден', ZWG:'Зимбабвийское золото', XAD:'Арабский расчётный динар', VED:'Венесуэльский боливар (цифровой)', VES:'Венесуэльский боливар' };
 const SYMBOLS = { RUB:'₽', USD:'$', EUR:'€', GBP:'£', JPY:'¥', CNY:'CN¥', KRW:'₩', KPW:'KPW', INR:'₹', TRY:'₺', UAH:'₴', KZT:'₸', VND:'₫', THB:'฿', PHP:'₱', ILS:'₪', TWD:'NT$', HKD:'HK$', SGD:'S$', CAD:'CA$', AUD:'A$', NZD:'NZ$', BRL:'R$', MXN:'MX$', ZAR:'R' };
 
+SYMBOLS.GAL = 'G'; RU_NAMES.GAL = 'Галлеон';
+
 export function normalizeCurrency(value) {
     const text = String(value ?? '').trim().replace(/[\u0000-\u001f<>]/g, '').slice(0, 12);
     return LEGACY[text.toLowerCase()] || (/^[a-z]{3}$/i.test(text) ? text.toUpperCase() : text) || 'RUB';
@@ -55,6 +57,11 @@ export function formatCurrency(value, currency) {
     return `${amount < 0 ? '−' : ''}${number} ${info.symbol}`;
 }
 const ISO_CURRENCIES = [
+  [
+    "GAL",
+    0,
+    "Wizarding Galleon"
+  ],
   [
     "AED",
     2,

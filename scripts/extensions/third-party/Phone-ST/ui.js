@@ -1,3 +1,4 @@
+import { wizarding, wizName, wizIcon, applyWizardNames } from './wizarding.js';
 import { phoneStatusMarkup, refreshPhoneStatus, bindPhoneBattery } from './phone-status.js';
 import { retryStoryReactions, storyReactionPending } from './story-retry.js';
 import { mountCssPalette } from './theme-css-colors.js';
@@ -775,6 +776,7 @@ export function requestPhoneRefresh(){
     });
 }
 export function render() {
+    applyWizardNames();
     if(refreshFrame){cancelAnimationFrame(refreshFrame);refreshFrame=0;}
     refreshAfterInput=false;
     const screen = document.getElementById('gp-screen');
@@ -1490,8 +1492,8 @@ function renderHome(screen) {
             <div class="gp-home-date">${dateStr}</div>
             <div class="gp-home-grid">
                 <div class="gp-app" data-app="list">
-                    <div class="gp-app-icon gp-app-msg">${ic('fa-comment-dots')}${unread > 0 ? `<span class="gp-app-badge">${unread > 9 ? '9+' : unread}</span>` : ''}</div>
-                    <div class="gp-app-name">Сообщения</div>
+                    <div class="gp-app-icon gp-app-msg">${ic(wizIcon('list', 'fa-comment-dots'))}${unread > 0 ? `<span class="gp-app-badge">${unread > 9 ? '9+' : unread}</span>` : ''}</div>
+                    <div class="gp-app-name">${wizName('list', 'Сообщения')}</div>
                 </div>
                 <div class="gp-app" data-app="phone">
                     <div class="gp-app-icon gp-app-phone">${ic('fa-phone')}${callBadge() ? `<span class="gp-app-badge">${callBadge()}</span>` : ''}</div>
@@ -1518,12 +1520,12 @@ function renderHome(screen) {
                     <div class="gp-app-name">OnlyFans</div>
                 </div>
                 <div class="gp-app" data-app="bank">
-                    <div class="gp-app-icon gp-app-bank">${bankIcon('WalletCards')}${bankBadgeCount() > 0 ? `<span class="gp-app-badge">${bankBadgeCount()}</span>` : ''}</div>
-                    <div class="gp-app-name">Банк</div>
+                    <div class="gp-app-icon gp-app-bank">${wizarding() ? ic('fa-building-columns') : bankIcon('WalletCards')}${bankBadgeCount() > 0 ? `<span class="gp-app-badge">${bankBadgeCount()}</span>` : ''}</div>
+                    <div class="gp-app-name">${wizName('bank', 'Банк')}</div>
                 </div>
                 <div class="gp-app" data-app="shop">
-                    <div class="gp-app-icon gp-app-shop">${ic('fa-bag-shopping')}${pendingOrders() > 0 ? `<span class="gp-app-badge">${pendingOrders()}</span>` : ''}</div>
-                    <div class="gp-app-name">Магазин</div>
+                    <div class="gp-app-icon gp-app-shop">${ic(wizIcon('shop', 'fa-bag-shopping'))}${pendingOrders() > 0 ? `<span class="gp-app-badge">${pendingOrders()}</span>` : ''}</div>
+                    <div class="gp-app-name">${wizName('shop', 'Магазин')}</div>
                 </div>
                 <div class="gp-app" data-app="chans">
                     <div class="gp-app-icon gp-app-chans">${ic('fa-paper-plane')}${unreadChannels() > 0 ? `<span class="gp-app-badge">${unreadChannels()}</span>` : ''}</div>
@@ -2050,17 +2052,22 @@ function renderList(screen) {
     setHtmlKeepScroll(screen, '.gp-list', `
         <div class="gp-header">
             <button class="gp-iconbtn" id="gp-home-btn">${ic('fa-chevron-left')}</button>
-            <div class="gp-list-header-space"></div>
+            <div class="gp-list-header-space">${wizarding() ? '<div class="gp-title gp-owl-title">Owl Post</div>' : ''}</div>
             <button class="gp-iconbtn" id="gp-group-btn" title="Создать группу">${ic('fa-users')}</button>
             <button class="gp-iconbtn" id="gp-add-btn" title="Добавить контакт">${ic('fa-user-plus')}</button>
         </div>
         <div class="gp-list gp-message-list-flat">
-            ${rows || `
+            ${rows || (wizarding() ? `
+            <div class="gp-empty gp-owl-empty">
+                <div class="gp-empty-icon">${ic('fa-dove')}</div>
+                <div class="gp-empty-title">No letters yet</div>
+                <div class="gp-empty-text">When someone in the story gives you their address, their owl will find you here.<br>Or add a correspondent with the button&nbsp;${ic('fa-user-plus')}</div>
+            </div>` : `
             <div class="gp-empty">
                 <div class="gp-empty-icon">${ic('fa-comment-slash')}</div>
                 <div class="gp-empty-title">Пусто</div>
                 <div class="gp-empty-text">Пока никто не дал тебе номер.<br>Получи номер в ролевой — контакт появится сам.<br>Или добавь вручную по кнопке&nbsp;${ic('fa-plus')}</div>
-            </div>`}
+            </div>`)}
         </div>`);
 
     screen.querySelector('#gp-home-btn')?.addEventListener('click', () => goto('home'));
@@ -2288,7 +2295,7 @@ function renderThread(screen) {
         <div class="gp-inputbar">
             <button class="gp-iconbtn" id="gp-attach" title="Приложить фото">${ic('fa-paperclip')}</button>
             <button class="gp-iconbtn${_smsDraftVoice ? ' gp-voice-armed' : ''}" id="gp-voice-toggle" title="Голосовое сообщение">${ic('fa-microphone')}</button>
-            <textarea id="gp-input" rows="1" placeholder="${_smsDraftVoice ? 'Расшифровка голосового...' : queued.length ? 'Ещё СМС или стрелка — отправить' : 'Сообщение...'}"></textarea>
+            <textarea id="gp-input" rows="1" placeholder="${_smsDraftVoice ? 'Расшифровка голосового...' : queued.length ? 'Ещё СМС или стрелка — отправить' : wizarding() ? 'Write a letter…' : 'Сообщение...'}"></textarea>
             <button class="gp-send" id="gp-send" aria-label="${queued.length?'Отправить всю серию':'Отправить'}" title="${queued.length?'Отправить всю серию':'Отправить'}" ${sending ? 'disabled' : ''}>${ic('fa-paper-plane')}</button>
         </div>`;
 
@@ -4075,7 +4082,7 @@ function renderShopCat(screen) {
             <h2>${esc(cat.name)}</h2>
             ${data && data.stores?.length ? `<button type="button" id="gp-shop-refresh" aria-label="Обновить каталог" ${busy ? 'disabled' : ''}>${bankIcon(busy ? 'LoaderCircle' : 'RotateCw')}</button>` : '<span></span>'}
         </header>
-        <div class="gp-market-balance"><span>На счёте</span><b>${esc(fmtMoney(b.balance))}</b></div>
+        <div class="gp-market-balance"><span>${lang() === 'en' ? 'Available' : 'На счёте'}</span><b>${esc(fmtMoney(b.balance))}</b></div>
         ${shopPayerButton()}
         ${cat.id==='clothes'?`<label class="gp-shop-tryon"><span><b>Референс персоны</b><small>Примерять одежду на себя · для новых картинок</small></span><input type="checkbox" id="gp-shop-tryon" ${getShop().tryOnPersona?'checked':''}></label>`:''}
         <div class="gp-shop-scroll">${body}</div>

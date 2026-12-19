@@ -118,3 +118,37 @@ button.gp-hog-row { cursor: pointer; }
 .gp-hog-answer textarea { width: 100%; box-sizing: border-box; border-radius: 8px; border: 1px solid rgba(90, 60, 20, .3); background: rgba(255,255,255,.65); color: #3a2a17; padding: 8px; font: inherit; font-size: 13px; resize: vertical; }
 .gp-hog-answered { margin-top: 10px; font-family: system-ui, sans-serif; font-size: 12px; font-weight: 700; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
 .gp-hog-answered button { border: 0; background: none; color: #8b5e2b; text-decoration: underline; font: inherit; font-weight: 600; cursor: pointer; }
+
+/* ═══ Wizarding world: Owl Post, Gringotts, Diagon Alley (wizarding.js) ═══ */
+#gp-phone.gp-wizarding .gp-owl-title { font-family: 'GP Cinzel', Georgia, serif; font-weight: 700; font-size: 21px; letter-spacing: .04em; padding-left: 6px; }
+#gp-phone.gp-wizarding .gp-owl-empty .gp-empty-title { font-family: 'GP Cinzel', Georgia, serif; }
+#gp-phone .gp-market-category .gp-da-icon { font-size: 19px; line-height: 1; }
+
+/* Gringotts: a goblin-run vault rather than a card */
+#gp-phone.gp-wizarding .gp-wallet,
+#gp-phone.gp-wizarding .gp-market-home,
+#gp-phone.gp-wizarding .gp-shop-catalog { font-family: 'GP Cormorant', Georgia, serif; font-size: 15px; }
+#gp-phone.gp-wizarding .gp-wallet-header h2,
+#gp-phone.gp-wizarding .gp-market-header h2,
+#gp-phone.gp-wizarding .gp-wallet-section-title h3,
+#gp-phone.gp-wizarding .gp-market-section h3 { font-family: 'GP Cinzel', Georgia, serif; font-weight: 700; letter-spacing: .04em; }
+#gp-phone.gp-wizarding .gp-wallet-header h2,
+#gp-phone.gp-wizarding .gp-market-header h2 { color: #e8c36a; }
+#gp-phone.gp-wizarding .gp-wallet-balance-card {
+    background:
+        radial-gradient(circle at 85% 20%, rgba(255, 236, 170, .35), transparent 45%),
+        repeating-linear-gradient(90deg, transparent 0 22px, rgba(0, 0, 0, .06) 22px 23px),
+        linear-gradient(150deg, #f3d58a, #c8973f 40%, #8d6122 75%, #b88a3c) !important;
+    color: #2b1a07 !important; border: 2px solid #5a3a14 !important;
+    box-shadow: inset 0 0 0 4px rgba(255, 236, 170, .35), inset 0 0 0 5px rgba(90, 58, 20, .6), 0 8px 22px rgba(0, 0, 0, .45) !important;
+}
+#gp-phone.gp-wizarding .gp-wallet-balance-card * { color: #2b1a07 !important; }
+#gp-phone.gp-wizarding .gp-wallet-balance { font-family: 'GP Cinzel', Georgia, serif; font-weight: 700; }
+#gp-phone.gp-wizarding .gp-wallet-card-top > span:first-child { font-family: 'GP Cinzel', Georgia, serif; font-weight: 700; letter-spacing: .06em; }
+/* The card chip becomes a vault lock */
+#gp-phone.gp-wizarding .gp-wallet-card-mark { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #5a3a14; background: radial-gradient(circle, #5a3a14 0 3px, transparent 4px), conic-gradient(from 0deg, #f6dc95, #a8772b, #f6dc95, #a8772b, #f6dc95); }
+#gp-phone.gp-wizarding .gp-wallet-card-mark i { display: none; }
+
+/* Diagon Alley: shop fronts on a cobbled street */
+#gp-phone.gp-wizarding .gp-market-category > button:first-child { border-color: rgba(232, 195, 106, .35); background: linear-gradient(180deg, rgba(232, 195, 106, .1), rgba(232, 195, 106, .03)); border-radius: 14px 14px 6px 6px; }
+#gp-phone.gp-wizarding .gp-market-category b { font-family: 'GP Cinzel', Georgia, serif; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; }
