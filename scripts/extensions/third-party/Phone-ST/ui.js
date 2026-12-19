@@ -99,6 +99,8 @@ import { renderPhoneBook, callBadge, stopPhoneCallTimer, startPhoneCall } from '
 import { getDiscord, findDServer, findDChannel, refreshDiscordServers, createOwnDServer, refreshDChannel, postToDChannel, deleteDServer, addDMember, delDMember, markDChannelRead } from './discord.js';
 import { getTwitch, findStream, refreshStreams, tickStream, donateToStream, startMyStream, tickMyStream, endMyStream, getTwitchNick, setTwitchNick } from './twitch.js';
 import { renderNotesApp } from './notes-ui.js';
+import { renderHogwartsApp } from './hogwarts-ui.js';
+import { HOGWARTS_APPS, hogState, inviteList } from './hogwarts.js';
 import {
     tinderEnabled, getTinder, getTinderMe, saveTinderMe, setTinderMePhoto,
     addTinderProfiles, currentCard, findProfile, swipeTinder, undoSwipe,
@@ -653,6 +655,15 @@ function syncPhoneViewOwner() {
     _lastFocusKey = null;
 }
 
+function hogInviteBadge() {
+    try { return inviteList(hogState()).filter(i => i.status === 'pending').length; } catch (e) { return 0; }
+}
+/** Open the phone straight into one app (used by Hogwarts notifications). */
+export function openPhoneApp(id) {
+    openPhone();
+    goto(id);
+}
+
 export function openPhone(threadKey = null) {
     syncPhoneViewOwner();
     createPhone();
@@ -840,6 +851,7 @@ export function render() {
     else if (currentScreen === 'stream') renderStream(screen);
     else if (currentScreen === 'mystream') renderMyStream(screen);
     else if (currentScreen === 'notes') renderNotes(screen);
+    else if (HOGWARTS_APPS.includes(currentScreen)) renderHogwartsApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (currentScreen === 'calendar') renderPlans(screen);
     else if (currentScreen === 'settings') renderPhoneSettings(screen,{changed:()=>{updatePhoneInjection();render();},home:()=>goto('home'),appstore:()=>goto('appstore'),appearance:()=>goto('appearance'),lock:()=>editLockAppearance(screen,{render,toast}),values:()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection}),chats:()=>editThreadAppearance(screen,null,{render,toast},{scope:'all'})});
     else if (currentScreen === 'appearance') renderAppearance(screen);
@@ -1536,6 +1548,10 @@ function renderHome(screen) {
                     <div class="gp-app-icon gp-app-twitch">${brand('fa-twitch')}${getTwitch().myStream ? '<span class="gp-app-badge gp-live-badge">LIVE</span>' : ''}</div>
                     <div class="gp-app-name">Twitch</div>
                 </div>
+                <div class="gp-app" data-app="house"><div class="gp-app-icon gp-app-house">${ic('fa-shield-halved')}</div><div class="gp-app-name">House</div></div>
+                <div class="gp-app" data-app="spells"><div class="gp-app-icon gp-app-spells">${ic('fa-wand-magic-sparkles')}</div><div class="gp-app-name">Spellbook</div></div>
+                <div class="gp-app" data-app="potions"><div class="gp-app-icon gp-app-potions">${ic('fa-flask')}</div><div class="gp-app-name">Potions</div></div>
+                <div class="gp-app" data-app="invites"><div class="gp-app-icon gp-app-invites">${ic('fa-envelope-open-text')}${hogInviteBadge() ? `<span class="gp-app-badge">${hogInviteBadge()}</span>` : ''}</div><div class="gp-app-name">Invitations</div></div>
                 <div class="gp-app" data-app="notes"><div class="gp-app-icon gp-app-notes">${ic('fa-note-sticky')}</div><div class="gp-app-name">Заметки</div></div>
                 <div class="gp-app" data-app="calendar"><div class="gp-app-icon gp-app-calendar">${ic('fa-calendar-days')}${plansBadgeCount()>0 ? `<span class="gp-app-badge">${plansBadgeCount()}</span>` : ''}</div><div class="gp-app-name">Календарь</div></div>
                 ${tinderEnabled() ? `

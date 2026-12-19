@@ -61,6 +61,12 @@ How it works: Phone-ST is a SillyTavern extension, kept unchanged in `scripts/ex
 `generateRaw` and settings storage. `script.js` and `scripts/*.js` are small stand-ins at the paths where the extension
 expects SillyTavern's own files. The phone's requests use your active connection.
 
+**Hogwarts apps** (added in this fork, `hogwarts.js` / `hogwarts-ui.js` / `hogwarts.css` in the Phone-ST folder):
+House (house points, House Cup, tournaments and match scores, house group chat), Spellbook, Potions Journal
+(recipes, ingredients, brewing log) and Invitations (accept or decline). The roleplay model updates them as the story
+happens, with hidden tags such as `<!--tel:spell:{...}-->`, `<!--tel:points:{...}-->` and `<!--tel:invite:{...}-->`.
+They're rebuilt from the chat, so swiping or deleting a message takes its points and spells with it.
+
 Not available here: SillyTavern's Connection Manager profiles (the phone uses the active connection) and image
 generation that depends on other SillyTavern extensions.
 

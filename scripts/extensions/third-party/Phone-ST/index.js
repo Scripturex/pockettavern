@@ -21,6 +21,22 @@ import { maybeScamSms } from './scam.js';
 import { trDom, watchPhoneTranslations } from './i18n.js';
 import { buildReport, clearLog } from './debug-log.js';
 import { listPhoneImageBlocks } from './external-image-blocks.js';
+import { hogwartsSync } from './hogwarts.js';
+import { openPhoneApp } from './ui.js';
+
+// Hogwarts apps: announce new spells, points, invitations… from the story.
+function syncHogwarts(silent = false) {
+    try {
+        for (const n of hogwartsSync({ silent }).slice(0, 4)) toast(n.text, n.icon, null, () => openPhoneApp(n.app));
+    } catch (e) { console.warn('[GlassPhone] Hogwarts:', e); }
+}
+if (!document.getElementById('glassphone-hogwarts-css')) {
+    const link = document.createElement('link');
+    link.id = 'glassphone-hogwarts-css';
+    link.rel = 'stylesheet';
+    link.href = new URL('./hogwarts.css', import.meta.url).href;
+    document.head.appendChild(link);
+}
 
 
 // ── CSS ──
@@ -521,6 +537,7 @@ jQuery(async () => {
         // Первичный замер входящих без тостов
         setTimeout(() => {
             resetIncomingCounters();
+            syncHogwarts(true);
             harvestInstagramTags();flushInstagramJournal();
             try { if(harvestBankTags()>0){updatePhoneInjection();if(isPhoneOpen())render();} } catch(error) { console.warn('[GlassPhone] Initial bank sync:',error); }
             try { for (const call of getCalls().history.filter(item => item.status === 'ringing')) notifyIncomingCall(call); }
@@ -573,6 +590,7 @@ jQuery(async () => {
             try { for (const call of harvestPhoneCalls()) notifyIncomingCall(call); } catch (e) { console.warn('[GlassPhone] Calls:', e); }
             notifyBankReminders();
             notifyDeliveries();   // курьер выехал / заказ приехал
+            syncHogwarts();
             // Мошенники: редкий скам-смс (сам себя гейтит кулдауном и шансом)
             maybeScamSms().then(sms => { if (sms) deliverScamSms(sms); }).catch(() => {});
             updatePhoneInjection();
@@ -627,6 +645,7 @@ jQuery(async () => {
             // сразу, иначе баланс держал бы списание до следующего сообщения
             try { harvestBankTags(); } catch (e) { /* ignore */ }
             try { harvestPlanTags(); } catch (e) { console.warn('[GlassPhone] Calendar tags:', e); }
+            syncHogwarts(true);
             checkNewIncoming({ silent: true });
             applyChatHiding();
             if (isPhoneOpen()) render();
@@ -651,6 +670,7 @@ jQuery(async () => {
                     try { harvestPlanTags(); } catch (e) { console.warn('[GlassPhone] Calendar tags:', e); }
                     try { for(const call of getCalls().history.filter(item=>item.status==='ringing'))notifyIncomingCall(call); } catch(e) { console.warn('[GlassPhone] Call notifications:',e); }
                     try { harvestInstagramTags();flushInstagramJournal(); } catch(error) { console.warn('[GlassPhone] Instagram:',error); }
+                    syncHogwarts(true);
                     updateFabBadge();
                     updatePhoneInjection();
                     applyChatHiding();

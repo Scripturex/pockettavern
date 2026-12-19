@@ -18,6 +18,10 @@ export const PHONE_APPS = [
     ['notes','Заметки','Notes','fa-note-sticky','#cab76b','Заметки для себя и сюжета','Personal and shared notes'],
     ['calendar','Календарь','Calendar','fa-calendar-days','#cc8293','Планы и события','Plans and events'],
     ['events','Ивенты','Events','gp-event-sparkles','#ae8acb','События и предложения','Story events and offers'],
+    ['house','Факультет','House','fa-shield-halved','#9c1c22','Очки, турниры и чат факультета','House points, tournaments and house chat'],
+    ['spells','Книга заклинаний','Spellbook','fa-wand-magic-sparkles','#6b4fb0','Заклинания из ролевой','Spells from your story, updated live'],
+    ['potions','Зелья','Potions','fa-flask','#1d7a55','Рецепты, ингредиенты и варка','Recipes, ingredients and brewing log'],
+    ['invites','Приглашения','Invitations','fa-envelope-open-text','#b0803e','Принять или отклонить','Accept or decline invitations'],
     ['appearance','Оформление','Appearance','fa-palette','#8d9acb','Темы и обои','Themes and wallpapers'],
     ['settings','Настройки','Settings','fa-gear','#89909c','Настройки телефона','Phone settings',true],
     ['appstore','App Store','App Store','fa-store','#559ce6','Приложения твоего телефона','Apps for your phone',true],
@@ -37,6 +41,7 @@ export function phoneAppInstalled(settings,id){
 }
 export function phoneTagApp(kind){
     return ({sms:'list',out:'list',contact:'contacts',call:'phone',tweet:'tw',insta:'ig',igdm:'ig',igact:'ig',ignotify:'ig',igstory:'ig',
-        chan:'chans',anon:'chans',anonbust:'chans',plan:'calendar',bank:'bank'})[kind.toLowerCase()]||null;
+        chan:'chans',anon:'chans',anonbust:'chans',plan:'calendar',bank:'bank',
+        points:'house',score:'house',housechat:'house',sorted:'house',spell:'spells',potion:'potions',ingredient:'potions',invite:'invites'})[kind.toLowerCase()]||null;
 }
 export function phonePlatformApp(platform){return ({twitter:'tw',instagram:'ig',onlyfans:'of',channel:'chans',channels:'chans',phone:'events',web:'browser',map:'maps'})[platform]||phoneAppId(platform);}
