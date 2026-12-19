@@ -1,4 +1,3 @@
-import { wizarding } from './wizarding.js';
 import { appleReaction, appleReactionText } from './sms-reactions.js';
 import { fmtTime, phoneRecordDate } from './state.js';
 import { phoneMediaHtml } from './phone-media.js';
@@ -16,7 +15,7 @@ const L=(ru,en)=>lang()==='en'?en:ru;
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const badge=count=>count?'<i class="gp-insta-badge">'+(count>9?'9+':count)+'</i>':'';
 const ava=(name,src,cls='')=>'<span class="gp-insta-avatar '+cls+'">'+(src?'<img src="'+esc(src)+'" alt="">':esc((name||'?').slice(0,1).toUpperCase()))+'</span>';
-export function instagramHeader(){return `<header class="gp-insta-header"><button type="button" data-insta-home aria-label="${L('На главный экран','Home')}">${icon('ChevronLeft')}</button><h1>${wizarding()?'Moving Pictures':'Instagram'}</h1><button type="button" data-insta-activity aria-label="${L('Уведомления Instagram','Instagram notifications')}">${icon('Heart')}${badge(igActivityUnread())}</button><button type="button" data-insta-inbox aria-label="${L('Direct','Direct')}">${icon('Send')}${badge(igUnreadTotal())}</button></header>`;}
+export function instagramHeader(){return `<header class="gp-insta-header"><button type="button" data-insta-home aria-label="${L('На главный экран','Home')}">${icon('ChevronLeft')}</button><h1>Instagram</h1><button type="button" data-insta-activity aria-label="${L('Уведомления Instagram','Instagram notifications')}">${icon('Heart')}${badge(igActivityUnread())}</button><button type="button" data-insta-inbox aria-label="${L('Direct','Direct')}">${icon('Send')}${badge(igUnreadTotal())}</button></header>`;}
 export function instagramNav(profile=false){return `<nav class="gp-insta-nav" aria-label="Instagram"><button type="button" data-insta-feed aria-label="${L('Лента','Feed')}" ${profile?'':'aria-current="page"'}>${icon('House')}</button><button type="button" id="gp-ig-gen" aria-label="${L('Найти новые публикации','Discover posts')}">${icon('Compass')}</button><button type="button" id="gp-ig-new" aria-label="${L('Новый пост','New post')}">${icon('SquarePlus')}</button><button type="button" data-insta-menu aria-label="${L('Ещё','More')}">${icon('Ellipsis')}</button><button type="button" data-insta-profile aria-label="${L('Мой профиль','My profile')}" ${profile?'aria-current="page"':''}>${ava(getUserName(),avatarForAuthor('user'))}</button></nav>`;}
 export function bindInstagramNavigation(host,api){
     host.querySelector('[data-insta-home]')?.addEventListener('click',api.home);

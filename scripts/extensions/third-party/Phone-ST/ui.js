@@ -1,4 +1,3 @@
-import { wizarding, wizName, wizIcon, applyWizardNames } from './wizarding.js';
 import { phoneStatusMarkup, refreshPhoneStatus, bindPhoneBattery } from './phone-status.js';
 import { retryStoryReactions, storyReactionPending } from './story-retry.js';
 import { mountCssPalette } from './theme-css-colors.js';
@@ -100,9 +99,6 @@ import { renderPhoneBook, callBadge, stopPhoneCallTimer, startPhoneCall } from '
 import { getDiscord, findDServer, findDChannel, refreshDiscordServers, createOwnDServer, refreshDChannel, postToDChannel, deleteDServer, addDMember, delDMember, markDChannelRead } from './discord.js';
 import { getTwitch, findStream, refreshStreams, tickStream, donateToStream, startMyStream, tickMyStream, endMyStream, getTwitchNick, setTwitchNick } from './twitch.js';
 import { renderNotesApp } from './notes-ui.js';
-import { renderHogwartsApp } from './hogwarts-ui.js';
-import { HOGWARTS_APPS, hogState, inviteList, homeworkList } from './hogwarts.js';
-import { worldState, ministryUnread } from './hogwarts-world.js';
 import {
     tinderEnabled, getTinder, getTinderMe, saveTinderMe, setTinderMePhoto,
     addTinderProfiles, currentCard, findProfile, swipeTinder, undoSwipe,
@@ -453,7 +449,7 @@ function createPhone() {
 }
 
 // ═══ Скины и кастомный CSS ═══
-const SKINS = ['arcane', 'gryffindor', 'slytherin', 'ravenclaw', 'hufflepuff', 'liquid', 'indigo', 'quiet', 'sunset', 'zephyr', 'neon', 'noir', 'fern', 'lcd', 'void', 'porcelain', 'minimal'];
+const SKINS = ['liquid', 'indigo', 'quiet', 'sunset', 'zephyr', 'neon', 'noir', 'fern', 'lcd', 'void', 'porcelain', 'minimal'];
 
 // Варианты уведомлений. Разметка у всех одна — отличается только оформление,
 // поэтому переключение не трогает ни один из ~40 вызовов toast().
@@ -467,15 +463,7 @@ const TOAST_STYLES = [
     { id: 'editorial', name: 'Редакторский' },
 ];
 const LEGACY_SKINS = { rose: 'sunset', emerald: 'fern', mono: 'lcd' };
-// House themes: the Enchanted look in house colors, with the house picture as the background.
-const HOUSE_SKINS = ['gryffindor', 'slytherin', 'ravenclaw', 'hufflepuff'];
-const houseWallpaper = (skin) => HOUSE_SKINS.includes(skin) ? new URL(`./assets/houses/${skin}.jpg`, import.meta.url).href : '';
 const THEME_INFO = [
-    { id: 'arcane', name: 'Enchanted', note: 'Brass, starlight and parchment', colors: ['#e8c36a', '#b07a2a', '#1b1538'] },
-    { id: 'gryffindor', name: 'Gryffindor', note: 'Scarlet and gold, the lion', colors: ['#e8c36a', '#b5322f', '#4a0f12'] },
-    { id: 'slytherin', name: 'Slytherin', note: 'Emerald and silver, the serpent', colors: ['#d4dcd8', '#2f8a5c', '#0d2a1c'] },
-    { id: 'ravenclaw', name: 'Ravenclaw', note: 'Midnight blue and bronze, the eagle', colors: ['#d9b46e', '#4a6fb0', '#101a33'] },
-    { id: 'hufflepuff', name: 'Hufflepuff', note: 'Black and honey gold, the badger', colors: ['#f0c94a', '#a8862e', '#1a1608'] },
     { id: 'liquid', name: 'Жидкое стекло', note: 'Блики, глубина и воздух', colors: ['#a8d7ff', '#b3eedc', '#e9f4ff'] },
     { id: 'indigo', name: 'Индиго', note: 'Синее сияние', colors: ['#6a8dff', '#9a6aff', '#4aaaff'] },
     { id: 'quiet', name: 'Тихий', note: 'Графит и роза', colors: ['#e79bb4', '#c9738f', '#2a2927'] },
@@ -544,10 +532,8 @@ export function applySkin() {
         const skin = LEGACY_SKINS[savedSkin] || (SKINS.includes(savedSkin) ? savedSkin : 'indigo');
         if (savedSkin !== skin) { getSettings().skin = skin; saveSettingsDebounced(); }
         if (skin !== 'indigo') ph.classList.add(`gp-skin-${skin}`);
-        if (HOUSE_SKINS.includes(skin)) ph.classList.add('gp-skin-arcane', 'gp-skin-house');
         if (document.body) document.body.classList.remove(...[...document.body.classList].filter(c => c.startsWith('gp-theme-')));
         document.body?.classList.add(`gp-theme-${skin}`);
-        if (HOUSE_SKINS.includes(skin)) document.body?.classList.add('gp-theme-arcane');
 
         const c = normalizedThemeCustom();
         const theme = THEME_INFO.find(x => x.id === skin) || THEME_INFO[0];
@@ -630,7 +616,7 @@ export function applySkin() {
 export function applyWallpaper() {
     const ph = document.getElementById('gp-phone');
     if (!ph) return;
-    const url = getSettings().wallpaper || houseWallpaper(getSettings().skin);
+    const url = getSettings().wallpaper || '';
     let layer = ph.querySelector('.gp-wallpaper');
     if (url) {
         if (!layer) {
@@ -665,21 +651,6 @@ function syncPhoneViewOwner() {
     currentPostId = null;
     currentIgDmThread = '';
     _lastFocusKey = null;
-}
-
-function hogInviteBadge() {
-    try { return inviteList(hogState()).filter(i => i.status === 'pending').length; } catch (e) { return 0; }
-}
-function hogMinistryBadge() {
-    try { return ministryUnread(worldState()); } catch (e) { return 0; }
-}
-function hogHomeworkBadge() {
-    try { return homeworkList(hogState()).filter(h => !h.done).length; } catch (e) { return 0; }
-}
-/** Open the phone straight into one app (used by Hogwarts notifications). */
-export function openPhoneApp(id) {
-    openPhone();
-    goto(id);
 }
 
 export function openPhone(threadKey = null) {
@@ -792,7 +763,6 @@ export function requestPhoneRefresh(){
     });
 }
 export function render() {
-    applyWizardNames();
     if(refreshFrame){cancelAnimationFrame(refreshFrame);refreshFrame=0;}
     refreshAfterInput=false;
     const screen = document.getElementById('gp-screen');
@@ -870,7 +840,6 @@ export function render() {
     else if (currentScreen === 'stream') renderStream(screen);
     else if (currentScreen === 'mystream') renderMyStream(screen);
     else if (currentScreen === 'notes') renderNotes(screen);
-    else if (HOGWARTS_APPS.includes(currentScreen)) renderHogwartsApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (currentScreen === 'calendar') renderPlans(screen);
     else if (currentScreen === 'settings') renderPhoneSettings(screen,{changed:()=>{updatePhoneInjection();render();},home:()=>goto('home'),appstore:()=>goto('appstore'),appearance:()=>goto('appearance'),lock:()=>editLockAppearance(screen,{render,toast}),values:()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection}),chats:()=>editThreadAppearance(screen,null,{render,toast},{scope:'all'})});
     else if (currentScreen === 'appearance') renderAppearance(screen);
@@ -1362,7 +1331,7 @@ function lockNotifications() {
             if (!isPhoneAppInstalled(phoneAppForThread(t.key)) || !t.unread || !t.last) continue;
             out.push({
                 icon: phoneAppForThread(t.key)==='tinder'?'fa-fire':t.isGroup ? 'fa-user-group' : 'fa-comment-dots',
-                title: phoneAppForThread(t.key)==='tinder'?wizName('tinder', 'Tinder')+' · '+t.name:t.name,
+                title: phoneAppForThread(t.key)==='tinder'?'Tinder · '+t.name:t.name,
                 text: t.last.photoDesc && !t.last.text ? 'Фото' : (t.last.text || ''),
                 count: t.unread, time:t.last.eventId||`${t.last.idx}:${t.last.tagStart||0}`,
                 go: () => { currentThreadKey = t.key; goto('thread'); },
@@ -1508,8 +1477,8 @@ function renderHome(screen) {
             <div class="gp-home-date">${dateStr}</div>
             <div class="gp-home-grid">
                 <div class="gp-app" data-app="list">
-                    <div class="gp-app-icon gp-app-msg">${ic(wizIcon('list', 'fa-comment-dots'))}${unread > 0 ? `<span class="gp-app-badge">${unread > 9 ? '9+' : unread}</span>` : ''}</div>
-                    <div class="gp-app-name">${wizName('list', 'Сообщения')}</div>
+                    <div class="gp-app-icon gp-app-msg">${ic('fa-comment-dots')}${unread > 0 ? `<span class="gp-app-badge">${unread > 9 ? '9+' : unread}</span>` : ''}</div>
+                    <div class="gp-app-name">Сообщения</div>
                 </div>
                 <div class="gp-app" data-app="phone">
                     <div class="gp-app-icon gp-app-phone">${ic('fa-phone')}${callBadge() ? `<span class="gp-app-badge">${callBadge()}</span>` : ''}</div>
@@ -1520,12 +1489,12 @@ function renderHome(screen) {
                     <div class="gp-app-name">Контакты</div>
                 </div>
                 <div class="gp-app" data-app="tw">
-                    <div class="gp-app-icon gp-app-tw">${wizarding() ? ic('fa-newspaper') : brand('fa-x-twitter')}</div>
-                    <div class="gp-app-name">${wizName('tw', 'Twitter')}</div>
+                    <div class="gp-app-icon gp-app-tw">${brand('fa-x-twitter')}</div>
+                    <div class="gp-app-name">Twitter</div>
                 </div>
                 <div class="gp-app" data-app="ig">
-                    <div class="gp-app-icon gp-app-ig">${wizarding() ? ic('fa-camera-retro') : brand('fa-instagram')}</div>
-                    <div class="gp-app-name">${wizName('ig', 'Instagram')}</div>
+                    <div class="gp-app-icon gp-app-ig">${brand('fa-instagram')}</div>
+                    <div class="gp-app-name">Instagram</div>
                 </div>
                 <div class="gp-app" data-app="${activeStoryEvent ? 'storyevent' : 'socialhub'}">
                     <div class="gp-app-icon gp-app-events${activeStoryEvent ? ' gp-event-pulse' : ''}">${ic('gp-event-sparkles')}${activeStoryEvent ? '<span class="gp-app-badge">!</span>' : ''}</div>
@@ -1536,12 +1505,12 @@ function renderHome(screen) {
                     <div class="gp-app-name">OnlyFans</div>
                 </div>
                 <div class="gp-app" data-app="bank">
-                    <div class="gp-app-icon gp-app-bank">${wizarding() ? ic('fa-building-columns') : bankIcon('WalletCards')}${bankBadgeCount() > 0 ? `<span class="gp-app-badge">${bankBadgeCount()}</span>` : ''}</div>
-                    <div class="gp-app-name">${wizName('bank', 'Банк')}</div>
+                    <div class="gp-app-icon gp-app-bank">${bankIcon('WalletCards')}${bankBadgeCount() > 0 ? `<span class="gp-app-badge">${bankBadgeCount()}</span>` : ''}</div>
+                    <div class="gp-app-name">Банк</div>
                 </div>
                 <div class="gp-app" data-app="shop">
-                    <div class="gp-app-icon gp-app-shop">${ic(wizIcon('shop', 'fa-bag-shopping'))}${pendingOrders() > 0 ? `<span class="gp-app-badge">${pendingOrders()}</span>` : ''}</div>
-                    <div class="gp-app-name">${wizName('shop', 'Магазин')}</div>
+                    <div class="gp-app-icon gp-app-shop">${ic('fa-bag-shopping')}${pendingOrders() > 0 ? `<span class="gp-app-badge">${pendingOrders()}</span>` : ''}</div>
+                    <div class="gp-app-name">Магазин</div>
                 </div>
                 <div class="gp-app" data-app="chans">
                     <div class="gp-app-icon gp-app-chans">${ic('fa-paper-plane')}${unreadChannels() > 0 ? `<span class="gp-app-badge">${unreadChannels()}</span>` : ''}</div>
@@ -1567,31 +1536,12 @@ function renderHome(screen) {
                     <div class="gp-app-icon gp-app-twitch">${brand('fa-twitch')}${getTwitch().myStream ? '<span class="gp-app-badge gp-live-badge">LIVE</span>' : ''}</div>
                     <div class="gp-app-name">Twitch</div>
                 </div>
-                <div class="gp-app" data-app="house"><div class="gp-app-icon gp-app-house">${ic('fa-shield-halved')}</div><div class="gp-app-name">House</div></div>
-                <div class="gp-app" data-app="spells"><div class="gp-app-icon gp-app-spells">${ic('fa-wand-magic-sparkles')}</div><div class="gp-app-name">Spellbook</div></div>
-                <div class="gp-app" data-app="potions"><div class="gp-app-icon gp-app-potions">${ic('fa-flask')}</div><div class="gp-app-name">Potions</div></div>
-                <div class="gp-app" data-app="invites"><div class="gp-app-icon gp-app-invites">${ic('fa-envelope-open-text')}${hogInviteBadge() ? `<span class="gp-app-badge">${hogInviteBadge()}</span>` : ''}</div><div class="gp-app-name">Invitations</div></div>
-                <div class="gp-app" data-app="timetable"><div class="gp-app-icon gp-app-timetable">${ic('fa-calendar-week')}${hogHomeworkBadge() ? `<span class="gp-app-badge">${hogHomeworkBadge()}</span>` : ''}</div><div class="gp-app-name">Timetable</div></div>
-                <div class="gp-app" data-app="report"><div class="gp-app-icon gp-app-report">${ic('fa-graduation-cap')}</div><div class="gp-app-name">Report Card</div></div>
-                <div class="gp-app" data-app="sorting"><div class="gp-app-icon gp-app-sorting">${ic('fa-hat-wizard')}</div><div class="gp-app-name">Sorting Quiz</div></div>
-                <div class="gp-app" data-app="clubs"><div class="gp-app-icon gp-app-clubs">${ic('fa-people-group')}</div><div class="gp-app-name">Clubs</div></div>
-                <div class="gp-app" data-app="hogsmeade"><div class="gp-app-icon gp-app-hogsmeade">${ic('fa-signs-post')}</div><div class="gp-app-name">Hogsmeade</div></div>
-                <div class="gp-app" data-app="dances"><div class="gp-app-icon gp-app-dances">${ic('fa-champagne-glasses')}</div><div class="gp-app-name">Dances</div></div>
-                <div class="gp-app" data-app="letters"><div class="gp-app-icon gp-app-letters">${ic('fa-heart')}</div><div class="gp-app-name">Love Letters</div></div>
-                <div class="gp-app" data-app="wand"><div class="gp-app-icon gp-app-wand">${ic('fa-wand-sparkles')}</div><div class="gp-app-name">Wand</div></div>
-                <div class="gp-app" data-app="patronus"><div class="gp-app-icon gp-app-patronus">${ic('fa-paw')}</div><div class="gp-app-name">Patronus</div></div>
-                <div class="gp-app" data-app="greenhouse"><div class="gp-app-icon gp-app-greenhouse">${ic('fa-seedling')}</div><div class="gp-app-name">Greenhouse</div></div>
-                <div class="gp-app" data-app="divination"><div class="gp-app-icon gp-app-divination">${ic('fa-eye')}</div><div class="gp-app-name">Divination</div></div>
-                <div class="gp-app" data-app="creatures"><div class="gp-app-icon gp-app-creatures">${ic('fa-dragon')}</div><div class="gp-app-name">Creatures</div></div>
-                <div class="gp-app" data-app="frogcards"><div class="gp-app-icon gp-app-frogcards">${ic('fa-frog')}</div><div class="gp-app-name">Frog Cards</div></div>
-                <div class="gp-app" data-app="quidditch"><div class="gp-app-icon gp-app-quidditch">${ic('fa-broom')}</div><div class="gp-app-name">Quidditch</div></div>
-                <div class="gp-app" data-app="ministry"><div class="gp-app-icon gp-app-ministry">${ic('fa-landmark')}${hogMinistryBadge() ? `<span class="gp-app-badge">${hogMinistryBadge()}</span>` : ''}</div><div class="gp-app-name">Ministry</div></div>
                 <div class="gp-app" data-app="notes"><div class="gp-app-icon gp-app-notes">${ic('fa-note-sticky')}</div><div class="gp-app-name">Заметки</div></div>
                 <div class="gp-app" data-app="calendar"><div class="gp-app-icon gp-app-calendar">${ic('fa-calendar-days')}${plansBadgeCount()>0 ? `<span class="gp-app-badge">${plansBadgeCount()}</span>` : ''}</div><div class="gp-app-name">Календарь</div></div>
                 ${tinderEnabled() ? `
                 <div class="gp-app" data-app="tinder">
-                    <div class="gp-app-icon gp-app-tinder">${ic(wizIcon('tinder', 'fa-fire'))}${matchBadge() > 0 ? `<span class="gp-app-badge">${matchBadge()}</span>` : ''}</div>
-                    <div class="gp-app-name">${wizName('tinder', 'Tinder')}</div>
+                    <div class="gp-app-icon gp-app-tinder">${ic('fa-fire')}${matchBadge() > 0 ? `<span class="gp-app-badge">${matchBadge()}</span>` : ''}</div>
+                    <div class="gp-app-name">Tinder</div>
                 </div>` : ''}
                 <div class="gp-app" data-app="appstore"><div class="gp-app-icon gp-app-appstore"><i class="fa-solid fa-store"></i></div><div class="gp-app-name">App Store</div></div>
                 <div class="gp-app" data-app="settings"><div class="gp-app-icon gp-app-settings">${ic('fa-gear')}</div><div class="gp-app-name">Настройки</div></div>
@@ -1623,7 +1573,7 @@ function renderAppearance(screen) {
     const cssMode = _appearanceCssMode;
     const cards = THEME_INFO.map(t => `
         <button class="gp-theme-card${(!cssMode && t.id === skin) ? ' gp-active' : ''}" data-skin="${t.id}" type="button">
-            <span class="gp-theme-preview gp-preview-${t.id}"${HOUSE_SKINS.includes(t.id) ? ` style="background:url('${houseWallpaper(t.id)}') center 40% / cover"` : ''}>
+            <span class="gp-theme-preview gp-preview-${t.id}">
                 <span class="gp-preview-island"></span>
                 <span class="gp-preview-lines"><i></i><i></i><i></i></span>
                 <span class="gp-preview-dock">${t.colors.map(c => `<i style="background:${c}"></i>`).join('')}</span>
@@ -1818,8 +1768,6 @@ function renderAppearance(screen) {
         _centerActiveTheme = true;   // выбранная карточка встаёт по центру
         _appearanceCssMode = false; // выбор обычной темы выходит из CSS-режима
         getSettings().skin = nextSkin;
-        // A house theme brings its own picture; your own photo can still be put back on top.
-        if (HOUSE_SKINS.includes(nextSkin)) getSettings().wallpaper = '';
         saveSettingsDebounced();
         applySkin();
         const select = document.getElementById('gp-set-skin');
@@ -2085,22 +2033,17 @@ function renderList(screen) {
     setHtmlKeepScroll(screen, '.gp-list', `
         <div class="gp-header">
             <button class="gp-iconbtn" id="gp-home-btn">${ic('fa-chevron-left')}</button>
-            <div class="gp-list-header-space">${wizarding() ? '<div class="gp-title gp-owl-title">Owl Post</div>' : ''}</div>
+            <div class="gp-list-header-space"></div>
             <button class="gp-iconbtn" id="gp-group-btn" title="Создать группу">${ic('fa-users')}</button>
             <button class="gp-iconbtn" id="gp-add-btn" title="Добавить контакт">${ic('fa-user-plus')}</button>
         </div>
         <div class="gp-list gp-message-list-flat">
-            ${rows || (wizarding() ? `
-            <div class="gp-empty gp-owl-empty">
-                <div class="gp-empty-icon">${ic('fa-dove')}</div>
-                <div class="gp-empty-title">No letters yet</div>
-                <div class="gp-empty-text">When someone in the story gives you their address, their owl will find you here.<br>Or add a correspondent with the button&nbsp;${ic('fa-user-plus')}</div>
-            </div>` : `
+            ${rows || `
             <div class="gp-empty">
                 <div class="gp-empty-icon">${ic('fa-comment-slash')}</div>
                 <div class="gp-empty-title">Пусто</div>
                 <div class="gp-empty-text">Пока никто не дал тебе номер.<br>Получи номер в ролевой — контакт появится сам.<br>Или добавь вручную по кнопке&nbsp;${ic('fa-plus')}</div>
-            </div>`)}
+            </div>`}
         </div>`);
 
     screen.querySelector('#gp-home-btn')?.addEventListener('click', () => goto('home'));
@@ -2328,7 +2271,7 @@ function renderThread(screen) {
         <div class="gp-inputbar">
             <button class="gp-iconbtn" id="gp-attach" title="Приложить фото">${ic('fa-paperclip')}</button>
             <button class="gp-iconbtn${_smsDraftVoice ? ' gp-voice-armed' : ''}" id="gp-voice-toggle" title="Голосовое сообщение">${ic('fa-microphone')}</button>
-            <textarea id="gp-input" rows="1" placeholder="${_smsDraftVoice ? 'Расшифровка голосового...' : queued.length ? 'Ещё СМС или стрелка — отправить' : wizarding() ? 'Write a letter…' : 'Сообщение...'}"></textarea>
+            <textarea id="gp-input" rows="1" placeholder="${_smsDraftVoice ? 'Расшифровка голосового...' : queued.length ? 'Ещё СМС или стрелка — отправить' : 'Сообщение...'}"></textarea>
             <button class="gp-send" id="gp-send" aria-label="${queued.length?'Отправить всю серию':'Отправить'}" title="${queued.length?'Отправить всю серию':'Отправить'}" ${sending ? 'disabled' : ''}>${ic('fa-paper-plane')}</button>
         </div>`;
 
@@ -2722,7 +2665,7 @@ function renderTw(screen) {
     setHtmlKeepScroll(screen, '.gp-feed', `
         <div class="gp-header gp-thread-header">
             <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
-            <div class="gp-title gp-title-app">${wizarding() ? '<span class="gp-prophet-title">The Daily Prophet</span>' : brand('fa-x-twitter')}</div>
+            <div class="gp-title gp-title-app">${brand('fa-x-twitter')}</div>
             <button class="gp-iconbtn" data-open-social title="Профиль и задания">${ic('fa-chart-line')}</button>
             <button class="gp-iconbtn" id="gp-tw-refresh" title="Пересобрать ленту заново" ${genBusy ? 'disabled' : ''}>${ic('fa-rotate')}</button>
             <button class="gp-iconbtn" id="gp-tw-gen" title="Дописать в ленту" ${genBusy ? 'disabled' : ''}>${genBusy ? ic('fa-spinner fa-spin') : ic('fa-wand-magic-sparkles')}</button>
@@ -2735,7 +2678,7 @@ function renderTw(screen) {
         </div>
         <div class="gp-feed" id="gp-tw-feed">
             ${tweets.length === 0
-                ? `<div class="gp-empty"><div class="gp-empty-icon">${wizarding() ? ic('fa-newspaper') : brand('fa-x-twitter')}</div><div class="gp-empty-title">Лента пуста</div><div class="gp-empty-text">Нажми ${ic('fa-wand-magic-sparkles')} — лента сгенерируется<br>по событиям твоей ролевой</div></div>`
+                ? `<div class="gp-empty"><div class="gp-empty-icon">${brand('fa-x-twitter')}</div><div class="gp-empty-title">Лента пуста</div><div class="gp-empty-text">Нажми ${ic('fa-wand-magic-sparkles')} — лента сгенерируется<br>по событиям твоей ролевой</div></div>`
                 : tweets.map(t => twCard(t)).join('')}
         </div>`);
 
@@ -4089,7 +4032,7 @@ function renderShopCat(screen) {
     if (busy) {
         body = `<div class="gp-empty"><div class="gp-empty-icon">${ic('fa-spinner fa-spin')}</div><div class="gp-empty-title" data-shop-status>Загружаю каталог...</div><div class="gp-empty-text">Магазины и товары подбираются под твою ролевую</div></div>`;
     } else if (!data || !data.stores?.length) {
-        body = `<div class="gp-empty"><div class="gp-empty-icon">${shopCategoryIcon(cat.id)}</div><div class="gp-empty-title">${esc(cat.name)}</div><div class="gp-empty-text">${lang() === 'en' ? 'We’ll find shops and goods that fit your story.' : 'Подберём магазины и товары для твоей ролевой.'}</div><button class="gp-market-find" id="gp-shop-gen">${bankIcon('Sparkles')} ${lang() === 'en' ? 'Open catalog' : 'Открыть каталог'}</button></div>`;
+        body = `<div class="gp-empty"><div class="gp-empty-icon">${shopCategoryIcon(cat.id)}</div><div class="gp-empty-title">${esc(cat.name)}</div><div class="gp-empty-text">Подберём магазины и товары для твоей ролевой.</div><button class="gp-market-find" id="gp-shop-gen">${bankIcon('Sparkles')} Открыть каталог</button></div>`;
     } else {
         body = data.stores.map(st => `
             <div class="gp-shop-store">
@@ -4115,7 +4058,7 @@ function renderShopCat(screen) {
             <h2>${esc(cat.name)}</h2>
             ${data && data.stores?.length ? `<button type="button" id="gp-shop-refresh" aria-label="Обновить каталог" ${busy ? 'disabled' : ''}>${bankIcon(busy ? 'LoaderCircle' : 'RotateCw')}</button>` : '<span></span>'}
         </header>
-        <div class="gp-market-balance"><span>${lang() === 'en' ? 'Available' : 'На счёте'}</span><b>${esc(fmtMoney(b.balance))}</b></div>
+        <div class="gp-market-balance"><span>На счёте</span><b>${esc(fmtMoney(b.balance))}</b></div>
         ${shopPayerButton()}
         ${cat.id==='clothes'?`<label class="gp-shop-tryon"><span><b>Референс персоны</b><small>Примерять одежду на себя · для новых картинок</small></span><input type="checkbox" id="gp-shop-tryon" ${getShop().tryOnPersona?'checked':''}></label>`:''}
         <div class="gp-shop-scroll">${body}</div>
@@ -5125,7 +5068,7 @@ function renderTinder(screen) {
         <div class="gp-tin-skin">
             <div class="gp-header gp-thread-header gp-tin-head">
                 <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
-                <div class="gp-title gp-title-app"><i class="fa-solid ${wizIcon('tinder', 'fa-fire')} gp-tin-flame"></i> ${wizName('tinder', 'Tinder')}</div>
+                <div class="gp-title gp-title-app"><i class="fa-solid fa-fire gp-tin-flame"></i> Tinder</div>
                 <button class="gp-iconbtn" id="gp-tin-me" title="Моя анкета">${ic('fa-user-pen')}</button>
                 <button class="gp-iconbtn gp-tin-matchbtn" id="gp-tin-matches" title="Мэтчи">${ic('fa-comment-dots')}${badge ? `<span class="gp-app-badge">${badge}</span>` : ''}</button>
                 <button class="gp-iconbtn" id="gp-tin-more" title="Ещё анкеты" ${_tinBusy ? 'disabled' : ''}>${ic(_tinBusy ? 'fa-spinner fa-spin' : 'fa-rotate')}</button>
@@ -5144,7 +5087,7 @@ function renderTinder(screen) {
                         </div>
                     </div>` : `
                     <div class="gp-tin-empty">
-                        <div class="gp-empty-icon"><i class="fa-solid ${wizIcon('tinder', 'fa-fire')} gp-tin-flame"></i></div>
+                        <div class="gp-empty-icon"><i class="fa-solid fa-fire gp-tin-flame"></i></div>
                         <div class="gp-empty-title">Анкеты кончились</div>
                         <div class="gp-empty-text">Нажми ↻ — подтянутся новые люди${getTinderMe() ? '' : '.<br>Сначала лучше заполнить свою анкету'}</div>
                     </div>`}

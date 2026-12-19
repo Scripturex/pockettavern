@@ -61,31 +61,6 @@ How it works: Phone-ST is a SillyTavern extension, kept unchanged in `scripts/ex
 `generateRaw` and settings storage. `script.js` and `scripts/*.js` are small stand-ins at the paths where the extension
 expects SillyTavern's own files. The phone's requests use your active connection.
 
-**Hogwarts apps** (added in this fork, `hogwarts.js` / `hogwarts-ui.js` / `hogwarts.css` in the Phone-ST folder):
-House (house points, House Cup, tournaments and match scores, house group chat), Spellbook, Potions Journal
-(recipes, ingredients, brewing log) and Invitations (accept or decline). The roleplay model updates them as the story
-happens, with hidden tags such as `<!--tel:spell:{...}-->`, `<!--tel:points:{...}-->` and `<!--tel:invite:{...}-->`.
-They're rebuilt from the chat, so swiping or deleting a message takes its points and spells with it.
-School apps (`hogwarts-school-ui.js`): Timetable (a week drawn up by the model to fit the story, lessons the story
-sets, homework to tick off), Report Card (O/E/A/P/D/T marks per subject), Sorting Quiz (ten questions, can set your
-house) and Clubs & Societies (join or leave; meetings and news from the story). Their tags are `tel:class`,
-`tel:homework`, `tel:grade` and `tel:club`.
-Life apps (`hogwarts-life-ui.js`): Hogsmeade (weekends, permission slip, plan your day, places visited), Dances
-(balls from the story, ask someone by owl, outfit, dance card) and Love Letters (receive signed or secret-admirer
-letters, guess who sent them, write your own, signed or not). Tags: `tel:hogsmeade`, `tel:dance`, `tel:letter`.
-World apps (`hogwarts-world.js` / `hogwarts-world-ui.js`): Wand, Patronus & Animagus, Greenhouse (water, feed,
-prune, sing), Divination (ask for a reading; prophecies from the story), Creatures (pets and a bestiary), Chocolate Frog
-Cards (open frogs, collect 24 cards), Quidditch (league table, fixtures, your position) and Ministry alerts.
-
-**Wizarding world** (`wizarding.js`, on by default, switch in the phone's Settings): Messages becomes Owl Post,
-the bank becomes Gringotts (a vault in Galleons) and the shop becomes Diagon Alley (wand, robe, book, apothecary,
-sweet, pet, Quidditch and joke shops, plus Knockturn Alley), Twitter becomes the Daily Prophet and Instagram becomes
-Moving Pictures (photos gently move). The roleplay model is told about the new names.
-
-**Enchanted theme** (`enchanted.css`, the default skin in this fork): an arched brass-framed mirror with a gem for
-a notch, a night sky behind the glass, brass medallion app icons and parchment messages. Switch themes in the phone's
-Appearance app. It uses the Cinzel and Cormorant Garamond fonts, bundled in `fonts/` under the SIL Open Font License.
-
 Not available here: SillyTavern's Connection Manager profiles (the phone uses the active connection) and image
 generation that depends on other SillyTavern extensions.
 

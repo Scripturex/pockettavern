@@ -99,9 +99,7 @@ const defaultSettings = () => ({
     // Размыть обои (blur-фильтр на слое обоев)
     wallpaperBlur: false,
     // Тема телефона: indigo | sunset | zephyr | neon | noir | fern | lcd | void | porcelain
-    skin: 'arcane',
-    // Wizarding world names and looks: Owl Post, Gringotts, Diagon Alley (wizarding.js)
-    wizarding: true,
+    skin: 'quiet',
     // Визуальные поправки, настраиваемые прямо в приложении «Оформление».
     // null у цветов означает «использовать авторскую палитру выбранной темы».
     themeCustom: {
@@ -149,29 +147,18 @@ export function getSettings() {
     // если отдельного флага ещё нет, сохраняем прежнее поведение пользователя.
     const hadFigureSpacesSetting = Object.prototype.hasOwnProperty.call(s, 'useFigureSpaces');
     for (const k in def) if (s[k] === undefined) s[k] = def[k];
+    // PocketTavern: undo the Hogwarts edition's app trim, so the normal phone shows all its apps again.
+    if (s.hogwartsAppsTrim1 || s.hogwartsAppsTrim2) {
+        for (const id of ['of', 'chans', 'casino', 'browser', 'discord', 'twitch', 'tinder']) delete s.removedPhoneApps?.[id];
+        s.phoneActivityVersion = (Number(s.phoneActivityVersion) || 0) + 1;
+        delete s.hogwartsAppsTrim1; delete s.hogwartsAppsTrim2; delete s.wizarding; delete s.enchantedTheme1;
+        if (s.skin === 'arcane' || ['gryffindor', 'slytherin', 'ravenclaw', 'hufflepuff'].includes(s.skin)) s.skin = 'indigo';
+    }
     if (!hadFigureSpacesSetting) s.useFigureSpaces = !!s.usePrefill;
     if (!s.themeCustom || typeof s.themeCustom !== 'object' || Array.isArray(s.themeCustom)) {
         s.themeCustom = { ...def.themeCustom };
     } else {
         for (const k in def.themeCustom) if (s.themeCustom[k] === undefined) s.themeCustom[k] = def.themeCustom[k];
-    }
-    // Hogwarts edition: switch to the Enchanted theme once; the Appearance app can change it afterwards.
-    if (!s.enchantedTheme1) { s.enchantedTheme1 = true; s.skin = 'arcane'; }
-    // Hogwarts edition: take the non-wizarding apps off the phone once (the App Store can put them back).
-    if (!s.hogwartsAppsTrim1) {
-        s.hogwartsAppsTrim1 = true;
-        if (!s.removedPhoneApps || typeof s.removedPhoneApps !== 'object') s.removedPhoneApps = {};
-        for (const id of ['of', 'chans', 'casino', 'discord', 'twitch']) s.removedPhoneApps[id] = true;
-        s.phoneActivityVersion = (Number(s.phoneActivityVersion) || 0) + 1;
-        const dock = s.homeLayout?.dock;
-    }
-    // Browser and Tinder (now Amortentia) stay after all: undo the first trim for those two.
-    if (!s.hogwartsAppsTrim2) {
-        s.hogwartsAppsTrim2 = true;
-        if (s.removedPhoneApps && typeof s.removedPhoneApps === 'object') { delete s.removedPhoneApps.browser; delete s.removedPhoneApps.tinder; }
-        s.phoneActivityVersion = (Number(s.phoneActivityVersion) || 0) + 1;
-        const dock = s.homeLayout?.dock;
-        if (Array.isArray(dock) && !dock.includes('browser') && dock.includes('calendar')) dock[dock.indexOf('calendar')] = 'browser';
     }
     if (!Array.isArray(s.themePresets)) s.themePresets = [];
     else s.themePresets = s.themePresets.filter(p => p && typeof p === 'object' && typeof p.id === 'string');
