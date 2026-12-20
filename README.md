@@ -56,6 +56,11 @@ This fork includes [Phone-ST](https://github.com/Delidgi-meow/Phone-ST) by Delid
 texts, calls, social apps, a bank, a calendar and more. Open a chat and tap the floating 📱 button. The phone's language
 (Russian or English) is in the phone's own Settings app. Turn the phone off in Settings → Extensions → Phone.
 
+Two magical phones based on Phone-ST are included too: [Hogwarts Phone](https://github.com/Scripturex/Hogwarts-Phone)
+(school life at Hogwarts) and [Wizarding World Phone](https://github.com/Scripturex/Wizarding-World-Phone) (life as a grown
+witch or wizard). Pick one in Settings → Extensions → Phone → **Which phone**, then restart the app. Only one phone runs at a
+time, and they all share the same phone data for each chat.
+
 How it works: Phone-ST is a SillyTavern extension, kept unchanged in `scripts/extensions/third-party/Phone-ST/`.
 `js/st-bridge.js` gives it what SillyTavern would: `SillyTavern.getContext()`, the chat, events, prompt injection,
 `generateRaw` and settings storage. `script.js` and `scripts/*.js` are small stand-ins at the paths where the extension
@@ -67,6 +72,11 @@ generation that depends on other SillyTavern extensions.
 To pull a newer Phone-ST:
 ```bash
 git subtree pull --prefix=scripts/extensions/third-party/Phone-ST https://github.com/Delidgi-meow/Phone-ST.git main --squash
+```
+The magical phones update the same way:
+```bash
+git subtree pull --prefix=scripts/extensions/third-party/Hogwarts-Phone https://github.com/Scripturex/Hogwarts-Phone.git main --squash
+git subtree pull --prefix=scripts/extensions/third-party/Wizarding-World-Phone https://github.com/Scripturex/Wizarding-World-Phone.git main --squash
 ```
 Then bump `CACHE` in `sw.js`.
 

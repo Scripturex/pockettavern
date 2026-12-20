@@ -3199,8 +3199,9 @@ function extSections() {
   const txt = (path, label, hint = '', type = 'text', ph = '') => { const [g, k] = path.split('.'); return `<label class="field"><span class="label">${label}${hint ? ` <span class="hint">${hint}</span>` : ''}</span><span class="row"><input ${type === 'password' ? 'type="password" data-secret' : 'type="text"'} data-x="${path}" ${type === 'password' ? '' : `value="${esc(e[g][k] ?? '')}"`} placeholder="${esc(type === 'password' ? secretHint(e[g][k], ph) : ph)}" autocomplete="off" autocapitalize="off" spellcheck="false">${type === 'password' && e[g][k] ? `<button class="btn sm" data-action="secret-clear" data-path="ext.${path}">Remove</button>` : ''}</span></label>`; };
   const sel = (path, label, opts) => { const [g, k] = path.split('.'); return `<label class="field inline"><span class="label">${label}</span><select data-x-select="${path}">${Object.entries(opts).map(([v, l]) => `<option value="${v}" ${String(e[g][k]) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`; };
   return `
-    <h4 class="sub">📱 Phone <span class="muted small">(Phone-ST)</span></h4>
+    <h4 class="sub">📱 Phone</h4>
     ${tog('phone.enabled', 'Enabled', 'A phone in the chat: texts, calls, social apps, bank and more. Tap the floating phone button. Restart the app after changing this.')}
+    ${e.phone.enabled ? `${sel('phone.model', 'Which phone', X.PHONES)}<p class="hint">Restart the app after switching. All three phones share the same phone data for each chat.</p>` : ''}
 
     <h4 class="sub">📷 Images in chat</h4>
     ${tog('vision.enabled', 'Attach photos', 'Adds a 🖼 button by the message box; photos go to vision models')}
@@ -5462,7 +5463,7 @@ async function boot() {
   connectStBridge();
   await render();
   S.booted = true;
-  if (S.settings.ext.phone.enabled) ST.loadExtensions(['Phone-ST']).catch((e) => console.error('Phone failed to load', e));
+  if (S.settings.ext.phone.enabled) ST.loadExtensions([X.PHONES[S.settings.ext.phone.model] ? S.settings.ext.phone.model : 'Phone-ST']).catch((e) => console.error('Phone failed to load', e));
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW registration failed', e));
   }
