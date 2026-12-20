@@ -1,0 +1,544 @@
+/* Hogwarts apps (hogwarts-ui.js). Original artwork: Font Awesome icons on house colours, no official crests. */
+.gp-app-house { background: linear-gradient(145deg, #7a1f26, #c79a16 55%, #1d3b78) !important; }
+.gp-app-spells { background: linear-gradient(145deg, #3b2a63, #8a6bd1) !important; }
+.gp-app-potions { background: linear-gradient(145deg, #12513a, #3fae7c) !important; }
+.gp-app-invites { background: linear-gradient(145deg, #8b5e2b, #e2b66b) !important; }
+.gp-app-timetable { background: linear-gradient(145deg, #1f3d5c, #5a8fbf) !important; }
+.gp-app-report { background: linear-gradient(145deg, #4a3b1a, #b08d3e) !important; }
+.gp-app-sorting { background: linear-gradient(145deg, #3a2650, #8a6a3a) !important; }
+.gp-app-clubs { background: linear-gradient(145deg, #1d4d40, #4fa58a) !important; }
+.gp-app-hogsmeade { background: linear-gradient(145deg, #5a3218, #c08a4a) !important; }
+.gp-app-dances { background: linear-gradient(145deg, #4a1f4a, #c06a9a) !important; }
+.gp-app-letters { background: linear-gradient(145deg, #7a1424, #e0708a) !important; }
+.gp-app-wand { background: linear-gradient(145deg, #4a3418, #b08a4a) !important; }
+.gp-app-patronus { background: linear-gradient(145deg, #1f3a5a, #9ac8f0) !important; }
+.gp-app-greenhouse { background: linear-gradient(145deg, #1f4a1f, #6ab06a) !important; }
+.gp-app-divination { background: linear-gradient(145deg, #2e1f4a, #9a7ac8) !important; }
+.gp-app-creatures { background: linear-gradient(145deg, #4a1f14, #c0703a) !important; }
+.gp-app-frogcards { background: linear-gradient(145deg, #3a2414, #8a5a2a) !important; }
+.gp-app-quidditch { background: linear-gradient(145deg, #5a4210, #d0a83a) !important; }
+.gp-app-ministry { background: linear-gradient(145deg, #1f1f2a, #6a6a8a) !important; }
+
+.gp-hog { display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--gp-text); --hc: #5b4a86; --ha: #d4a72c; }
+.gp-hog-header .gp-hog-title { display: flex; align-items: center; gap: 8px; font-size: 22px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gp-hog-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 4px 16px; -webkit-overflow-scrolling: touch; }
+.gp-hog-count { min-width: 34px; height: 26px; display: grid; place-items: center; border-radius: 13px; background: var(--gp-glass); border: 1px solid var(--gp-border-soft); font-size: 12px; font-weight: 800; }
+
+.gp-hog-tabs { display: flex; gap: 4px; padding: 3px; margin: 0 4px 8px; border-radius: 12px; background: var(--gp-glass); border: 1px solid var(--gp-border-soft); }
+.gp-hog-tabs button { flex: 1; border: 0; border-radius: 9px; padding: 7px 4px; background: transparent; color: var(--gp-text-dim); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.gp-hog-tabs button[aria-selected="true"] { background: color-mix(in srgb, var(--hc) 55%, transparent); color: #fff; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ha) 55%, transparent); }
+.gp-hog-badge { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--ha); color: #111; font-size: 9px; display: inline-grid; place-items: center; }
+
+.gp-hog-section { margin: 14px 6px 6px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--gp-text-dim); display: flex; gap: 6px; align-items: center; }
+.gp-hog-empty { margin: 18px 10px; padding: 18px 16px; border-radius: 14px; border: 1px dashed var(--gp-border-soft); color: var(--gp-text-dim); font-size: 12px; line-height: 1.5; text-align: center; }
+.gp-hog-muted { color: var(--gp-text-dim); font-size: 12px; padding: 4px 8px; }
+.gp-hog-card { margin: 6px 4px 10px; padding: 12px; border-radius: 16px; background: var(--gp-glass); border: 1px solid var(--gp-border-soft); }
+.gp-hog-card-title { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 13px; margin-bottom: 8px; }
+.gp-hog-pill { margin-left: auto; font-size: 9px; font-weight: 800; padding: 3px 7px; border-radius: 8px; background: var(--gp-glass-strong); text-transform: uppercase; letter-spacing: .05em; }
+.gp-hog-live { background: #c0392b; color: #fff; animation: gp-hog-pulse 1.6s ease-in-out infinite; }
+@keyframes gp-hog-pulse { 50% { opacity: .55; } }
+
+.gp-hog-crest { display: inline-grid; place-items: center; flex: 0 0 auto; color: var(--ha); background: linear-gradient(160deg, color-mix(in srgb, var(--hc) 85%, #fff 15%), var(--hc)); border: 2px solid var(--ha); clip-path: polygon(50% 100%, 0 72%, 0 0, 100% 0, 100% 72%); }
+.gp-hog-crest-xs { width: 18px; height: 21px; font-size: 9px; border-width: 1px; }
+.gp-hog-crest-sm { width: 26px; height: 30px; font-size: 12px; }
+.gp-hog-crest-md { width: 40px; height: 46px; font-size: 18px; }
+.gp-hog-crest-lg { width: 72px; height: 84px; font-size: 32px; }
+.gp-hog-crest-none { --hc: #444; --ha: #c9b27c; }
+
+.gp-hog-standing { display: flex; align-items: center; gap: 8px; padding: 7px 4px; border-radius: 10px; }
+.gp-hog-standing.gp-hog-mine { background: color-mix(in srgb, var(--hc) 30%, transparent); }
+.gp-hog-rank { width: 14px; font-weight: 800; font-size: 12px; color: var(--gp-text-dim); text-align: center; }
+.gp-hog-standing-name { width: 78px; font-size: 12px; font-weight: 700; }
+.gp-hog-bar { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
+.gp-hog-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--hc), var(--ha)); transition: width .5s; }
+.gp-hog-standing b { min-width: 34px; text-align: right; font-size: 13px; }
+
+.gp-hog-row { display: flex; align-items: center; gap: 10px; width: 100%; margin: 4px 0; padding: 10px; border-radius: 12px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass); color: inherit; font: inherit; text-align: left; cursor: default; }
+button.gp-hog-row { cursor: pointer; }
+.gp-hog-row > .fa-chevron-right { color: var(--gp-text-dim); font-size: 11px; }
+.gp-hog-row-main { flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; }
+.gp-hog-row-main small { display: block; color: var(--gp-text-dim); font-size: 11px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.gp-hog-amount { min-width: 44px; text-align: center; font-weight: 900; font-size: 14px; }
+.gp-hog-up { color: #5fd08a; }
+.gp-hog-down { color: #ff7b7b; }
+.gp-hog-sigil { width: 32px; height: 32px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; background: rgba(0,0,0,.18); }
+.gp-hog-casts { font-size: 11px; font-weight: 800; color: var(--gp-text-dim); }
+
+.gp-hog-score { display: flex; align-items: center; gap: 8px; padding: 6px 4px; font-size: 13px; }
+.gp-hog-score span { flex: 1; }
+.gp-hog-score b { font-size: 16px; }
+.gp-hog-notes { margin: 8px 0 0; padding-left: 18px; font-size: 11px; color: var(--gp-text-dim); line-height: 1.5; }
+
+.gp-hog-sort { text-align: center; padding: 8px 6px; }
+.gp-hog-sort h3 { margin: 12px 0 4px; font-size: 18px; }
+.gp-hog-sort p { margin: 0 0 14px; font-size: 12px; color: var(--gp-text-dim); }
+.gp-hog-house-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gp-hog-house-pick button { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 12px 8px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--ha) 50%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--hc) 60%, transparent), rgba(0,0,0,.2)); color: #fff; font: inherit; cursor: pointer; }
+.gp-hog-house-pick small { font-size: 9px; opacity: .8; line-height: 1.3; }
+.gp-hog-info { text-align: center; background: linear-gradient(170deg, color-mix(in srgb, var(--hc) 55%, transparent), var(--gp-glass)); }
+.gp-hog-info h3 { margin: 10px 0 2px; font-size: 20px; }
+.gp-hog-info p { margin: 0; font-size: 12px; opacity: .85; }
+.gp-hog-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 6px; }
+.gp-hog-chips span, .gp-hog-chips button { padding: 6px 10px; border-radius: 14px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass); color: inherit; font: inherit; font-size: 12px; }
+.gp-hog-chips button { cursor: pointer; }
+.gp-hog-chips button[aria-pressed="true"] { background: color-mix(in srgb, var(--hc) 60%, transparent); border-color: var(--ha); }
+
+.gp-hog-chat { display: flex; flex-direction: column; gap: 6px; padding: 4px; }
+.gp-hog-msg { align-self: flex-start; max-width: 82%; padding: 7px 11px; border-radius: 16px 16px 16px 4px; background: var(--gp-glass-strong); font-size: 13px; line-height: 1.38; }
+.gp-hog-msg small { display: block; font-size: 10px; font-weight: 800; color: var(--ha); margin-bottom: 2px; }
+.gp-hog-msg-mine { align-self: flex-end; border-radius: 16px 16px 4px 16px; background: linear-gradient(150deg, var(--hc), color-mix(in srgb, var(--hc) 70%, #000)); color: #fff; }
+.gp-hog-typing span { letter-spacing: 3px; animation: gp-hog-pulse 1s infinite; }
+.gp-hog-composer { display: flex; gap: 6px; padding: 8px 4px 4px; }
+.gp-hog-composer input { flex: 1; min-width: 0; border-radius: 18px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass); color: var(--gp-text); padding: 9px 13px; font: inherit; font-size: 13px; }
+
+/* Parchment for the Spellbook and Potions Journal */
+.gp-hog-parchment { --hc: #6b4f2a; --ha: #e9d6a8; }
+.gp-hog-potion { --hc: #1d5a43; --ha: #b9e3c7; }
+.gp-hog-page { margin: 4px; padding: 18px 16px 20px; border-radius: 6px; color: #3a2a17; font-family: Georgia, 'Times New Roman', serif; background: radial-gradient(ellipse at 20% 0%, #fbf1d6, #ead6a4 70%, #d9bd82); box-shadow: inset 0 0 40px rgba(120, 80, 30, .35), 0 6px 18px rgba(0,0,0,.35); }
+.gp-hog-page h2 { margin: 2px 0 6px; font-size: 24px; font-variant: small-caps; letter-spacing: .02em; }
+.gp-hog-page h4 { margin: 14px 0 3px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #7a5a2c; }
+.gp-hog-page p, .gp-hog-page li { margin: 0; font-size: 14px; line-height: 1.5; }
+.gp-hog-page ul { margin: 0; padding-left: 18px; }
+.gp-hog-page .gp-hog-up { color: #2c7a4b; }
+.gp-hog-page .gp-hog-down { color: #a3302b; }
+.gp-hog-page-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: #8a6a3c; }
+.gp-hog-incant { font-style: italic; font-size: 17px; color: #5b3d17; margin-bottom: 6px; }
+.gp-hog-status { display: inline-flex; gap: 6px; align-items: center; padding: 4px 9px; border-radius: 10px; background: rgba(90, 60, 20, .12); font-size: 12px; font-family: system-ui, sans-serif; font-weight: 700; }
+.gp-hog-st-mastered { background: rgba(212, 167, 44, .35); }
+.gp-hog-ings li.gp-hog-have { color: #2c6e45; }
+.gp-hog-ings small { color: #7a5a2c; }
+.gp-hog-search { display: flex; align-items: center; gap: 8px; margin: 0 4px 6px; padding: 8px 12px; border-radius: 12px; background: var(--gp-glass); border: 1px solid var(--gp-border-soft); }
+.gp-hog-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--gp-text); font: inherit; font-size: 13px; outline: none; }
+.gp-hog-ing { display: flex; justify-content: space-between; align-items: center; padding: 7px 2px; font-size: 13px; border-bottom: 1px solid var(--gp-border-soft); }
+.gp-hog-ing:last-child { border-bottom: 0; }
+.gp-hog-ing small { display: block; font-size: 10px; color: var(--gp-text-dim); }
+.gp-hog-ing.gp-hog-out { opacity: .5; }
+
+/* Invitations */
+.gp-hog-invites { --hc: #8b5e2b; --ha: #e2b66b; }
+.gp-hog-invite { position: relative; margin: 8px 4px 14px; padding: 26px 16px 14px; border-radius: 8px; color: #3a2a17; font-family: Georgia, 'Times New Roman', serif; text-align: center; background: linear-gradient(170deg, #fdf6e3, #efdcae); box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.gp-hog-invite.gp-hog-declined { opacity: .75; filter: saturate(.6); }
+.gp-hog-seal { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #f6dfa8; background: radial-gradient(circle at 35% 30%, #c0392b, #7d1d14); box-shadow: 0 2px 6px rgba(0,0,0,.4); font-size: 14px; }
+.gp-hog-invite-from { font-size: 12px; font-style: italic; color: #7a5a2c; }
+.gp-hog-invite h3 { margin: 4px 0 8px; font-size: 20px; font-variant: small-caps; }
+.gp-hog-invite-meta { font-size: 12px; color: #5b4120; margin: 2px 0; font-family: system-ui, sans-serif; }
+.gp-hog-invite-meta i { width: 14px; color: #8b5e2b; }
+.gp-hog-invite blockquote { margin: 10px 0 4px; padding: 8px 10px; border-left: 3px solid #c9a35a; background: rgba(139, 94, 43, .08); text-align: left; font-style: italic; font-size: 13px; line-height: 1.45; }
+.gp-hog-actions { display: flex; gap: 8px; margin-top: 12px; }
+.gp-hog-actions button { flex: 1; padding: 9px; border-radius: 10px; border: 1px solid rgba(90, 60, 20, .3); background: rgba(255,255,255,.5); color: #3a2a17; font: inherit; font-family: system-ui, sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; }
+.gp-hog-actions .gp-hog-accept { background: #2f7a4d; color: #fff; border-color: #2f7a4d; }
+.gp-hog-actions .gp-hog-decline { background: rgba(163, 48, 43, .12); color: #8f2a25; }
+.gp-hog-answer { margin-top: 10px; text-align: left; }
+.gp-hog-answer-title { font-size: 12px; font-family: system-ui, sans-serif; font-weight: 700; margin-bottom: 4px; }
+.gp-hog-answer textarea { width: 100%; box-sizing: border-box; border-radius: 8px; border: 1px solid rgba(90, 60, 20, .3); background: rgba(255,255,255,.65); color: #3a2a17; padding: 8px; font: inherit; font-size: 13px; resize: vertical; }
+.gp-hog-answered { margin-top: 10px; font-family: system-ui, sans-serif; font-size: 12px; font-weight: 700; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+.gp-hog-answered button { border: 0; background: none; color: #8b5e2b; text-decoration: underline; font: inherit; font-weight: 600; cursor: pointer; }
+
+/* ═══ Wizarding world: Owl Post, Gringotts, Diagon Alley (wizarding.js) ═══ */
+#gp-phone.gp-wizarding .gp-owl-title { font-family: 'GP Cinzel', Georgia, serif; font-weight: 700; font-size: 21px; letter-spacing: .04em; padding-left: 6px; }
+#gp-phone.gp-wizarding .gp-owl-empty .gp-empty-title { font-family: 'GP Cinzel', Georgia, serif; }
+#gp-phone .gp-market-category .gp-da-icon { font-size: 19px; line-height: 1; }
+
+/* Gringotts: a goblin-run vault rather than a card */
+#gp-phone.gp-wizarding .gp-wallet,
+#gp-phone.gp-wizarding .gp-market-home,
+#gp-phone.gp-wizarding .gp-shop-catalog { font-family: 'GP Cormorant', Georgia, serif; font-size: 15px; }
+#gp-phone.gp-wizarding .gp-wallet-header h2,
+#gp-phone.gp-wizarding .gp-market-header h2,
+#gp-phone.gp-wizarding .gp-wallet-section-title h3,
+#gp-phone.gp-wizarding .gp-market-section h3 { font-family: 'GP Cinzel', Georgia, serif; font-weight: 700; letter-spacing: .04em; }
+#gp-phone.gp-wizarding .gp-wallet-header h2,
+#gp-phone.gp-wizarding .gp-market-header h2 { color: #e8c36a; }
+#gp-phone.gp-wizarding .gp-wallet-balance-card {
+    background:
+        radial-gradient(circle at 85% 20%, rgba(255, 236, 170, .35), transparent 45%),
+        repeating-linear-gradient(90deg, transparent 0 22px, rgba(0, 0, 0, .06) 22px 23px),
+        linear-gradient(150deg, #f3d58a, #c8973f 40%, #8d6122 75%, #b88a3c) !important;
+    color: #2b1a07 !important; border: 2px solid #5a3a14 !important;
+    box-shadow: inset 0 0 0 4px rgba(255, 236, 170, .35), inset 0 0 0 5px rgba(90, 58, 20, .6), 0 8px 22px rgba(0, 0, 0, .45) !important;
+}
+#gp-phone.gp-wizarding .gp-wallet-balance-card * { color: #2b1a07 !important; }
+#gp-phone.gp-wizarding .gp-wallet-balance { font-family: 'GP Cinzel', Georgia, serif; font-weight: 700; }
+#gp-phone.gp-wizarding .gp-wallet-card-top > span:first-child { font-family: 'GP Cinzel', Georgia, serif; font-weight: 700; letter-spacing: .06em; }
+/* The card chip becomes a vault lock */
+#gp-phone.gp-wizarding .gp-wallet-card-mark { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #5a3a14; background: radial-gradient(circle, #5a3a14 0 3px, transparent 4px), conic-gradient(from 0deg, #f6dc95, #a8772b, #f6dc95, #a8772b, #f6dc95); }
+#gp-phone.gp-wizarding .gp-wallet-card-mark i { display: none; }
+
+/* Diagon Alley: shop fronts on a cobbled street */
+#gp-phone.gp-wizarding .gp-market-category > button:first-child { border-color: rgba(232, 195, 106, .35); background: linear-gradient(180deg, rgba(232, 195, 106, .1), rgba(232, 195, 106, .03)); border-radius: 14px 14px 6px 6px; }
+#gp-phone.gp-wizarding .gp-market-category b { font-family: 'GP Cinzel', Georgia, serif; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; }
+
+/* ═══ School apps (hogwarts-school-ui.js): Timetable, Report Card, Sorting Quiz, Clubs ═══ */
+.gp-hog-big { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin: 16px auto 6px; padding: 12px 20px; border-radius: 22px; border: 1px solid var(--ha, #d4a72c); background: color-mix(in srgb, var(--hc, #5b4a86) 70%, #000); color: #fff6dd; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.gp-hog-big:disabled { opacity: .7; cursor: progress; }
+.gp-hog-link { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 14px 0 4px; padding: 8px; border: 0; background: none; color: var(--gp-text-dim); font: inherit; font-size: 12px; cursor: pointer; }
+
+/* Timetable */
+.gp-hog-days { display: flex; gap: 4px; margin: 2px 4px 10px; }
+.gp-hog-days button { position: relative; flex: 1; padding: 8px 0; border-radius: 10px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass); color: inherit; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.gp-hog-days button[aria-selected="true"] { background: color-mix(in srgb, var(--hc) 55%, transparent); border-color: var(--ha); }
+.gp-hog-days button i { position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--ha); }
+.gp-hog-lesson { display: flex; gap: 10px; margin: 6px 4px; padding: 10px; border-radius: 12px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass); }
+.gp-hog-lesson.gp-hog-next { border-color: var(--ha); box-shadow: 0 0 0 1px var(--ha), 0 0 14px color-mix(in srgb, var(--ha) 35%, transparent); }
+.gp-hog-lesson-time { width: 48px; flex: 0 0 auto; text-align: right; font-size: 13px; border-right: 1px solid var(--gp-border-soft); padding-right: 10px; }
+.gp-hog-lesson-time b, .gp-hog-lesson-time small { display: block; }
+.gp-hog-lesson-time small { color: var(--gp-text-dim); font-size: 11px; }
+.gp-hog-lesson-main { min-width: 0; font-size: 14px; }
+.gp-hog-lesson-main b { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.gp-hog-lesson-main small { display: block; margin-top: 3px; color: var(--gp-text-dim); font-size: 11.5px; }
+.gp-hog-hw { cursor: pointer; }
+.gp-hog-hw input { width: 18px; height: 18px; flex: 0 0 auto; accent-color: var(--ha); }
+.gp-hog-hw.gp-hog-done .gp-hog-row-main { opacity: .55; text-decoration: line-through; }
+
+/* Report card */
+.gp-hog-grade { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: 0 0 auto; border-radius: 50%; font-weight: 800; font-size: 14px; color: #fff; background: #6b6b6b; border: 2px solid rgba(255, 255, 255, .25); font-family: 'GP Cinzel', Georgia, serif; }
+.gp-hog-grade-big { width: 44px; height: 44px; font-size: 22px; }
+.gp-hog-grade-O { background: #b8860b; border-color: #ffe08a; }
+.gp-hog-grade-E { background: #2f7a4d; }
+.gp-hog-grade-A { background: #3d6b8f; }
+.gp-hog-grade-P { background: #9a6a1f; }
+.gp-hog-grade-D { background: #8e2b2b; }
+.gp-hog-grade-T { background: #4a3b3b; }
+.gp-hog-report-top { display: flex; align-items: center; gap: 10px; }
+.gp-hog-overall { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: var(--gp-text-dim); text-transform: uppercase; letter-spacing: .06em; }
+.gp-hog-mark { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid rgba(90, 60, 20, .25); }
+.gp-hog-mark span { min-width: 0; }
+.gp-hog-mark small { display: block; margin-top: 2px; opacity: .75; }
+.gp-hog-page h2 .gp-hog-grade { vertical-align: middle; margin-left: 6px; }
+.gp-hog-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding: 0 8px; font-size: 12px; color: var(--gp-text-dim); }
+.gp-hog-legend span { display: flex; align-items: center; gap: 6px; }
+.gp-hog-legend .gp-hog-grade { width: 22px; height: 22px; font-size: 11px; }
+
+/* Sorting quiz */
+.gp-hog-quiz { padding: 6px 8px; }
+.gp-hog-quiz h3 { margin: 8px 0 14px; font-size: 19px; line-height: 1.3; }
+.gp-hog-progress { height: 5px; border-radius: 3px; background: var(--gp-glass); overflow: hidden; margin: 4px 0 14px; }
+.gp-hog-progress i { display: block; height: 100%; background: linear-gradient(90deg, #9c1c22, #c79a16, #1d3b78, #1a5c38); transition: width .3s; }
+.gp-hog-option { display: block; width: 100%; margin: 8px 0; padding: 13px 14px; border-radius: 14px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass); color: inherit; font: inherit; font-size: 14.5px; line-height: 1.35; text-align: left; cursor: pointer; transition: transform .1s, border-color .1s; }
+.gp-hog-option:active { transform: scale(.98); border-color: var(--ha, #d4a72c); }
+.gp-hog-last { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+.gp-hog-quiz-result h3 { font-size: 28px; }
+.gp-hog-quiz-result .gp-hog-card { text-align: left; }
+
+/* Clubs */
+.gp-hog-club p { margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--gp-text-dim); }
+.gp-hog-club-head { display: flex; align-items: center; gap: 10px; }
+.gp-hog-club-head button { flex: 0 0 auto; padding: 7px 14px; border-radius: 16px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass); color: inherit; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.gp-hog-club-head .gp-hog-accept { background: #2f7a4d; color: #fff; border-color: #2f7a4d; }
+.gp-hog-joined { border-color: color-mix(in srgb, #4fa58a 70%, transparent); }
+.gp-hog-quiz-result .gp-hog-page-kicker { margin-top: 12px; }
+
+/* ═══ Hogsmeade, Dances, Love Letters (hogwarts-life-ui.js) ═══ */
+.gp-hog-field { display: block; margin: 10px 4px; font-size: 12px; color: var(--gp-text-dim); }
+.gp-hog-field span { display: block; margin-bottom: 4px; font-weight: 700; }
+.gp-hog-field input, .gp-hog-field select, .gp-hog-field textarea, .gp-hog-plan > textarea, .gp-hog-guess input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass); color: var(--gp-text); font: inherit; font-size: 14px; resize: vertical; }
+.gp-hog-plan > textarea { margin: 8px 4px 0; width: calc(100% - 8px); }
+.gp-hog-plan .gp-hog-big { display: flex; width: calc(100% - 8px); margin: 14px 4px 4px; }
+.gp-hog-places { display: flex; flex-direction: column; gap: 6px; padding: 0 4px; }
+.gp-hog-place { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.gp-hog-place[aria-pressed="true"] { border-color: #c08a4a; background: color-mix(in srgb, #c08a4a 22%, transparent); }
+.gp-hog-order { width: 24px; height: 24px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; background: #c08a4a; color: #2b1a07; font-weight: 800; font-size: 12px; }
+.gp-hog-slip { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.gp-hog-slip-signed { border-color: #2f7a4d; } .gp-hog-slip-signed i { color: #4fbf7d; }
+.gp-hog-slip-missing { border-color: #8e2b2b; } .gp-hog-slip-missing i { color: #e06a6a; }
+.gp-hog-trip-next { border-color: #c08a4a; }
+.gp-hog-trip p { margin: 6px 0 0; font-size: 13px; }
+
+.gp-hog-ballcard h3 { margin: 4px 0 8px; font-family: 'GP Cinzel', Georgia, serif; }
+.gp-hog-date { margin: 4px 4px 8px; padding: 12px; border-radius: 14px; border: 1px solid #c06a9a; background: color-mix(in srgb, #c06a9a 18%, transparent); font-size: 14px; }
+.gp-hog-date i { color: #e88ab8; margin-right: 4px; }
+.gp-hog-date.gp-hog-waiting { border-style: dashed; }
+.gp-hog-date.gp-hog-no { border-color: var(--gp-border-soft); background: var(--gp-glass); }
+.gp-hog-date .gp-hog-link { justify-content: flex-start; padding: 6px 0 0; margin: 0; }
+.gp-hog-swatches { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px; }
+.gp-hog-swatches button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .25); background: var(--sw); cursor: pointer; }
+.gp-hog-swatches button[aria-pressed="true"] { outline: 2px solid var(--gp-text); outline-offset: 2px; }
+.gp-hog-dancecard div { padding: 6px 0; border-bottom: 1px dashed var(--gp-border-soft); font-size: 14px; }
+.gp-hog-dancecard div:last-child { border-bottom: 0; }
+.gp-hog-dancecard span { color: var(--gp-text-dim); margin-right: 4px; }
+.gp-hog-dancecard small { display: block; color: var(--gp-text-dim); }
+
+/* Love letters: envelopes with wax seals; open letters on pink-tinted parchment */
+.gp-hog-envelope { display: flex; align-items: center; gap: 12px; width: 100%; margin: 6px 0; padding: 12px; border-radius: 6px; border: 0; color: #3a2a17; font: inherit; text-align: left; cursor: pointer;
+    background: linear-gradient(160deg, transparent 49.5%, rgba(120, 80, 40, .12) 50%, transparent 51%), linear-gradient(20deg, transparent 49.5%, rgba(120, 80, 40, .12) 50%, transparent 51%), #f3e6cf; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+.gp-hog-envelope .gp-hog-row-main small { color: #6b5638; }
+.gp-hog-inline { display: inline !important; font-style: italic; }
+.gp-hog-wax { width: 38px; height: 38px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; color: rgba(255, 235, 235, .85); font-size: 14px;
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--seal) 60%, #fff), var(--seal) 45%, color-mix(in srgb, var(--seal) 70%, #000)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--seal) 70%, transparent), 0 2px 4px rgba(0, 0, 0, .4); }
+.gp-hog-loveletter { position: relative; margin: 26px 6px 10px; padding: 34px 20px 20px; border-radius: 4px; color: #3a2417; background: linear-gradient(180deg, #fbefe6, #f3dccb); box-shadow: 0 4px 18px rgba(0, 0, 0, .45); font-family: 'GP Cormorant', Georgia, serif; }
+.gp-hog-loveletter .gp-hog-wax { position: absolute; top: -19px; left: 50%; margin-left: -19px; }
+.gp-hog-letter-head { text-align: center; font-style: italic; font-size: 14px; color: #8a4a5a; margin-bottom: 14px; }
+.gp-hog-letter-body { font-size: 17px; line-height: 1.55; font-style: italic; }
+.gp-hog-letter-scent { margin-top: 14px; font-size: 13px; color: #8a4a5a; }
+.gp-hog-guess { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 18px; padding-top: 12px; border-top: 1px dashed rgba(138, 74, 90, .4); font-size: 13px; }
+.gp-hog-guess span { width: 100%; }
+.gp-hog-guess input { flex: 1; background: rgba(255, 255, 255, .6); color: #3a2417; border-color: rgba(138, 74, 90, .4); }
+.gp-hog-guess button { padding: 9px 14px; border-radius: 10px; border: 0; background: #8a4a5a; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.gp-hog-check { display: flex; align-items: center; gap: 8px; margin: 12px 4px; font-size: 14px; cursor: pointer; }
+.gp-hog-check input { width: 18px; height: 18px; accent-color: #c06a9a; }
+
+/* Daily Prophet and Wizardgram (wizarding re-themes of Twitter and Instagram) */
+#gp-phone.gp-wizarding .gp-prophet-title { font-family: 'GP Cinzel', Georgia, serif; font-weight: 700; font-size: 18px; letter-spacing: .03em; white-space: nowrap; }
+#gp-phone.gp-wizarding .gp-tw-card { font-family: 'GP Cormorant', Georgia, serif; font-size: 15px; }
+#gp-phone.gp-wizarding .gp-insta-header h1 { font-family: 'GP Cinzel', Georgia, serif; font-weight: 700; font-size: 19px; letter-spacing: .03em; }
+/* Wizarding photographs move: a slow drift, like the people in them are breathing */
+@keyframes gp-moving-picture { 0% { transform: scale(1.04) translate(0, 0) rotate(0); } 33% { transform: scale(1.08) translate(-1.2%, .8%) rotate(-.4deg); } 66% { transform: scale(1.05) translate(1%, -.6%) rotate(.3deg); } 100% { transform: scale(1.04) translate(0, 0) rotate(0); } }
+#gp-phone.gp-wizarding .gp-instagram-shell img:not([class*="avatar"] img):not([class*="avatar"]),
+#gp-phone.gp-wizarding .gp-ig-img img,
+#gp-phone.gp-wizarding .gp-igst-media img { animation: gp-moving-picture 9s ease-in-out infinite; transform-origin: 50% 50%; }
+#gp-phone.gp-wizarding .gp-ig-img, #gp-phone.gp-wizarding .gp-igst-media { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { #gp-phone.gp-wizarding .gp-ig-img img, #gp-phone.gp-wizarding .gp-instagram-shell img, #gp-phone.gp-wizarding .gp-igst-media img { animation: none; } }
+
+/* ═══ Wand, Patronus, Greenhouse, Divination, Creatures, Frog Cards, Quidditch, Ministry (hogwarts-world-ui.js) ═══ */
+.gp-hog-pad { padding: 4px 10px; }
+.gp-hog-wandcard { margin: 10px 4px; padding: 22px 16px 16px; text-align: center; border-radius: 16px; color: #3a2a17; background: linear-gradient(180deg, #f4e7c8, #e6d0a0); box-shadow: inset 0 0 0 1px rgba(90, 60, 20, .3), 0 4px 14px rgba(0, 0, 0, .35); }
+.gp-hog-wandcard h3 { margin: 12px 0 4px; font-family: 'GP Cinzel', Georgia, serif; font-size: 18px; }
+.gp-hog-wandcard p { margin: 0; font-style: italic; }
+.gp-hog-wandcard small { display: block; margin-top: 6px; opacity: .75; }
+.gp-hog-wand-art { height: 22px; display: flex; align-items: center; justify-content: center; }
+.gp-hog-wand-art i { display: block; width: 78%; height: 7px; border-radius: 2px 6px 6px 2px; background: linear-gradient(90deg, #3a2210 0 18%, #6a4420 18% 20%, #8a5a2e 20%, #b07a40 70%, #d8a868); transform: rotate(-8deg); box-shadow: 0 2px 4px rgba(0, 0, 0, .4); position: relative; }
+.gp-hog-wand-art i::after { content: ''; position: absolute; right: -6px; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle, #fff8d0, rgba(255, 220, 120, .6) 40%, transparent 70%); animation: arc-twinkle 2.4s ease-in-out infinite; }
+.gp-hog-broken .gp-hog-wand-art i { background: linear-gradient(90deg, #3a2210 0 18%, #8a5a2e 20% 52%, transparent 52% 55%, #b07a40 55%); }
+.gp-hog-broken .gp-hog-wand-art i::after { display: none; }
+@keyframes arc-twinkle { 50% { opacity: .35; } }
+.gp-hog-wandstats { display: flex; justify-content: space-around; text-align: center; }
+.gp-hog-wandstats b { display: block; font-size: 22px; font-family: 'GP Cinzel', Georgia, serif; }
+.gp-hog-wandstats small { color: var(--gp-text-dim); font-size: 11px; }
+
+.gp-hog-steps { display: flex; margin: 12px 4px; }
+.gp-hog-steps span { flex: 1; position: relative; text-align: center; }
+.gp-hog-steps span i { display: block; width: 14px; height: 14px; margin: 0 auto 4px; border-radius: 50%; border: 2px solid var(--gp-border-soft); background: var(--gp-glass); position: relative; z-index: 1; }
+.gp-hog-steps span::before { content: ''; position: absolute; top: 7px; left: -50%; width: 100%; height: 2px; background: var(--gp-border-soft); }
+.gp-hog-steps span:first-child::before { display: none; }
+.gp-hog-steps .gp-hog-step-done i { background: #9ac8f0; border-color: #9ac8f0; }
+.gp-hog-steps .gp-hog-step-done::before { background: #9ac8f0; }
+.gp-hog-steps .gp-hog-step-now i { box-shadow: 0 0 10px #9ac8f0; }
+.gp-hog-steps small { font-size: 10px; color: var(--gp-text-dim); }
+.gp-hog-patronus-glow { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 10px 4px; padding: 26px 10px 18px; border-radius: 18px; text-align: center; background: radial-gradient(circle at 50% 35%, rgba(154, 200, 240, .25), transparent 65%), var(--gp-glass); border: 1px solid var(--gp-border-soft); }
+.gp-hog-patronus-glow > i { font-size: 46px; color: #cfe8ff; opacity: .25; filter: drop-shadow(0 0 0 transparent); }
+.gp-hog-pat-wisp > i { opacity: .45; filter: drop-shadow(0 0 8px #9ac8f0); }
+.gp-hog-pat-partial > i { opacity: .7; filter: drop-shadow(0 0 14px #9ac8f0); }
+.gp-hog-pat-corporeal > i { opacity: 1; filter: drop-shadow(0 0 22px #bfe0ff); animation: arc-twinkle 3s ease-in-out infinite; }
+.gp-hog-patronus-glow b { font-size: 20px; font-family: 'GP Cinzel', Georgia, serif; }
+.gp-hog-patronus-glow small { color: var(--gp-text-dim); }
+
+.gp-hog-plant p { margin: 8px 0 0; font-size: 13px; }
+.gp-hog-grow { margin: 10px 0 4px; }
+.gp-hog-grow i { background: linear-gradient(90deg, #5a3a1a, #3a8a3a, #8ad06a); }
+.gp-hog-plant-dead { opacity: .55; }
+.gp-hog-plant-wilting { border-color: #a08a3a; }
+.gp-hog-care { display: flex; gap: 6px; margin: 10px 0 4px; }
+.gp-hog-care button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border-radius: 10px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass); color: inherit; font: inherit; cursor: pointer; }
+.gp-hog-care button small { font-size: 10px; }
+.gp-hog-care button:active { transform: scale(.95); }
+
+.gp-hog-methods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 4px 10px; }
+.gp-hog-methods button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 2px; border-radius: 12px; border: 1px solid #9a7ac8; background: radial-gradient(circle at 50% 30%, rgba(154, 122, 200, .3), transparent 70%), var(--gp-glass); color: inherit; font: inherit; cursor: pointer; }
+.gp-hog-methods i { font-size: 20px; color: #d8c8ff; }
+.gp-hog-methods small { font-size: 10.5px; }
+.gp-hog-reading p { margin: 8px 0 0; font-style: italic; font-size: 14px; line-height: 1.45; }
+.gp-hog-reading .gp-hog-link { justify-content: flex-start; margin: 6px 0 0; padding: 4px 0; }
+.gp-hog-fulfilled { border-color: #4fbf7d; }
+.gp-hog-symbols { padding: 6px 0 0; }
+
+.gp-hog-danger { flex: 0 0 auto; padding: 2px 6px; border-radius: 6px; background: rgba(160, 40, 30, .25); color: #ffb0a0; font-weight: 800; font-size: 11px; letter-spacing: .05em; }
+
+.gp-hog-frogbox { display: flex; align-items: center; gap: 12px; }
+.gp-hog-frogbox button { padding: 9px 16px; border-radius: 12px; border: 0; background: #2f7a4d; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.gp-hog-frogbox button:disabled { opacity: .4; }
+.gp-hog-frog-pack { width: 48px; height: 48px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 10px; color: #9adf7a; font-size: 24px; background: linear-gradient(135deg, #5a2ea0, #2e1a60); box-shadow: inset 0 0 0 2px #c9a050; transform: rotate(45deg); }
+.gp-hog-frog-pack i { transform: rotate(-45deg); }
+.gp-hog-frog-result { text-align: center; }
+.gp-hog-frog-result .gp-hog-frogcard { margin: 8px auto 0; max-width: 170px; }
+.gp-hog-new { color: #ffd66a; font-family: 'GP Cinzel', Georgia, serif; }
+.gp-hog-frog-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 4px; }
+.gp-hog-frogcard { position: relative; padding: 8px 6px 10px; border-radius: 10px; text-align: center; color: #3a2a17; background: linear-gradient(180deg, #efe2c2, #d8c090); border: 2px solid #8a6a3a; }
+.gp-hog-frogcard.gp-hog-missing { color: var(--gp-text-dim); background: var(--gp-glass); border: 2px dashed var(--gp-border-soft); }
+.gp-hog-portrait { height: 54px; display: grid; place-items: center; margin-bottom: 6px; border-radius: 50% 50% 8px 8px; background: rgba(0, 0, 0, .12); font-size: 22px; font-weight: 800; }
+.gp-hog-frogcard b { display: block; font-size: 12px; line-height: 1.2; font-family: 'GP Cinzel', Georgia, serif; }
+.gp-hog-frogcard small { display: block; margin-top: 4px; font-size: 10px; line-height: 1.25; opacity: .8; }
+.gp-hog-dupes { position: absolute; top: 4px; right: 5px; font-size: 10px; font-weight: 800; }
+
+.gp-hog-league-row { display: grid; grid-template-columns: 20px 1fr 26px 26px 40px; align-items: center; gap: 6px; padding: 7px 0; border-bottom: 1px solid var(--gp-border-soft); font-size: 13px; }
+.gp-hog-league-row:last-child { border-bottom: 0; }
+.gp-hog-league-row > span:nth-child(2) { display: flex; align-items: center; gap: 6px; }
+.gp-hog-league-row > :nth-child(n+3) { text-align: right; }
+.gp-hog-league-head { font-size: 10px; text-transform: uppercase; color: var(--gp-text-dim); letter-spacing: .06em; }
+.gp-hog-teamcard { display: flex; align-items: center; gap: 12px; }
+
+.gp-hog-alert-warning .gp-hog-sigil { color: #e8b04a; }
+.gp-hog-alert-urgent { border-color: #b03030; }
+.gp-hog-alert-urgent .gp-hog-sigil { color: #ff7a6a; }
+.gp-hog-unread b::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: #e05050; vertical-align: middle; }
+.gp-hog-memo { position: relative; margin: 10px 4px; padding: 18px 18px 50px; border-radius: 4px; color: #1f2430; background: linear-gradient(180deg, #f4f1e8, #e6e0cf); box-shadow: 0 4px 16px rgba(0, 0, 0, .4); font-family: Georgia, serif; }
+.gp-hog-memo-head { text-align: center; font-family: 'GP Cinzel', Georgia, serif; font-weight: 700; letter-spacing: .15em; font-size: 13px; padding-bottom: 8px; border-bottom: 3px double #1f2430; }
+.gp-hog-memo-from { margin: 8px 0 12px; text-align: center; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .7; }
+.gp-hog-memo h3 { margin: 0 0 10px; font-size: 17px; }
+.gp-hog-memo p { margin: 0; font-size: 14px; line-height: 1.55; }
+.gp-hog-memo-urgent h3 { color: #a02020; }
+.gp-hog-memo-seal { position: absolute; right: 16px; bottom: 12px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: #f4e0e0; background: radial-gradient(circle at 35% 30%, #6a4ab0, #3a2470); transform: rotate(-12deg); }
+
+/* Knockturn Alley: the shady side street, its own app */
+.gp-app-knockturn { background: linear-gradient(145deg, #0f1a12, #3e5a44) !important; }
+#gp-phone.gp-skin-arcane .gp-app-knockturn { background: radial-gradient(circle at 50% 50%, #142018 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #b8f0c8 !important; }
+#gp-phone .gp-shop-catalog.gp-knockturn {
+    background: radial-gradient(120% 60% at 50% 0%, rgba(60, 110, 70, .28), transparent 60%), linear-gradient(180deg, #0b120d, #070a08) !important;
+    color: #d6e8d8;
+}
+#gp-phone .gp-shop-catalog.gp-knockturn .gp-market-header h2 { color: #9fe0b0; text-shadow: 0 0 10px rgba(80, 200, 120, .45); letter-spacing: .04em; }
+#gp-phone .gp-shop-catalog.gp-knockturn .gp-shop-store { border-color: rgba(120, 200, 140, .25) !important; background: rgba(20, 40, 26, .55) !important; }
+#gp-phone .gp-shop-catalog.gp-knockturn .gp-shop-item-price { color: #9fe0b0; }
+.gp-hog-field select option { background: #1a1230; color: #f3e6c4; }
+
+/* Frog card rarity: common gray, uncommon green, rare blue, epic purple, legendary gold */
+.gp-hog-frogcard.gp-hog-r-common { color: #2b2f35; border-color: #8a8f96; background: linear-gradient(180deg, #eceef0, #b9bec5); }
+.gp-hog-frogcard.gp-hog-r-uncommon { color: #183a20; border-color: #4f9a5f; background: linear-gradient(180deg, #e4f4e6, #a3d4ab); }
+.gp-hog-frogcard.gp-hog-r-rare { color: #14284a; border-color: #4f7fc8; background: linear-gradient(180deg, #e5eefb, #a6c0ec); box-shadow: 0 0 8px rgba(80, 130, 220, .45); }
+.gp-hog-frogcard.gp-hog-r-epic { color: #2c1448; border-color: #8a5ac8; background: linear-gradient(180deg, #f1e6fb, #c4a4ec); box-shadow: 0 0 12px rgba(150, 90, 220, .6); }
+.gp-hog-frogcard.gp-hog-r-legendary { color: #3a2808; border-color: #f0c84a; background: linear-gradient(115deg, #fff6c8 0%, #f2cf62 30%, #fff8dc 45%, #e3b23c 60%, #fff0b0 100%); background-size: 220% 100%; box-shadow: 0 0 16px rgba(240, 200, 74, .85), inset 0 0 0 1px #fff5c8; animation: gp-hog-shine 3.5s linear infinite; }
+@keyframes gp-hog-shine { to { background-position: -220% 0; } }
+.gp-hog-frogcard.gp-hog-missing { color: var(--gp-text-dim); background: var(--gp-glass); border-style: dashed; box-shadow: none; animation: none; }
+.gp-hog-frogcard.gp-hog-missing.gp-hog-r-common { border-color: rgba(185, 190, 197, .5); }
+.gp-hog-frogcard.gp-hog-missing.gp-hog-r-uncommon { border-color: rgba(100, 180, 115, .55); }
+.gp-hog-frogcard.gp-hog-missing.gp-hog-r-rare { border-color: rgba(100, 150, 230, .6); }
+.gp-hog-frogcard.gp-hog-missing.gp-hog-r-epic { border-color: rgba(160, 110, 230, .65); }
+.gp-hog-frogcard.gp-hog-missing.gp-hog-r-legendary { border-color: rgba(240, 200, 74, .75); }
+.gp-hog-rarity { position: absolute; top: 4px; left: 0; right: 0; font-size: 8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+.gp-hog-frogcard .gp-hog-portrait { margin-top: 8px; }
+.gp-hog-count-badge { position: absolute; top: -6px; right: -6px; min-width: 20px; padding: 1px 5px; border-radius: 10px; background: #2b1d10; color: #ffe2a0; font-size: 10px; font-weight: 800; border: 1px solid #c9a050; }
+.gp-hog-frogcard .gp-hog-buy { display: block; width: 100%; margin-top: 6px; padding: 5px 0; border: 0; border-radius: 8px; background: #2b1d10; color: #ffe2a0; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
+.gp-hog-frogcard .gp-hog-buy:disabled { opacity: .45; cursor: default; }
+.gp-hog-rarity-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; margin: 4px 0 10px; font-size: 10px; color: var(--gp-text-dim); }
+.gp-hog-rarity-key span { display: inline-flex; align-items: center; gap: 4px; }
+.gp-hog-rarity-key i { width: 9px; height: 9px; border-radius: 50%; }
+.gp-hog-rarity-key .gp-hog-r-common i { background: #b9bec5; }
+.gp-hog-rarity-key .gp-hog-r-uncommon i { background: #5fbf72; }
+.gp-hog-rarity-key .gp-hog-r-rare i { background: #5b8fe0; }
+.gp-hog-rarity-key .gp-hog-r-epic i { background: #a070e0; }
+.gp-hog-rarity-key .gp-hog-r-legendary i { background: #f0c84a; box-shadow: 0 0 6px #f0c84a; }
+.gp-hog-market-head { display: flex; align-items: center; gap: 10px; }
+.gp-hog-market-head > i { font-size: 20px; color: #e8c36a; }
+.gp-hog-vault { white-space: nowrap; font-weight: 800; font-size: 12px; color: #e8c36a; }
+.gp-hog-reveal-legendary { box-shadow: 0 0 24px rgba(240, 200, 74, .7); }
+.gp-hog-reveal-epic { box-shadow: 0 0 18px rgba(160, 110, 230, .6); }
+
+/* Gringotts: items in vault */
+.gp-wallet-vault { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; }
+.gp-wallet-vault-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; background: rgba(232, 195, 106, .08); border: 1px solid rgba(232, 195, 106, .25); }
+.gp-wallet-vault-icon { width: 32px; height: 32px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; color: #2c1a08; background: radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 40%, #a8772b); }
+.gp-wallet-vault-item .gp-wallet-operation-copy { flex: 1; min-width: 0; }
+.gp-wallet-vault-item .gp-wallet-operation-copy b, .gp-wallet-vault-item .gp-wallet-operation-copy small { display: block; overflow: hidden; text-overflow: ellipsis; }
+.gp-wallet-vault-take { flex: 0 0 auto; padding: 5px 9px; border-radius: 9px; border: 1px solid rgba(232, 195, 106, .45); background: transparent; color: inherit; font: inherit; font-size: 11px; cursor: pointer; }
+.gp-wallet-vault-empty { margin: 0; padding: 10px 12px; font-size: 12px; opacity: .7; font-style: italic; }
+.gp-wallet-vault-add { display: flex; gap: 6px; }
+.gp-wallet-vault-add input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 12px; border: 1px solid rgba(232, 195, 106, .3); background: rgba(0, 0, 0, .2); color: inherit; font: inherit; font-size: 13px; }
+.gp-wallet-vault-add button { width: 38px; border-radius: 12px; border: 0; background: linear-gradient(135deg, #e8c36a, #b07a2a); color: #2c1a08; cursor: pointer; }
+
+/* House: stats and gossip */
+.gp-hog-tabs { overflow-x: auto; scrollbar-width: none; }
+.gp-hog-tabs::-webkit-scrollbar { display: none; }
+.gp-hog-tabs button { flex: 1 0 auto; }
+.gp-hog-statgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 6px; text-align: center; }
+.gp-hog-statgrid b { display: block; font-size: 18px; font-family: 'GP Cinzel', Georgia, serif; color: var(--ha, #e8c36a); }
+.gp-hog-statgrid small { display: block; font-size: 10px; color: var(--gp-text-dim); line-height: 1.2; }
+.gp-hog-gossip-head { display: flex; align-items: center; gap: 10px; }
+.gp-hog-gossip-head > i { font-size: 20px; color: var(--ha, #e8c36a); }
+.gp-hog-gossip-head .gp-hog-accept { white-space: nowrap; }
+.gp-hog-gossip { position: relative; margin: 8px 4px; padding: 10px 12px; border-radius: 4px 14px 14px 14px; background: var(--gp-glass); border: 1px solid var(--gp-border-soft); border-left: 3px solid var(--ha, #e8c36a); }
+.gp-hog-gossip.gp-hog-heat-3 { border-left-color: #e0413a; box-shadow: 0 0 12px rgba(224, 65, 58, .25); }
+.gp-hog-gossip-top { display: flex; align-items: center; gap: 6px; font-size: 12px; padding-right: 22px; }
+.gp-hog-heat { font-size: 10px; letter-spacing: -2px; }
+.gp-hog-gossip p { margin: 6px 0 4px; font-style: italic; line-height: 1.35; }
+.gp-hog-gossip small { font-size: 10px; color: var(--gp-text-dim); }
+.gp-hog-gossip-x { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; color: var(--gp-text-dim); cursor: pointer; }
+
+/* ---------- Wizarding World Phone: grown-up apps ---------- */
+.gp-app-career { background: linear-gradient(145deg, #2b2b3a, #6a6a8a) !important; color: #fff !important; }
+#gp-phone.gp-skin-arcane .gp-app-career { background: radial-gradient(circle at 50% 50%, #2b2b3a 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #d8d8f0 !important; }
+.gp-app-cases { background: linear-gradient(145deg, #1c2630, #4c6478) !important; color: #fff !important; }
+#gp-phone.gp-skin-arcane .gp-app-cases { background: radial-gradient(circle at 50% 50%, #1c2630 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #cfe3f2 !important; }
+.gp-app-mungos { background: linear-gradient(145deg, #173f36, #4fa08a) !important; color: #fff !important; }
+#gp-phone.gp-skin-arcane .gp-app-mungos { background: radial-gradient(circle at 50% 50%, #173f36 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #d4fff0 !important; }
+.gp-app-floo { background: linear-gradient(145deg, #123d1a, #3fbf5a) !important; color: #fff !important; }
+#gp-phone.gp-skin-arcane .gp-app-floo { background: radial-gradient(circle at 50% 50%, #123d1a 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #c8ffcf !important; }
+.gp-app-dwelling { background: linear-gradient(145deg, #4a2e1a, #a8714a) !important; color: #fff !important; }
+#gp-phone.gp-skin-arcane .gp-app-dwelling { background: radial-gradient(circle at 50% 50%, #4a2e1a 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #ffe6cc !important; }
+.gp-app-portkey { background: linear-gradient(145deg, #173a4f, #4a9cc8) !important; color: #fff !important; }
+#gp-phone.gp-skin-arcane .gp-app-portkey { background: radial-gradient(circle at 50% 50%, #173a4f 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #d6f0ff !important; }
+.gp-app-witchweekly { background: linear-gradient(145deg, #5a1838, #d0628f) !important; color: #fff !important; }
+#gp-phone.gp-skin-arcane .gp-app-witchweekly { background: radial-gradient(circle at 50% 50%, #5a1838 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #ffe0ee !important; }
+.gp-app-leaky { background: linear-gradient(145deg, #3a2612, #8a5c2c) !important; color: #fff !important; }
+#gp-phone.gp-skin-arcane .gp-app-leaky { background: radial-gradient(circle at 50% 50%, #3a2612 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #ffe2b8 !important; }
+.gp-app-duelling { background: linear-gradient(145deg, #2c1a5a, #7a5ad0) !important; color: #fff !important; }
+#gp-phone.gp-skin-arcane .gp-app-duelling { background: radial-gradient(circle at 50% 50%, #2c1a5a 0 34%, transparent 35%), radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 28%, #b4822f 62%, #6e4818) !important; color: #e6dcff !important; }
+
+.gp-ww-empty p { max-width: 260px; margin-inline: auto; }
+.gp-ww-badge, .gp-ww-duelcard, .gp-ww-homecard, .gp-ww-casefile { position: relative; text-align: center; padding: 18px 14px 14px; }
+.gp-ww-badge h3, .gp-ww-duelcard h3, .gp-ww-homecard h3, .gp-ww-casefile h3 { margin: 6px 0 2px; font-family: 'GP Cinzel', Georgia, serif; font-size: 19px; }
+.gp-ww-badge p, .gp-ww-duelcard p, .gp-ww-homecard p, .gp-ww-casefile p { margin: 2px 0; font-size: 13px; }
+.gp-ww-badge small, .gp-ww-duelcard small, .gp-ww-homecard small, .gp-ww-casefile small { color: var(--gp-text-dim); font-size: 11px; }
+.gp-ww-badge-kicker { font-size: 9px; letter-spacing: .18em; color: var(--ha, #e8c36a); font-weight: 800; }
+.gp-ww-badge-seal, .gp-ww-house-art { width: 54px; height: 54px; margin: 0 auto 4px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; color: #2a1c08;
+  background: radial-gradient(circle at 32% 26%, #fff4c8, #e8c36a 30%, #b4822f 65%, #6e4818); box-shadow: 0 0 18px rgba(232, 195, 106, .35); }
+.gp-ww-radio { display: inline-flex; }
+.gp-ww-radio input { position: absolute; opacity: 0; pointer-events: none; }
+.gp-ww-radio span { padding: 6px 10px; border-radius: 14px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass); font-size: 12px; cursor: pointer; }
+.gp-ww-radio input:checked + span { background: color-mix(in srgb, var(--ha, #e8c36a) 35%, transparent); border-color: var(--ha, #e8c36a); }
+.gp-ww-check { display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-size: 13px; }
+.gp-ww-stamp { position: absolute; top: 10px; right: 10px; transform: rotate(8deg); border: 2px solid currentColor; border-radius: 6px; padding: 1px 6px; font-size: 10px; font-weight: 900; letter-spacing: .1em; color: #ff8a7a; opacity: .85; }
+.gp-ww-case-solved .gp-ww-stamp, .gp-ww-case-closed .gp-ww-stamp { color: #6fdc96; }
+.gp-ww-case-cold .gp-ww-stamp { color: #8fd0ff; }
+.gp-ww-health { display: flex; align-items: center; gap: 12px; }
+.gp-ww-health > i { font-size: 24px; }
+.gp-ww-well > i { color: #6fdc96; }
+.gp-ww-unwell > i { color: #ff8a7a; animation: gp-ww-pulse 1.2s ease-in-out infinite; }
+@keyframes gp-ww-pulse { 50% { transform: scale(1.15); } }
+.gp-ww-condition .gp-hog-pill { margin-left: auto; font-size: 10px; }
+.gp-ww-condition .gp-hog-card-title { display: flex; align-items: center; gap: 6px; }
+.gp-ww-st-healed { opacity: .6; }
+.gp-ww-hearth { height: 70px; margin: 4px 8px 8px; border-radius: 14px 14px 4px 4px; position: relative; overflow: hidden;
+  background: linear-gradient(#2a1a10, #120a06); border: 3px solid #6b4a2a; border-bottom-width: 8px; }
+.gp-ww-hearth i { position: absolute; bottom: -10px; width: 46px; height: 64px; border-radius: 50% 50% 40% 40%; filter: blur(4px);
+  background: radial-gradient(circle at 50% 70%, #d9ffd9, #3fdc5a 40%, rgba(20, 120, 40, 0) 70%); animation: gp-ww-flame 1.4s ease-in-out infinite alternate; }
+.gp-ww-hearth i:nth-child(1) { left: 22%; } .gp-ww-hearth i:nth-child(2) { left: 42%; height: 74px; animation-delay: .3s; } .gp-ww-hearth i:nth-child(3) { left: 62%; animation-delay: .6s; }
+@keyframes gp-ww-flame { to { transform: scaleY(1.18) translateY(-4px); opacity: .8; } }
+.gp-ww-two { display: flex; gap: 8px; }
+.gp-ww-two > * { flex: 1; }
+.gp-ww-green { background: linear-gradient(145deg, #1d6b2c, #3fbf5a) !important; }
+.gp-ww-switch { width: 44px; height: 26px; border-radius: 13px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass-strong); position: relative; cursor: pointer; flex: none; }
+.gp-ww-switch i { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #ccc; transition: left .2s, background .2s; }
+.gp-ww-switch[aria-checked="true"] { background: color-mix(in srgb, #5fd08a 45%, transparent); }
+.gp-ww-switch[aria-checked="true"] i { left: 20px; background: #e8c36a; }
+.gp-ww-ticket-head, .gp-ww-pubsign, .gp-ww-roomkey { display: flex; align-items: center; gap: 10px; }
+.gp-ww-ticket-head > i, .gp-ww-pubsign > i, .gp-ww-roomkey > i { font-size: 22px; color: var(--ha, #e8c36a); }
+.gp-ww-ticket { margin: 8px 4px; padding: 12px 14px; border-radius: 14px; position: relative; background: linear-gradient(135deg, #f3e6c4, #dcc795); color: #3a2a12;
+  border: 1px dashed #8a6a3a; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); }
+.gp-ww-ticket h3 { margin: 4px 0 0; font-family: 'GP Cinzel', Georgia, serif; font-size: 20px; }
+.gp-ww-ticket p { margin: 2px 0; font-size: 12px; } .gp-ww-ticket small { font-size: 11px; opacity: .8; }
+.gp-ww-ticket .gp-hog-link { color: #7a2a1a; }
+.gp-ww-ticket-top { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: .2em; font-weight: 800; }
+.gp-ww-cancelled { opacity: .55; filter: grayscale(.6); }
+.gp-ww-mag-cover { margin: 6px 4px 10px; padding: 18px 14px; border-radius: 16px; text-align: center; color: #fff;
+  background: radial-gradient(circle at 70% 20%, rgba(255, 255, 255, .25), transparent 40%), linear-gradient(160deg, #b0476e, #5a1838); box-shadow: 0 8px 22px rgba(90, 24, 56, .4); }
+.gp-ww-mag-title { font-family: 'GP Cinzel', Georgia, serif; font-size: 26px; font-style: italic; letter-spacing: .04em; text-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+.gp-ww-mag-no { font-size: 10px; letter-spacing: .2em; opacity: .8; }
+.gp-ww-mag-cover h3 { margin: 10px 0 0; font-size: 16px; }
+.gp-ww-article h4 { margin: 4px 0; font-size: 15px; font-family: 'GP Cinzel', Georgia, serif; }
+.gp-ww-article p { margin: 0; font-size: 13px; line-height: 1.45; }
+.gp-ww-section-tag { display: inline-block; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: #ff9cc4; }
+.gp-ww-feature { border-color: #e8c36a; box-shadow: 0 0 14px rgba(232, 195, 106, .3); }
+.gp-ww-advice p { margin: 4px 0; font-size: 13px; line-height: 1.45; }
+.gp-ww-notice { margin: 8px 10px; padding: 10px 12px; background: #efe2bd; color: #3a2a12; font-size: 13px; line-height: 1.4; border-radius: 2px; box-shadow: 0 4px 10px rgba(0, 0, 0, .3); position: relative; }
+.gp-ww-notice:nth-child(odd) { transform: rotate(-1.2deg); } .gp-ww-notice:nth-child(even) { transform: rotate(1deg); }
+.gp-ww-notice::before { content: ''; position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #b33; box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
+.gp-ww-notice small { display: block; margin-top: 4px; font-style: italic; opacity: .75; }
+.gp-ww-bet { display: flex; gap: 6px; align-items: center; }
+.gp-ww-bet select { flex: 1; min-width: 0; }
+.gp-ww-bet input { width: 64px; }
+.gp-ww-bet select, .gp-ww-bet input { padding: 6px 8px; border-radius: 10px; border: 1px solid var(--gp-border-soft); background: var(--gp-glass-strong); color: inherit; font: inherit; font-size: 12px; }
+.gp-ww-ladder-row { grid-template-columns: 22px 1fr 50px; }
+.gp-ww-duel-won .gp-hog-sigil { color: #e8c36a; } .gp-ww-duel-lost .gp-hog-sigil { color: #ff8a7a; }
+.gp-ww textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.gp-ww button.gp-hog-check { flex: none; width: 24px; height: 24px; margin: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--ha, #e8c36a); background: transparent; color: #2a1c08; font-size: 11px; }
+.gp-ww button.gp-hog-check[aria-pressed="true"] { background: var(--ha, #e8c36a); }
+.gp-ww .gp-hog-done .gp-hog-row-main b { text-decoration: line-through; opacity: .65; }
