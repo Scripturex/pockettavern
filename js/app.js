@@ -3201,7 +3201,7 @@ function extSections() {
   return `
     <h4 class="sub">📱 Phone</h4>
     ${tog('phone.enabled', 'Enabled', 'A phone in the chat: texts, calls, social apps, bank and more. Tap the floating phone button. Restart the app after changing this.')}
-    ${e.phone.enabled ? `${sel('phone.model', 'Which phone', X.PHONES)}<p class="hint">Restart the app after switching. All three phones share the same phone data for each chat.</p>` : ''}
+    ${e.phone.enabled ? `${sel('phone.model', 'Which phone', X.PHONES)}<p class="hint">Restart the app after switching. All the phones share the same texts, contacts and bank for each chat.</p>` : ''}
 
     <h4 class="sub">📷 Images in chat</h4>
     ${tog('vision.enabled', 'Attach photos', 'Adds a 🖼 button by the message box; photos go to vision models')}

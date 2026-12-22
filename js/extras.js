@@ -4,13 +4,14 @@
 
 /** Phones that can run inside a chat: folder in scripts/extensions/third-party/ → name shown in Settings. */
 export const PHONES = Object.freeze({
+  'Destanis-Phone': 'Destani’s Phone',
   'Phone-ST': 'Phone-ST (classic phone)',
   'Hogwarts-Phone': 'Hogwarts Phone',
   'Wizarding-World-Phone': 'Wizarding World Phone',
 });
 
 export const DEFAULT_EXT = Object.freeze({
-  phone: { enabled: true, model: 'Phone-ST' }, // SillyTavern phone extension (folder name), runs through js/st-bridge.js
+  phone: { enabled: true, model: 'Destanis-Phone' }, // SillyTavern phone extension (folder name), runs through js/st-bridge.js
   vision: { enabled: true, maxImages: 3 },
   image: {
     enabled: true, provider: 'openrouter', model: 'google/gemini-2.5-flash-image', baseUrl: 'https://api.openai.com/v1', apiKey: '',
