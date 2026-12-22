@@ -1,0 +1,643 @@
+// Screens for Destani's Phone's extra apps (data and logic in destani.js).
+import * as D from './destani.js';
+import { petSvg } from './pets.js';
+import { getBank, fmtMoney } from './bank.js';
+
+export const DP_APPS = D.DP_APPS;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ic = (n) => `<i class="fa-solid ${n}" aria-hidden="true"></i>`;
+const ui = { tab: {}, view: {}, busy: '', pick: null, photo: null, ticket: null, sel: new Set(), card: null, petLine: '', styleWhy: '' };
+const tabOf = (app, def) => ui.tab[app] || def;
+const cap = (t) => String(t || '').replace(/^./, (c) => c.toUpperCase());
+const usd = (n) => D.money(n);
+const fmtNum = (n) => (n >= 1000 ? n.toLocaleString('en-US', { maximumFractionDigits: 0 }) : n >= 1 ? n.toFixed(2) : n >= .01 ? n.toFixed(4) : n.toFixed(6));
+
+const TITLES = { stores: 'Stores', food: 'DoorDash', music: 'Music', findmy: 'Find My', camera: 'Camera', weather: 'Weather', health: 'Health', burner: 'Burner', snoop: 'Snoop',
+    cash: 'Cash App', stocks: 'Stocks & Crypto', bets: 'Bets', gigs: 'Gigs', horoscope: 'Horoscope', tod: 'Truth or Dare', pet: 'Pet', voicemail: 'Voicemail', cryptids: 'Cryptid Map',
+    dreams: 'Dream Journal', exfiles: 'Ex Files', closet: 'Closet', scratch: 'Scratch-Offs' };
+
+// ---------- building blocks ----------
+const tabs = (list, cur) => `<div class="dp-tabs" role="tablist">${list.map(([id, label, badge]) => `<button type="button" role="tab" aria-selected="${id === cur}" data-tab="${id}">${label}${badge ? `<span class="dp-badge">${badge}</span>` : ''}</button>`).join('')}</div>`;
+const empty = (icon, title, text, btn = '') => `<div class="dp-empty">${ic(icon)}<h3>${title}</h3><p>${text}</p>${btn}</div>`;
+const row = (icon, title, sub = '', right = '', attrs = '') => `<div class="dp-row" ${attrs}><span class="dp-row-ic">${icon.startsWith('<') ? icon : ic(icon)}</span><span class="dp-row-main"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>${right}</div>`;
+const btn = (label, doIt, arg = '', cls = '') => `<button type="button" class="dp-btn ${cls}" data-do="${doIt}" data-arg="${esc(arg)}" ${ui.busy ? 'disabled' : ''}>${label}</button>`;
+const spin = (what) => (ui.busy === what ? `<span class="dp-spin">${ic('fa-spinner fa-spin')}</span>` : '');
+const peopleList = () => `<datalist id="dp-people">${D.people().map((p) => `<option value="${esc(p)}">`).join('')}</datalist>`;
+const meter = (label, v, color) => `<div class="dp-meter"><span>${label}</span><div><i style="width:${Math.round(v)}%;background:${color}"></i></div><b>${Math.round(v)}</b></div>`;
+const dots = (n, max = 5) => Array.from({ length: max }, (_, i) => `<i class="dp-dot ${i < n ? 'on' : ''}"></i>`).join('');
+const balanceChip = () => `<span class="dp-chip-bal">${ic('fa-building-columns')} ${esc(fmtMoney(getBank().balance))}</span>`;
+
+function shell(screen, app, body, { title = TITLES[app], tabList = null, cur = '', extra = '', back = null } = {}) {
+    const prev = screen.querySelector('.dp-scroll')?.scrollTop ?? null;
+    const same = screen.querySelector(`.dp-app-${app}`) && screen.dataset.dpView === `${app}:${cur}:${back || ''}`;
+    screen.dataset.dpView = `${app}:${cur}:${back || ''}`;
+    screen.innerHTML = `<div class="dp-app dp-app-${app}">
+        <div class="gp-header dp-header"><button type="button" class="gp-iconbtn" data-do="${back ? 'back' : 'home'}" aria-label="Back">${ic('fa-chevron-left')}</button>
+        <div class="gp-title dp-title">${title}</div>${extra || '<span style="width:34px"></span>'}</div>
+        ${tabList ? tabs(tabList, cur) : ''}<div class="dp-scroll">${body}</div></div>`;
+    const sc = screen.querySelector('.dp-scroll');
+    if (sc && prev !== null && same) sc.scrollTop = prev;
+    return screen.querySelector('.dp-app');
+}
+
+export function renderDpApp(screen, id, api) {
+    const R = RENDER[id];
+    let root;
+    const handlers = { do: {}, form: {} };
+    try { root = R(screen, api, handlers); } catch (e) {
+        console.error("[Destani's Phone] render failed", e);
+        root = shell(screen, id, `<div class="dp-empty">${ic('fa-triangle-exclamation')}<h3>Something went wrong</h3><p>${esc(e.message)}</p></div>`);
+    }
+    if (!root) return;
+    root.addEventListener('click', (e) => {
+        const t = e.target.closest('[data-tab],[data-do]');
+        if (!t || !root.contains(t) || t.disabled) return;
+        if (t.dataset.tab) { ui.tab[id] = t.dataset.tab; ui.view[id] = null; api.render(); return; }
+        const name = t.dataset.do;
+        if (name === 'home') { ui.view[id] = null; api.home(); return; }
+        if (name === 'back') { ui.view[id] = null; api.render(); return; }
+        handlers.do[name]?.(t.dataset.arg, t);
+    });
+    root.addEventListener('input', (e) => {
+        if (e.target.type === 'range' && e.target.previousElementSibling?.tagName === 'OUTPUT') e.target.previousElementSibling.value = e.target.value;
+    });
+    root.addEventListener('submit', (e) => {
+        const f = e.target.closest('form[data-form]'); if (!f) return;
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(f).entries());
+        for (const cb of f.querySelectorAll('input[type=checkbox][name]')) data[cb.name] = f.querySelectorAll(`input[name="${cb.name}"]`).length > 1 ? [...f.querySelectorAll(`input[name="${cb.name}"]:checked`)].map((x) => x.value) : cb.checked;
+        handlers.form[f.dataset.form]?.(data, f);
+    });
+}
+async function busy(api, what, fn, ok, icon = 'fa-check') {
+    if (ui.busy) return;
+    ui.busy = what; api.render();
+    try { const r = await fn(); if (ok) api.toast(typeof ok === 'function' ? ok(r) : ok, icon); }
+    catch (e) { api.toast(e.message || 'Something went wrong', 'fa-circle-exclamation'); }
+    finally { ui.busy = ''; api.changed(); }
+}
+function act(api, fn, ok, icon = 'fa-check') {
+    try { const r = fn(); if (ok) api.toast(typeof ok === 'function' ? ok(r) : ok, icon); api.changed(); return r; }
+    catch (e) { api.toast(e.message || 'Something went wrong', 'fa-circle-exclamation'); return null; }
+}
+
+// ---------- Stores & DoorDash ----------
+function renderShop(mode) {
+    return (screen, api, h) => {
+        const app = mode === 'food' ? 'food' : 'stores';
+        const g = D.dpStore(); const s = D.dpState();
+        const cart = g.cart.filter((c) => (c.mode === 'food') === (mode === 'food'));
+        const cartN = cart.reduce((n, c) => n + c.qty, 0);
+        const cur = tabOf(app, 'search');
+        const orders = g.orders.filter((o) => (o.mode === 'food') === (mode === 'food'));
+        const live = orders.filter((o) => D.orderStatus(o, s) !== 'delivered').length;
+        const v = ui.view[app];
+        let body = '';
+        const tipKey = app + 'tip';
+        if (v?.store) {
+            const st = D.findStore(v.store);
+            if (!st) { ui.view[app] = null; return renderShop(mode)(screen, api, h); }
+            body = `<div class="dp-store-hero"><h2>${esc(st.name)}</h2><p>${esc(st.tagline)}</p><div class="dp-store-meta"><span>${ic('fa-star')} ${st.rating.toFixed(1)}</span><span>${ic('fa-clock')} ${esc(st.eta)}</span><span>${ic('fa-truck')} ${usd(st.fee)} fee</span></div></div>
+                <div class="dp-list">${st.items.map((it, i) => `<div class="dp-item"><div><b>${esc(it.name)}</b><small>${esc(it.desc)}</small><span class="dp-price">${usd(it.price)}</span></div><button type="button" class="dp-add" data-do="add" data-arg="${i}" aria-label="Add">${ic('fa-plus')}</button></div>`).join('')}</div>
+                ${cartN ? `<button type="button" class="dp-cartbar" data-do="gocart">${ic('fa-bag-shopping')} View cart (${cartN}) · ${usd(D.cartTotal().sub)}</button>` : ''}`;
+            h.do.add = (i) => act(api, () => D.addToCart(st.id, Number(i)), 'Added to cart', 'fa-cart-plus');
+            h.do.gocart = () => { ui.tab[app] = 'cart'; ui.view[app] = null; api.render(); };
+            return shell(screen, app, body, { title: esc(st.name), back: 'store' });
+        }
+        if (cur === 'search') {
+            const chips = mode === 'food' ? D.FOOD_CHIPS : D.STORE_CHIPS;
+            const searches = g.searches.filter((q) => q.mode === mode);
+            const shown = searches.find((q) => q.id === ui.view[app + 'q']) || searches[0];
+            body = `<form class="dp-search" data-form="search"><span>${ic('fa-magnifying-glass')}</span><input name="q" placeholder="${mode === 'food' ? 'Pizza, sushi, tacos…' : 'Search anything: weed delivery, flowers…'}" value="${esc(shown?.query || '')}" autocomplete="off"><button type="submit" class="dp-btn dp-primary" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'search' ? ic('fa-spinner fa-spin') : 'Go'}</button></form>
+                <div class="dp-chips">${chips.map((c) => `<button type="button" class="dp-chipbtn" data-do="chip" data-arg="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+                ${searches.length > 1 ? `<div class="dp-sub">Recent</div><div class="dp-chips">${searches.slice(0, 8).map((q) => `<button type="button" class="dp-chipbtn ${q === shown ? 'on' : ''}" data-do="recent" data-arg="${q.id}">${ic('fa-clock-rotate-left')} ${esc(q.query)}</button>`).join('')}</div>` : ''}
+                ${shown ? `<div class="dp-sub">${shown.stores.length} results for “${esc(shown.query)}”</div><div class="dp-list">${shown.stores.map((st) => `<button type="button" class="dp-storecard" data-do="open" data-arg="${st.id}"><span class="dp-store-logo" style="--h:${D.hash32(st.name) % 360}">${esc(st.name.slice(0, 1))}</span><span class="dp-row-main"><b>${esc(st.name)}</b><small>${esc(st.tagline)}</small><small class="dp-meta">${ic('fa-star')} ${st.rating.toFixed(1)} · ${esc(st.eta)} · ${usd(st.fee)} delivery</small></span>${ic('fa-chevron-right')}</button>`).join('')}</div>`
+        : empty(mode === 'food' ? 'fa-utensils' : 'fa-store', mode === 'food' ? 'Hungry?' : 'Find a store', mode === 'food' ? 'Search for any food. Restaurants near you in the story come up.' : 'Search for anything. Local stores and sellers that deliver come up, with menus.')}`;
+            const run = (q) => busy(api, 'search', async () => { const r = await D.searchStores(q, mode); ui.view[app + 'q'] = r.id; });
+            h.form.search = (d) => run(d.q);
+            h.do.chip = (c) => run(c);
+            h.do.recent = (id) => { ui.view[app + 'q'] = id; api.render(); };
+            h.do.open = (id) => { ui.view[app] = { store: id }; api.render(); };
+        } else if (cur === 'cart') {
+            const tip = ui[tipKey] ?? (mode === 'food' ? 3 : 0);
+            const t = D.cartTotal(tip);
+            body = cart.length ? `<div class="dp-sub">From ${esc(cart[0].store)}</div><div class="dp-list">${g.cart.map((c, i) => ((c.mode === 'food') === (mode === 'food') ? `<div class="dp-item"><div><b>${esc(c.item)}</b><span class="dp-price">${usd(c.price * c.qty)}</span></div><div class="dp-qty"><button type="button" data-do="qty" data-arg="${i}:-1">−</button><b>${c.qty}</b><button type="button" data-do="qty" data-arg="${i}:1">+</button></div></div>` : '')).join('')}</div>
+                <div class="dp-card"><div class="dp-sub">Tip your driver</div><div class="dp-chips">${[0, 2, 3, 5, 10].map((x) => `<button type="button" class="dp-chipbtn ${x === tip ? 'on' : ''}" data-do="tip" data-arg="${x}">${x ? usd(x) : 'None'}</button>`).join('')}</div>
+                <div class="dp-total"><span>Subtotal</span><b>${usd(t.sub)}</b></div><div class="dp-total"><span>Delivery fee</span><b>${usd(t.fee)}</b></div><div class="dp-total"><span>Tip</span><b>${usd(t.tip)}</b></div><div class="dp-total dp-grand"><span>Total</span><b>${usd(t.total)}</b></div>
+                <div class="dp-total"><span>Pay from</span>${balanceChip()}</div>${btn(`${ic('fa-lock')} Place order`, 'pay', '', 'dp-primary dp-wide')}</div>`
+                : empty('fa-bag-shopping', 'Your cart is empty', 'Search for a store and add something.');
+            h.do.qty = (a) => { const [i, d] = a.split(':').map(Number); act(api, () => D.changeCart(i, d)); };
+            h.do.tip = (x) => { ui[tipKey] = Number(x); api.render(); };
+            h.do.pay = () => act(api, () => { const amt = D.checkout(tip); ui.tab[app] = 'orders'; return amt; }, (amt) => `Order placed: ${fmtMoney(amt)}. On its way!`, 'fa-truck-fast');
+        } else {
+            body = orders.length ? `<div class="dp-list">${orders.map((o) => { const st = D.orderStatus(o, s); const step = { preparing: 1, 'on the way': 2, arrived: 3, delivered: 3 }[st] || 2;
+                return `<div class="dp-card dp-order"><div class="dp-order-top"><b>${esc(o.store)}</b><span class="dp-pill dp-pill-${st.replace(/\s/g, '')}">${esc(cap(st))}</span></div><small>${esc(o.items)}</small>
+                    <div class="dp-steps">${['Preparing', 'On the way', 'Delivered'].map((x, i) => `<span class="${i < step ? 'on' : ''}">${x}</span>`).join('')}</div><small class="dp-meta">${esc(fmtMoney(o.total))} · ${D.ago(o)}</small></div>`; }).join('')}</div>`
+                : empty('fa-receipt', 'No orders yet', 'Orders you place show up here, and the story brings them to your door.');
+        }
+        return shell(screen, app, body, { tabList: [['search', 'Search'], ['cart', 'Cart', cartN || ''], ['orders', 'Orders', live || '']], cur });
+    };
+}
+
+// ---------- Music ----------
+function renderMusic(screen, api, h) {
+    const g = D.dpStore(); const s = D.dpState();
+    const cur = tabOf('music', g.playing ? 'now' : 'lists');
+    let body = '';
+    const art = (seed, big = false) => `<span class="dp-album ${big ? 'big' : ''}" style="--h:${D.hash32(seed) % 360}">${ic('fa-music')}</span>`;
+    const open = g.playlists.find((p) => p.id === ui.view.music);
+    if (cur === 'now') {
+        const p = g.playing;
+        body = p ? `<div class="dp-now">${art(p.title + p.artist, true)}<h2>${esc(p.title)}</h2><p>${esc(p.artist)}</p>
+            <div class="dp-progress"><i></i></div><div class="dp-controls"><button type="button" data-do="stop">${ic('fa-stop')}</button><button type="button" class="dp-play">${ic('fa-pause')}</button><button type="button" data-do="next">${ic('fa-forward-step')}</button></div>
+            <button type="button" class="dp-btn ${p.share ? 'dp-primary' : ''}" data-do="share">${ic('fa-volume-high')} ${p.share ? 'Playing out loud' : 'Play out loud (people nearby hear it)'}</button></div>`
+            : empty('fa-headphones', 'Nothing playing', 'Pick a playlist and tap a song.');
+        h.do.stop = () => act(api, () => D.stopMusic());
+        h.do.share = () => act(api, () => D.play(p, !p.share), p.share ? 'Headphones in' : 'Playing out loud', 'fa-volume-high');
+        h.do.next = () => { const pl = g.playlists.find((x) => x.songs.some((y) => y.title === p.title)); if (!pl) return; const i = pl.songs.findIndex((y) => y.title === p.title); act(api, () => D.play(pl.songs[(i + 1) % pl.songs.length], p.share)); };
+    } else if (cur === 'lists' && open) {
+        body = `<div class="dp-pl-hero">${art(open.title, true)}<h2>${esc(open.title)}</h2><p>${open.songs.length} songs · ${esc(open.mood)}</p></div><div class="dp-list">${open.songs.map((x, i) => row(art(x.title + x.artist), esc(x.title), esc(x.artist), `<button type="button" class="dp-iconbtn" data-do="play" data-arg="${i}">${ic('fa-play')}</button>`)).join('')}</div>`;
+        h.do.play = (i) => { act(api, () => D.play(open.songs[Number(i)])); ui.tab.music = 'now'; ui.view.music = null; api.render(); };
+        return shell(screen, 'music', body, { title: esc(open.title), back: 'list' });
+    } else if (cur === 'lists') {
+        body = `<form class="dp-search" data-form="mood"><span>${ic('fa-wand-magic-sparkles')}</span><input name="mood" placeholder="Make a playlist for… any mood" autocomplete="off"><button class="dp-btn dp-primary" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'pl' ? ic('fa-spinner fa-spin') : 'Make'}</button></form>
+            <div class="dp-chips">${D.MOODS.map((m) => `<button type="button" class="dp-chipbtn" data-do="mood" data-arg="${esc(m)}">${esc(m)}</button>`).join('')}</div>
+            ${g.playlists.length ? `<div class="dp-grid2">${g.playlists.map((p) => `<button type="button" class="dp-plcard" data-do="openpl" data-arg="${p.id}">${art(p.title, true)}<b>${esc(p.title)}</b><small>${p.songs.length} songs</small></button>`).join('')}</div>` : empty('fa-compact-disc', 'No playlists yet', 'Tap a mood and a playlist gets made for you.')}`;
+        const mk = (m) => busy(api, 'pl', () => D.makePlaylist(m), 'Playlist ready', 'fa-music');
+        h.form.mood = (d) => mk(d.mood); h.do.mood = mk;
+        h.do.openpl = (id) => { ui.view.music = id; api.render(); };
+    } else {
+        body = s.songs.length ? `<div class="dp-list">${s.songs.slice().reverse().map((x, i) => row(art(x.title), esc(x.title), `${esc(x.artist)}${x.from ? ` · from ${esc(x.from)}` : ''}${x.note ? `<br><i>“${esc(x.note)}”</i>` : ''}`, `<button type="button" class="dp-iconbtn" data-do="playshared" data-arg="${s.songs.length - 1 - i}">${ic('fa-play')}</button>`)).join('')}</div>` : empty('fa-share-nodes', 'Nothing shared yet', 'Songs people send you in the story show up here.');
+        h.do.playshared = (i) => { act(api, () => D.play(s.songs[Number(i)])); ui.tab.music = 'now'; api.render(); };
+    }
+    return shell(screen, 'music', body, { tabList: [['now', 'Now playing'], ['lists', 'Playlists'], ['shared', 'Shared', s.songs.length || '']], cur });
+}
+
+// ---------- Find My ----------
+function renderFindMy(screen, api, h) {
+    const g = D.dpStore(); const s = D.dpState();
+    const list = D.people().map((name) => {
+        const tag = s.loc.get(D.norm(name)); const mine = g.located[D.norm(name)];
+        const loc = tag && (!mine || tag.index >= mine.chatLength - 1) ? { place: tag.place, note: tag.note || 'from the story' } : mine ? { place: mine.place, note: `${mine.note || ''} · ${D.ago(mine)}` } : null;
+        return { name, loc, sharing: !!g.sharing[D.norm(name)] };
+    });
+    const map = `<div class="dp-map">${list.filter((p) => p.loc).map((p) => { const r = D.seeded(p.name + p.loc.place); return `<span class="dp-pin" style="left:${12 + r() * 76}%;top:${14 + r() * 66}%"><b>${esc(p.name.slice(0, 1))}</b><small>${esc(p.name)}</small></span>`; }).join('')}<span class="dp-pin dp-me" style="left:50%;top:52%"><b>${ic('fa-location-arrow')}</b></span></div>`;
+    const body = `${map}<div class="dp-sub">People</div><div class="dp-list">${list.length ? list.map((p) => row(`<span class="dp-av" style="--h:${D.hash32(p.name) % 360}">${esc(p.name.slice(0, 1))}</span>`, esc(p.name), p.loc ? `${ic('fa-location-dot')} ${esc(p.loc.place)}<br><span class="dp-meta">${esc(p.loc.note)}</span>` : 'Location unknown',
+        `<span class="dp-rowbtns"><button type="button" class="dp-iconbtn" data-do="locate" data-arg="${esc(p.name)}" title="Locate" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'loc' + p.name ? ic('fa-spinner fa-spin') : ic('fa-satellite-dish')}</button><button type="button" class="dp-iconbtn ${p.sharing ? 'on' : ''}" data-do="share" data-arg="${esc(p.name)}" title="Share my location">${ic('fa-tower-broadcast')}</button></span>`)).join('') : empty('fa-user-group', 'No one here yet', 'People you text show up here.')}</div>
+        <p class="dp-hint">${ic('fa-tower-broadcast')} lights up when you share your live location with them. They can see where you are in the story.</p>`;
+    h.do.locate = (n) => busy(api, 'loc' + n, () => D.locate(n), `Found ${n}`, 'fa-location-dot');
+    h.do.share = (n) => act(api, () => D.setSharing(n, !g.sharing[D.norm(n)]), () => (g.sharing[D.norm(n)] ? `Sharing your location with ${n}` : `Stopped sharing with ${n}`), 'fa-tower-broadcast');
+    return shell(screen, 'findmy', body);
+}
+
+// ---------- Camera & Photos ----------
+function renderCamera(screen, api, h) {
+    const g = D.dpStore();
+    const cur = tabOf('camera', 'camera');
+    const filter = ui.filter || 'none';
+    const photo = (p) => `<button type="button" class="dp-photo dp-f-${p.filter}" data-do="view" data-arg="${p.id}" style="--h:${p.hue}"><span>${esc(p.caption)}</span></button>`;
+    const open = g.photos.find((p) => p.id === ui.photo);
+    if (open) {
+        const body = `<div class="dp-photo-big dp-f-${open.filter}" style="--h:${open.hue}"><span>${esc(open.caption)}</span></div><div class="dp-card"><p>${esc(open.description)}</p><small class="dp-meta">${esc(D.FILTERS.find((f) => f[0] === open.filter)?.[1] || '')} · ${D.ago(open)}</small></div>${btn(`${ic('fa-trash')} Delete`, 'del', open.id, 'dp-danger')}`;
+        h.do.del = (id) => act(api, () => { D.deletePhoto(id); ui.photo = null; }, 'Deleted', 'fa-trash');
+        const root = shell(screen, 'camera', body, { title: 'Photo', back: 'photo' });
+        root.querySelector('[data-do="back"]')?.addEventListener('click', () => { ui.photo = null; }, true);
+        return root;
+    }
+    let body;
+    if (cur === 'camera') {
+        body = `<div class="dp-viewfinder dp-f-${filter}"><span class="dp-vf-c tl"></span><span class="dp-vf-c tr"></span><span class="dp-vf-c bl"></span><span class="dp-vf-c br"></span><span class="dp-vf-rec">${ic('fa-circle')} REC</span>${ui.busy === 'snap' ? `<span class="dp-flash"></span>` : ''}</div>
+            <div class="dp-chips dp-center">${D.FILTERS.map(([id, n]) => `<button type="button" class="dp-chipbtn ${id === filter ? 'on' : ''}" data-do="filter" data-arg="${id}">${n}</button>`).join('')}</div>
+            <form data-form="snap" class="dp-form"><input name="subject" placeholder="What are you photographing? (empty = the scene)" autocomplete="off"><button type="submit" class="dp-shutter" aria-label="Take photo" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'snap' ? ic('fa-spinner fa-spin') : ''}</button></form>
+            ${g.photos[0] ? `<div class="dp-sub">Last shot</div>${photo(g.photos[0])}` : ''}`;
+        h.do.filter = (f) => { ui.filter = f; api.render(); };
+        h.form.snap = (d) => busy(api, 'snap', () => D.snapPhoto(d.subject, filter), 'Saved to Photos', 'fa-image');
+    } else {
+        body = g.photos.length ? `<div class="dp-photogrid">${g.photos.map(photo).join('')}</div>` : empty('fa-images', 'No photos yet', 'Snap something with the Camera.');
+    }
+    h.do.view = (id) => { ui.photo = id; api.render(); };
+    return shell(screen, 'camera', body, { tabList: [['camera', 'Camera'], ['photos', 'Photos', g.photos.length || '']], cur });
+}
+
+// ---------- Weather ----------
+function renderWeather(screen, api, h) {
+    const g = D.dpStore(); const s = D.dpState(); const w = g.weather;
+    const tag = s.wx && (!w || s.wx.index >= w.chatLength - 1) ? s.wx : null;
+    const now = tag ? { place: tag.place || w?.place || 'Here', temp: Number.isFinite(tag.temp) ? tag.temp : w?.temp, cond: tag.cond || w?.cond, high: Number.isFinite(tag.high) ? tag.high : w?.high, low: Number.isFinite(tag.low) ? tag.low : w?.low } : w;
+    const moon = D.moonPhase();
+    const deg = (n) => (Number.isFinite(n) ? `${Math.round(n)}°` : '–');
+    const moonCard = `<div class="dp-card dp-moon"><span class="dp-moonball" style="--f:${moon.frac}"></span><div><b>${moon.name}</b><small>${moon.name === 'Full Moon' ? 'Strange things happen tonight.' : moon.name === 'New Moon' ? 'The darkest night. Good for new beginnings.' : 'Moon phase in the story'}</small></div></div>`;
+    const body = now ? `<div class="dp-wx dp-wx-${D.weatherIcon(now.cond).replace('fa-', '')}"><small>${ic('fa-location-dot')} ${esc(now.place)}</small><h1>${deg(now.temp)}</h1><p>${ic(D.weatherIcon(now.cond))} ${esc(now.cond)}</p><small>H: ${deg(now.high)}  L: ${deg(now.low)}</small>${w?.note ? `<em>${esc(w.note)}</em>` : ''}</div>
+        ${w?.hourly?.length ? `<div class="dp-card"><div class="dp-hourly">${w.hourly.map((x) => `<span><small>${esc(x.time)}</small>${ic(D.weatherIcon(x.cond))}<b>${deg(x.temp)}</b></span>`).join('')}</div></div>` : ''}
+        ${w?.days?.length ? `<div class="dp-card">${w.days.map((x) => `<div class="dp-day"><b>${esc(x.day)}</b>${ic(D.weatherIcon(x.cond))}<span>${deg(x.low)}</span><div class="dp-bar"><i></i></div><span>${deg(x.high)}</span></div>`).join('')}</div>` : ''}
+        ${moonCard}${w ? `<div class="dp-card dp-wxmore"><span>${ic('fa-droplet')} ${w.humidity}%</span><span>${ic('fa-wind')} ${esc(w.wind || '–')}</span></div>` : ''}${btn(`${spin('wx') || ic('fa-rotate')} Update from story`, 'wx', '', 'dp-wide')}`
+        : `${empty('fa-cloud-moon', 'What\'s it like out?', 'Get the forecast for wherever the story is right now.', btn(`${spin('wx') || ic('fa-cloud-sun')} Check the weather`, 'wx', '', 'dp-primary'))}${moonCard}`;
+    h.do.wx = () => busy(api, 'wx', () => D.weatherFromStory());
+    return shell(screen, 'weather', body);
+}
+
+// ---------- Health ----------
+function renderHealth(screen, api, h) {
+    const g = D.dpStore(); const s = D.dpState(); const t = D.healthToday();
+    const cur = tabOf('health', 'today');
+    let body;
+    if (cur === 'today') {
+        const ring = (v, max, color, icon, label, unit) => `<div class="dp-ring" style="--p:${Math.min(1, v / max)};--c:${color}"><span>${ic(icon)}<b>${v}</b><small>${unit}</small></span><em>${label}</em></div>`;
+        body = `<div class="dp-rings">${ring(t.steps, 10000, '#34d399', 'fa-shoe-prints', 'Steps', `${t.miles} mi`)}${ring(t.heart, 140, '#f43f5e', 'fa-heart-pulse', 'Heart', 'bpm')}${ring(t.sleep, 9, '#818cf8', 'fa-bed', 'Sleep', 'hrs')}</div>
+            ${s.health.length ? `<div class="dp-sub">From the story</div><div class="dp-list">${s.health.slice().reverse().slice(0, 8).map((x) => row(/heal|better|fine|recover/.test(x.status) ? 'fa-circle-check' : 'fa-kit-medical', esc(cap(x.event)), esc(x.note || cap(x.status || 'new')))).join('')}</div>` : ''}
+            <div class="dp-sub">How are you feeling?</div><form class="dp-card dp-form" data-form="mood"><div class="dp-chips">${D.MOODS_HEALTH.map(([id, icon, n], i) => `<label class="dp-chipbtn dp-radio"><input type="radio" name="mood" value="${id}" ${i === 1 ? 'checked' : ''}>${ic(icon)} ${n}</label>`).join('')}</div>
+            <div class="dp-2col"><label>Slept (hrs)<input name="sleep" type="number" min="0" max="16" step=".5" value="7"></label><label>Water (glasses)<input name="water" type="number" min="0" max="20" value="4"></label></div>
+            <input name="note" placeholder="Note (optional)"><button class="dp-btn dp-primary dp-wide">Log it</button></form>`;
+        h.form.mood = (d) => act(api, () => D.logMood(d), 'Logged', 'fa-heart');
+    } else {
+        body = g.moods.length ? `<div class="dp-list">${g.moods.map((m) => { const mm = D.MOODS_HEALTH.find((x) => x[0] === m.mood) || D.MOODS_HEALTH[1]; return row(mm[1], mm[2], `${m.sleep ? `${m.sleep}h sleep · ` : ''}${m.water} water${m.note ? `<br>${esc(m.note)}` : ''}`, `<small class="dp-meta">${D.ago(m)}</small>`); }).join('')}</div>` : empty('fa-notes-medical', 'No logs yet', 'Log how you feel on the Today tab.');
+    }
+    return shell(screen, 'health', body, { tabList: [['today', 'Today'], ['log', 'Mood log']], cur });
+}
+
+// ---------- Burner ----------
+function renderBurner(screen, api, h) {
+    const g = D.dpStore(); const s = D.dpState();
+    const th = g.burner.find((t) => t.id === ui.view.burner);
+    if (th) {
+        const body = `<div class="dp-bubbles">${th.msgs.map((m) => `<div class="dp-bubble ${m.mine ? 'mine' : ''}">${esc(m.text)}${m.guess ? `<small>${ic('fa-eye')} thinks it's ${esc(m.guess)}</small>` : ''}</div>`).join('')}${ui.busy === 'bsend' ? `<div class="dp-bubble dp-typing"><i></i><i></i><i></i></div>` : ''}</div>
+            <form class="dp-compose" data-form="send"><input name="text" placeholder="Anonymous text…" autocomplete="off"><button class="dp-iconbtn dp-primary" ${ui.busy ? 'disabled' : ''}>${ic('fa-arrow-up')}</button></form>`;
+        h.form.send = (d) => busy(api, 'bsend', () => D.burnerSend(th.to, d.text));
+        const root = shell(screen, 'burner', body, { title: esc(th.to), back: 'th', extra: `<button type="button" class="gp-iconbtn" data-do="delth" title="Delete">${ic('fa-trash')}</button>` });
+        h.do.delth = () => act(api, () => { D.deleteBurnerThread(th.id); ui.view.burner = null; });
+        root.querySelector('.dp-bubbles')?.lastElementChild?.scrollIntoView?.({ block: 'end' });
+        return root;
+    }
+    const body = `<div class="dp-card dp-burner-id">${ic('fa-user-secret')}<div><small>Your burner number</small><b>${esc(D.burnerNumber())}</b></div>${btn('New number', 'newnum')}</div>
+        <form class="dp-card dp-form" data-form="new">${peopleList()}<input name="to" list="dp-people" placeholder="Text who? (name)" autocomplete="off" required><textarea name="text" rows="2" placeholder="Say something. They won't know it's you." required></textarea><button class="dp-btn dp-primary dp-wide" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'bsend' ? ic('fa-spinner fa-spin') : ic('fa-paper-plane')} Send anonymously</button></form>
+        ${s.burnerIn.length ? `<div class="dp-sub">Texts to your burner</div><div class="dp-list">${s.burnerIn.slice().reverse().map((x) => row('fa-comment-dots', esc(x.from), esc(x.text))).join('')}</div>` : ''}
+        ${g.burner.length ? `<div class="dp-sub">Conversations</div><div class="dp-list">${g.burner.map((t) => `<button type="button" class="dp-rowbtn" data-do="open" data-arg="${t.id}">${row('fa-mask', esc(t.to), esc(t.msgs.at(-1)?.text || ''), ic('fa-chevron-right'))}</button>`).join('')}</div>` : ''}`;
+    h.do.newnum = () => act(api, () => D.newBurnerNumber(), 'New burner number', 'fa-user-secret');
+    h.do.open = (id) => { ui.view.burner = id; api.render(); };
+    h.form.new = (d) => busy(api, 'bsend', async () => { await D.burnerSend(d.to, d.text); ui.view.burner = D.dpStore().burner.find((t) => D.norm(t.to) === D.norm(d.to))?.id; });
+    return shell(screen, 'burner', body);
+}
+
+// ---------- Snoop ----------
+function renderSnoop(screen, api, h) {
+    const g = D.dpStore();
+    const d = g.dossiers.find((x) => x.id === ui.view.snoop);
+    if (d) {
+        const list = (title, icon, arr) => (arr.length ? `<div class="dp-sub">${title}</div><div class="dp-card">${arr.map((x) => `<div class="dp-line">${ic(icon)} ${esc(x)}</div>`).join('')}</div>` : '');
+        const body = `<div class="dp-dossier"><span class="dp-av big" style="--h:${D.hash32(d.name) % 360}">${esc(d.name.slice(0, 1))}</span><h2>${esc(d.name)}</h2><p>${[d.age && `${esc(d.age)}`, esc(d.job), esc(d.area)].filter(Boolean).join(' · ')}</p>${d.status ? `<span class="dp-pill">${ic('fa-heart')} ${esc(d.status)}</span>` : ''}<em>${esc(d.vibe)}</em></div>
+            ${d.flags.length ? `<div class="dp-chips dp-center">${d.flags.map((f) => `<span class="dp-flag ${f.red ? 'red' : 'green'}">${ic('fa-flag')} ${esc(f.text)}</span>`).join('')}</div>` : ''}
+            ${list('Socials', 'fa-at', d.socials)}${list('Hangs out at', 'fa-location-dot', d.hangouts)}${list('Rumors', 'fa-comment-dots', d.rumors)}${btn(`${ic('fa-trash')} Delete file`, 'del', d.id, 'dp-danger')}`;
+        h.do.del = (id) => act(api, () => { D.deleteDossier(id); ui.view.snoop = null; });
+        return shell(screen, 'snoop', body, { title: 'Dossier', back: 'd' });
+    }
+    const body = `<form class="dp-search" data-form="look">${peopleList()}<span>${ic('fa-eye')}</span><input name="name" list="dp-people" placeholder="Look anyone up…" autocomplete="off"><button class="dp-btn dp-primary" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'snoop' ? ic('fa-spinner fa-spin') : 'Snoop'}</button></form>
+        ${g.dossiers.length ? `<div class="dp-list">${g.dossiers.map((x) => `<button type="button" class="dp-rowbtn" data-do="open" data-arg="${x.id}">${row(`<span class="dp-av" style="--h:${D.hash32(x.name) % 360}">${esc(x.name.slice(0, 1))}</span>`, esc(x.name), esc(x.vibe), `<span class="dp-flagcount">${x.flags.filter((f) => f.red).length}${ic('fa-flag')}</span>`)}</button>`).join('')}</div>` : empty('fa-user-secret', 'Who are we looking up?', 'Socials, relationship status, rumors and red flags. They won\'t know.')}`;
+    h.form.look = (dd) => busy(api, 'snoop', async () => { const r = await D.snoop(dd.name); ui.view.snoop = r.id; });
+    h.do.open = (id) => { ui.view.snoop = id; api.render(); };
+    return shell(screen, 'snoop', body);
+}
+
+// ---------- Cash App ----------
+function renderCash(screen, api, h) {
+    const g = D.dpStore(); const s = D.dpState();
+    const pending = s.cash.filter((c) => !g.cashDone[c.key]);
+    const mode = ui.cashMode || 'send';
+    const body = `<div class="dp-cash-hero"><small>${esc(D.cashtag())}</small><h1>${esc(fmtMoney(getBank().balance))}</h1><small>Cash balance (your bank)</small></div>
+        ${pending.length ? `<div class="dp-sub">Waiting on you</div><div class="dp-list">${pending.map((c) => `<div class="dp-card dp-cashreq">${ic(c.type === 'sent' ? 'fa-arrow-down' : 'fa-hand-holding-dollar')}<div><b>${esc(c.who)} ${c.type === 'sent' ? 'sent you' : 'requests'} ${esc(fmtMoney(c.amount))}</b>${c.note ? `<small>“${esc(c.note)}”</small>` : ''}</div><span class="dp-rowbtns">${c.type === 'sent' ? btn('Accept', 'ans', c.key + '|claim', 'dp-primary') : `${btn('Pay', 'ans', c.key + '|pay', 'dp-primary')}${btn('Decline', 'ans', c.key + '|decline')}`}</span></div>`).join('')}</div>` : ''}
+        <div class="dp-seg"><button type="button" class="${mode === 'send' ? 'on' : ''}" data-do="mode" data-arg="send">Pay</button><button type="button" class="${mode === 'req' ? 'on' : ''}" data-do="mode" data-arg="req">Request</button></div>
+        <form class="dp-card dp-form" data-form="cash">${peopleList()}<div class="dp-bigamount">$<input name="amount" type="number" min="1" step="0.01" placeholder="0" required></div><input name="who" list="dp-people" placeholder="To: name or $cashtag" autocomplete="off" required><input name="note" placeholder="For: pizza 🍕, rent, you know why…"><button class="dp-btn dp-primary dp-wide">${mode === 'send' ? 'Pay' : 'Request'}</button></form>
+        ${g.cashTx.length ? `<div class="dp-sub">Activity</div><div class="dp-list">${g.cashTx.slice(0, 20).map((t) => row(`<span class="dp-av" style="--h:${D.hash32(t.who) % 360}">${esc(t.who.slice(0, 1))}</span>`, esc(t.who), esc(t.note || (t.dir === 'out' ? 'Payment' : 'Request')), `<b class="${t.dir === 'out' ? 'dp-neg' : 'dp-req'}">${t.dir === 'out' ? '−' : 'req '}${esc(fmtMoney(t.amount))}</b>`)).join('')}</div>` : ''}`;
+    h.do.mode = (m) => { ui.cashMode = m; api.render(); };
+    h.do.ans = (a) => { const [k, action] = a.split('|'); act(api, () => D.cashAnswer(k, action), { claim: 'Money added', pay: 'Paid', decline: 'Declined' }[action], 'fa-dollar-sign'); };
+    h.form.cash = (d) => act(api, () => (mode === 'send' ? D.cashSend(d.who, d.amount, d.note) : D.cashRequest(d.who, d.amount, d.note)), mode === 'send' ? `Sent to ${d.who}` : `Requested from ${d.who}`, 'fa-paper-plane');
+    return shell(screen, 'cash', body);
+}
+
+// ---------- Stocks & Crypto ----------
+function spark(series, w = 70, hgt = 26) {
+    const mn = Math.min(...series), mx = Math.max(...series); const rng = mx - mn || 1;
+    const pts = series.map((v, i) => `${(i / Math.max(1, series.length - 1)) * w},${hgt - ((v - mn) / rng) * (hgt - 2) - 1}`).join(' ');
+    const up = series.at(-1) >= series[0];
+    return `<svg class="dp-spark" width="${w}" height="${hgt}" viewBox="0 0 ${w} ${hgt}"><polyline points="${pts}" fill="none" stroke="${up ? '#22c55e' : '#ef4444'}" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+}
+function renderStocks(screen, api, h) {
+    const g = D.dpStore(); const s = D.dpState();
+    const cur = tabOf('stocks', 'stock');
+    const series = (sym, back = 30) => D.priceSeries(sym, D.chatLen(), back, s.shocks);
+    const tk = D.TICKERS.find((t) => t.sym === ui.view.stocks);
+    if (tk) {
+        const ser = series(tk.sym, 60); const p = ser.at(-1); const ch = (p / ser[Math.max(0, ser.length - 11)] - 1) * 100;
+        const hold = g.holdings[tk.sym]; const val = hold ? hold.qty * p : 0;
+        const news = s.shocks.filter((x) => x.symbol === tk.sym).slice(-3).reverse();
+        const body = `<div class="dp-tk-hero"><small>${esc(tk.name)} · ${tk.type}</small><h1>$${fmtNum(p)}</h1><b class="${ch >= 0 ? 'dp-pos' : 'dp-neg'}">${ch >= 0 ? '▲' : '▼'} ${Math.abs(ch).toFixed(2)}% <small>last 10 messages</small></b></div>
+            <div class="dp-card dp-chart">${spark(ser, 300, 120)}</div>
+            ${hold ? `<div class="dp-card"><div class="dp-total"><span>You own</span><b>${fmtNum(hold.qty)} ${tk.sym}</b></div><div class="dp-total"><span>Worth</span><b>$${val.toFixed(2)}</b></div><div class="dp-total"><span>Gain</span><b class="${val >= hold.cost ? 'dp-pos' : 'dp-neg'}">${val >= hold.cost ? '+' : '−'}$${Math.abs(val - hold.cost).toFixed(2)}</b></div></div>` : ''}
+            ${news.map((n) => `<div class="dp-card dp-news">${ic('fa-newspaper')} <b>${n.move > 0 ? '+' : ''}${n.move}%</b> ${esc(n.note)}</div>`).join('')}
+            <form class="dp-card dp-form" data-form="trade"><div class="dp-bigamount">$<input name="amount" type="number" min="1" step="0.01" placeholder="0"></div><div class="dp-2col"><button class="dp-btn dp-primary" name="side" value="buy" data-side="buy">Buy</button><button type="button" class="dp-btn" data-do="sell" ${hold ? '' : 'disabled'}>Sell</button></div>${hold ? btn('Sell all', 'sellall', '', 'dp-wide') : ''}<small class="dp-meta">Prices move with every message. ${balanceChip()}</small></form>`;
+        h.form.trade = (d) => act(api, () => D.trade(tk.sym, d.amount, 'buy'), `Bought ${tk.sym}`, 'fa-chart-line');
+        h.do.sell = (_, el) => { const amt = el.closest('form').querySelector('[name=amount]').value; act(api, () => D.trade(tk.sym, amt, 'sell'), `Sold ${tk.sym}`, 'fa-chart-line'); };
+        h.do.sellall = () => act(api, () => D.trade(tk.sym, 'all', 'sell'), `Sold all ${tk.sym}`, 'fa-chart-line');
+        return shell(screen, 'stocks', body, { title: tk.sym, back: 'tk' });
+    }
+    const line = (t) => { const ser = series(t.sym); const p = ser.at(-1); const ch = (p / ser[0] - 1) * 100;
+        return `<button type="button" class="dp-rowbtn dp-tkrow" data-do="open" data-arg="${t.sym}"><span class="dp-row-main"><b>${t.sym}</b><small>${esc(t.name)}</small></span>${spark(ser)}<span class="dp-tkp"><b>$${fmtNum(p)}</b><small class="${ch >= 0 ? 'dp-pos' : 'dp-neg'}">${ch >= 0 ? '+' : ''}${ch.toFixed(2)}%</small></span></button>`; };
+    let body;
+    if (cur === 'port') {
+        const rows = Object.entries(g.holdings).map(([sym, ho]) => ({ sym, ho, val: ho.qty * D.priceNow(sym, s.shocks) }));
+        const tot = rows.reduce((n, r) => n + r.val, 0); const cost = rows.reduce((n, r) => n + r.ho.cost, 0);
+        body = `<div class="dp-tk-hero"><small>Portfolio value</small><h1>$${tot.toFixed(2)}</h1><b class="${tot >= cost ? 'dp-pos' : 'dp-neg'}">${tot >= cost ? '+' : '−'}$${Math.abs(tot - cost).toFixed(2)} all time</b></div>
+            ${rows.length ? `<div class="dp-list">${rows.map((r) => `<button type="button" class="dp-rowbtn dp-tkrow" data-do="open" data-arg="${r.sym}"><span class="dp-row-main"><b>${r.sym}</b><small>${fmtNum(r.ho.qty)} shares</small></span><span class="dp-tkp"><b>$${r.val.toFixed(2)}</b><small class="${r.val >= r.ho.cost ? 'dp-pos' : 'dp-neg'}">${r.val >= r.ho.cost ? '+' : '−'}$${Math.abs(r.val - r.ho.cost).toFixed(2)}</small></span></button>`).join('')}</div>` : empty('fa-seedling', 'Nothing yet', 'Buy a stock or a coin to start.')}`;
+    } else body = `<div class="dp-list">${D.TICKERS.filter((t) => t.type === cur).map(line).join('')}</div><p class="dp-hint">Prices move a little with every message in the story. Big news in the story can move them a lot.</p>`;
+    h.do.open = (sym) => { ui.view.stocks = sym; api.render(); };
+    return shell(screen, 'stocks', body, { tabList: [['stock', 'Stocks'], ['crypto', 'Crypto'], ['port', 'Portfolio']], cur });
+}
+
+// ---------- Sports Betting ----------
+function renderBets(screen, api, h) {
+    const g = D.dpStore();
+    const sl = D.slate();
+    const left = sl.endsAt - D.chatLen();
+    const cur = tabOf('bets', 'games');
+    const open = g.bets.filter((b) => !b.settled);
+    let body;
+    if (cur === 'games') {
+        body = `<div class="dp-card dp-slate">${ic('fa-stopwatch')} Games finish in <b>${left}</b> message${left === 1 ? '' : 's'}. Winnings go straight to your bank.</div>
+            ${sl.games.map((gm) => `<div class="dp-card dp-game"><small>${ic({ Football: 'fa-football', Basketball: 'fa-basketball', Hockey: 'fa-hockey-puck', Soccer: 'fa-futbol' }[gm.sport])} ${gm.sport}</small>
+                <div class="dp-odds">${[[gm.away, gm.awayOdds], [gm.home, gm.homeOdds]].map(([team, o]) => `<button type="button" class="${ui.pick?.game === gm.id && ui.pick.team === team ? 'on' : ''}" data-do="pick" data-arg="${gm.id}|${esc(team)}"><span>${esc(team)}</span><b>${o.toFixed(2)}x</b></button>`).join('<em>@</em>')}</div>
+                ${ui.pick?.game === gm.id ? `<form class="dp-form dp-slip" data-form="bet"><div class="dp-bigamount">$<input name="stake" type="number" min="1" step="1" placeholder="10" required></div><button class="dp-btn dp-primary">Bet on ${esc(ui.pick.team)}</button></form>` : ''}</div>`).join('')}`;
+        h.do.pick = (a) => { const [game, team] = a.split('|'); ui.pick = ui.pick?.game === game && ui.pick.team === team ? null : { game, team }; api.render(); };
+        h.form.bet = (d) => { const pk = ui.pick; act(api, () => { D.placeBet(pk.game, pk.team, d.stake); ui.pick = null; }, `Bet placed on the ${pk.team}`, 'fa-ticket'); };
+    } else {
+        body = g.bets.length ? `<div class="dp-list">${g.bets.slice(0, 30).map((b) => row(b.settled ? (b.won ? 'fa-trophy' : 'fa-xmark') : 'fa-hourglass-half', `${esc(b.pick)} · ${esc(fmtMoney(b.stake))} at ${b.odds.toFixed(2)}x`, `${esc(b.label)}${b.result ? `<br>${esc(b.result)}` : ''}`, `<b class="${b.settled ? (b.won ? 'dp-pos' : 'dp-neg') : ''}">${b.settled ? (b.won ? '+' + esc(fmtMoney(b.payout)) : 'Lost') : 'Live'}</b>`)).join('')}</div>` : empty('fa-ticket', 'No bets yet', 'Pick a team on the Games tab.');
+    }
+    return shell(screen, 'bets', body, { tabList: [['games', 'Games'], ['mine', 'My bets', open.length || '']], cur, extra: balanceChip() });
+}
+
+// ---------- Gigs ----------
+function renderGigs(screen, api, h) {
+    const g = D.dpStore();
+    const earned = g.gigDone.reduce((n, x) => n + x.pay + x.tip, 0);
+    const body = `${g.gig ? `<div class="dp-card dp-gignow"><small>${ic('fa-person-running')} On the job · ${esc(g.gig.app)}</small><h3>${esc(g.gig.title)}</h3>${g.gig.where ? `<p>${ic('fa-location-dot')} ${esc(g.gig.where)}</p>` : ''}<b>${usd(g.gig.pay)}</b><div class="dp-2col">${btn(`${ic('fa-check')} Finish & get paid`, 'finish', '', 'dp-primary')}${btn('Bail', 'quit', '', 'dp-danger')}</div></div>` : ''}
+        <div class="dp-card dp-earn"><span>${ic('fa-sack-dollar')} Earned</span><b>${usd(earned)}</b><span>${g.gigDone.length} gigs</span></div>
+        <div class="dp-sub">Available near you ${btn(`${spin('gigs') || ic('fa-rotate')} New gigs`, 'find', '', 'dp-small')}</div>
+        <div class="dp-list">${D.gigBoard().map((x) => `<div class="dp-card dp-gig"><span class="dp-row-ic">${ic(x.icon)}</span><div class="dp-row-main"><b>${esc(x.title)}</b><small>${esc(x.app)}${x.where ? ` · ${esc(x.where)}` : ''}</small>${x.note ? `<small>${esc(x.note)}</small>` : ''}</div><div class="dp-gigpay"><b>${usd(x.pay)}</b>${btn('Take', 'take', x.id, 'dp-primary dp-small')}</div></div>`).join('')}</div>
+        ${g.gigDone.length ? `<div class="dp-sub">Done</div><div class="dp-list">${g.gigDone.slice(0, 10).map((x) => row('fa-circle-check', esc(x.title), `${'★'.repeat(Math.round(x.rating))} ${x.rating.toFixed(1)}${x.tip ? ` · tip ${usd(x.tip)}` : ''}`, `<b class="dp-pos">+${usd(x.pay + x.tip)}</b>`)).join('')}</div>` : ''}`;
+    h.do.take = (id) => act(api, () => D.takeGig(id), 'Gig accepted. Go!', 'fa-briefcase');
+    h.do.finish = () => act(api, () => D.finishGig(), (amt) => `Paid ${fmtMoney(amt)}`, 'fa-sack-dollar');
+    h.do.quit = () => act(api, () => D.quitGig(), 'You bailed', 'fa-person-walking-arrow-right');
+    h.do.find = () => busy(api, 'gigs', () => D.findGigs());
+    return shell(screen, 'gigs', body);
+}
+
+// ---------- Horoscope ----------
+function renderHoroscope(screen, api, h) {
+    const g = D.dpStore();
+    const picking = !g.sign || ui.view.horoscope === 'pick';
+    if (picking) {
+        const body = `<div class="dp-sub dp-center">What's your sign?</div><div class="dp-signs">${D.SIGNS.map(([n, sym, dates]) => `<button type="button" class="${g.sign === n ? 'on' : ''}" data-do="sign" data-arg="${n}"><span>${sym}</span><b>${n}</b><small>${dates}</small></button>`).join('')}</div>`;
+        h.do.sign = (n) => act(api, () => { D.setSign(n); ui.view.horoscope = null; });
+        return shell(screen, 'horoscope', body, g.sign ? { back: 'pick' } : {});
+    }
+    const sg = D.SIGNS.find((x) => x[0] === g.sign); const r = D.todayReading(); const moon = D.moonPhase();
+    const other = ui.compat || 'Scorpio'; const pct = D.compatibility(g.sign, other);
+    const body = `<div class="dp-astro"><span>${sg[1]}</span><h2>${sg[0]}</h2><small>${sg[2]} · ${sg[3]} sign · ${moon.name}</small></div>
+        ${r ? `<div class="dp-card"><p class="dp-reading">${esc(r.reading)}</p>${meter('Love', r.love * 20, '#f472b6')}${meter('Money', r.money * 20, '#34d399')}${meter('Chaos', r.chaos * 20, '#f59e0b')}
+            <div class="dp-luck"><span>${ic('fa-dice')} Lucky number <b>${esc(r.lucky)}</b></span><span>${ic('fa-palette')} <b>${esc(r.color)}</b></span><span>${ic('fa-heart')} Best match <b>${esc(r.match)}</b></span></div>
+            <div class="dp-line">${ic('fa-check')} <b>Do:</b> ${esc(r.doThis)}</div><div class="dp-line">${ic('fa-ban')} <b>Avoid:</b> ${esc(r.avoid)}</div></div>`
+        : empty('fa-moon', 'Today\'s reading', 'See what the stars have planned.', btn(`${spin('astro') || ic('fa-star')} Read my stars`, 'read', '', 'dp-primary'))}
+        <div class="dp-sub">Compatibility</div><div class="dp-card dp-compat"><b>${sg[1]} ${sg[0]}</b><span>+</span><select data-compat>${D.SIGNS.map(([n, sym]) => `<option ${n === other ? 'selected' : ''} value="${n}">${sym} ${n}</option>`).join('')}</select><div class="dp-compat-pct" style="--p:${pct}"><b>${pct}%</b></div></div>
+        ${btn('Change my sign', 'pick', '', 'dp-wide')}`;
+    h.do.read = () => busy(api, 'astro', () => D.horoscope());
+    h.do.pick = () => { ui.view.horoscope = 'pick'; api.render(); };
+    const root = shell(screen, 'horoscope', body);
+    root.querySelector('[data-compat]')?.addEventListener('change', (e) => { ui.compat = e.target.value; api.render(); });
+    return root;
+}
+
+// ---------- Truth or Dare ----------
+function renderTod(screen, api, h) {
+    const g = D.dpStore();
+    const ppl = D.people();
+    const who = ui.todWho || ppl[0] || '';
+    const spice = ui.todSpice || 'mild';
+    const card = ui.card;
+    const body = `<div class="dp-card dp-form"><label>Playing with<select data-todwho>${ppl.map((p) => `<option ${p === who ? 'selected' : ''}>${esc(p)}</option>`).join('')}<option value="">Someone else…</option></select></label>
+        ${!ppl.includes(who) ? `<input data-todother placeholder="Their name" value="${esc(who)}">` : ''}
+        <div class="dp-seg">${[['mild', 'Mild'], ['flirty', 'Flirty'], ['spicy', 'Spicy 18+']].map(([id, n]) => `<button type="button" class="${spice === id ? 'on' : ''}" data-do="spice" data-arg="${id}">${n}</button>`).join('')}</div></div>
+        <div class="dp-todbtns"><button type="button" class="dp-tod truth" data-do="draw" data-arg="truth">TRUTH</button><button type="button" class="dp-tod dare" data-do="draw" data-arg="dare">DARE</button></div>
+        ${card ? `<div class="dp-card dp-todcard ${card.kind}"><small>${card.kind.toUpperCase()} · ${spice}</small><textarea data-todtext rows="3">${esc(card.text)}</textarea><div class="dp-2col">${btn(`${ic('fa-shuffle')} Another`, 'draw', card.kind)}${btn(`${ic('fa-paper-plane')} Send to ${esc(who || '…')}`, 'send', '', 'dp-primary')}</div><small class="dp-meta">They answer in the story. You can edit the card first.</small></div>` : ''}
+        ${g.tod.length ? `<div class="dp-sub">Sent</div><div class="dp-list">${g.tod.slice(0, 12).map((t) => row(t.kind === 'truth' ? 'fa-comment-dots' : 'fa-fire', `${esc(t.who)} · ${t.kind}`, esc(t.text), `<small class="dp-meta">${D.ago(t)}</small>`)).join('')}</div>` : ''}`;
+    h.do.spice = (s) => { ui.todSpice = s; ui.card = null; api.render(); };
+    h.do.draw = (k) => { ui.card = { kind: k, text: D.drawCard(k, spice) }; api.render(); };
+    const root = shell(screen, 'tod', body);
+    root.querySelector('[data-todwho]')?.addEventListener('change', (e) => { ui.todWho = e.target.value; api.render(); });
+    root.querySelector('[data-todother]')?.addEventListener('change', (e) => { ui.todWho = e.target.value; });
+    root.querySelector('[data-todtext]')?.addEventListener('input', (e) => { if (ui.card) ui.card.text = e.target.value; });
+    h.do.send = () => { const to = ui.todWho || who; act(api, () => { D.sendTod(to, ui.card.kind, spice, ui.card.text); ui.card = null; }, `Sent to ${to}`, 'fa-paper-plane'); };
+    return root;
+}
+
+// ---------- Virtual Pet ----------
+function renderPet(screen, api, h) {
+    const g = D.dpStore(); const s = D.dpState();
+    if (!g.pet) {
+        const sel = ui.petPick || 'bunny';
+        const p = D.PETS.find((x) => x.id === sel);
+        const body = `<div class="dp-sub dp-center">Choose your spooky pet</div><div class="dp-petgrid">${D.PETS.map((x) => `<button type="button" class="${x.id === sel ? 'on' : ''}" data-do="pickpet" data-arg="${x.id}">${petSvg(x.id, 64)}<small>${esc(x.name)}</small></button>`).join('')}</div>
+            <form class="dp-card dp-form dp-adopt" data-form="adopt">${petSvg(sel, 110)}<b>${esc(p.name)}</b><small>${esc(p.blurb)}</small><input name="name" placeholder="Name your ${esc(p.name.toLowerCase())}" maxlength="24"><button class="dp-btn dp-primary dp-wide">${ic('fa-heart')} Adopt</button></form>`;
+        h.do.pickpet = (id) => { ui.petPick = id; api.render(); };
+        h.form.adopt = (d) => act(api, () => D.adoptPet(sel, d.name), 'Welcome home!', 'fa-paw');
+        return shell(screen, 'pet', body);
+    }
+    const pet = g.pet; const st = D.petStats(pet); const kind = D.PETS.find((x) => x.id === pet.kind);
+    const news = s.petNews.filter((x) => x.index >= (pet.bornLen || 0)).slice(-3).reverse();
+    const body = `<div class="dp-pethome dp-mood-${st.mood}"><div class="dp-petstage">${petSvg(pet.kind, 150)}</div><h2>${esc(pet.name)}</h2><small>${esc(kind.name)} · Level ${st.level} · ${cap(st.mood)}</small>${ui.petLine ? `<p class="dp-petline">${esc(ui.petLine)}</p>` : ''}</div>
+        <div class="dp-card">${meter('Hunger', st.hunger, '#f59e0b')}${meter('Happy', st.fun, '#f472b6')}${meter('Spooky', st.spook, '#a78bfa')}</div>
+        <div class="dp-petbtns"><button type="button" data-do="care" data-arg="feed">${ic('fa-bowl-food')}<span>Feed</span></button><button type="button" data-do="care" data-arg="play">${ic('fa-hand')}<span>Pet</span></button><button type="button" data-do="care" data-arg="walk">${ic('fa-moon')}<span>Night walk</span></button></div>
+        ${pet.gifts?.length ? `<div class="dp-sub">Gifts ${esc(pet.name)} found</div><div class="dp-chips">${pet.gifts.map((x) => `<span class="dp-chipbtn">${ic('fa-gift')} ${esc(x)}</span>`).join('')}</div>` : ''}
+        ${news.map((n) => `<div class="dp-card dp-news">${ic('fa-paw')} ${esc(n.note)}</div>`).join('')}
+        <form class="dp-form dp-inline" data-form="rename"><input name="name" placeholder="Rename ${esc(pet.name)}" maxlength="24"><button class="dp-btn">Rename</button></form>
+        ${btn('Say goodbye', 'release', '', 'dp-danger dp-wide')}`;
+    h.do.care = (a) => { ui.petLine = D.petCare(a); api.changed(); const el = screen.querySelector('.dp-pet-svg'); el?.classList.add('dp-bounce'); };
+    h.form.rename = (d) => act(api, () => D.renamePet(d.name), 'Renamed', 'fa-pen');
+    h.do.release = (_, el) => { if (el.dataset.sure) { ui.petLine = ''; act(api, () => D.releasePet()); } else { el.dataset.sure = '1'; el.textContent = 'Tap again to say goodbye'; } };
+    return shell(screen, 'pet', body);
+}
+
+// ---------- Voicemail ----------
+function renderVoicemail(screen, api, h) {
+    const g = D.dpStore(); const s = D.dpState();
+    const list = s.vm.slice().reverse();
+    const body = list.length ? `<div class="dp-list">${list.map((v) => { const open = ui.view.voicemail === v.key; const heard = g.vmHeard[v.key];
+        return `<div class="dp-card dp-vm ${open ? 'open' : ''}"><button type="button" class="dp-vmhead" data-do="play" data-arg="${esc(v.key)}">${heard ? '' : '<i class="dp-unread"></i>'}<span class="dp-row-main"><b>${esc(v.from)}</b><small>${v.mood ? esc(cap(v.mood)) + ' · ' : ''}0:${String(v.secs).padStart(2, '0')}</small></span>${ic(open ? 'fa-pause' : 'fa-play')}</button>
+        ${open ? `<div class="dp-wave">${Array.from({ length: 34 }, (_, i) => `<i style="--d:${(i % 7) * .09}s;--hh:${20 + (D.hash32(v.key + i) % 70)}%"></i>`).join('')}</div><p class="dp-transcript">“${esc(v.text)}”</p><div class="dp-2col">${btn(`${ic('fa-phone')} Call back`, 'call')}${btn(`${ic('fa-comment')} Text`, 'text')}</div>` : ''}</div>`; }).join('')}</div>`
+        : empty('fa-voicemail', 'No voicemails', 'When you miss a call in the story, people can leave you a message here.');
+    h.do.play = (k) => { ui.view.voicemail = ui.view.voicemail === k ? null : k; D.markHeard(k); api.changed(); };
+    h.do.call = () => api.open?.('phone');
+    h.do.text = () => api.open?.('list');
+    const un = D.vmUnheard(s);
+    return shell(screen, 'voicemail', body, { extra: un ? `<span class="dp-badge dp-badge-hd">${un}</span>` : '' });
+}
+
+// ---------- Cryptid Map ----------
+function renderCryptids(screen, api, h) {
+    const g = D.dpStore(); const s = D.dpState();
+    const all = [...s.cryptids.map((c) => { const r = D.seeded(c.key); return { id: c.key, creature: c.creature, place: c.place, text: c.note, user: 'from the story', when: 'in the story', cred: 5, story: true, x: 10 + r() * 80, y: 12 + r() * 70 }; }).reverse(), ...g.sightings];
+    const sel = all.find((x) => x.id === ui.view.cryptids);
+    const ghostIcon = (c) => (/light|ufo|orb/i.test(c) ? 'fa-circle-radiation' : /lake|water|sea|ship/i.test(c) ? 'fa-water' : /moth|bird|wing/i.test(c) ? 'fa-feather' : /foot|squatch|wendigo|skinwalker/i.test(c) ? 'fa-shoe-prints' : 'fa-ghost');
+    const body = `<div class="dp-cmap">${all.map((c) => `<button type="button" class="dp-cpin ${c.story ? 'story' : ''} ${c.mine ? 'mine' : ''} ${sel === c ? 'on' : ''}" style="left:${c.x}%;top:${c.y}%" data-do="sel" data-arg="${esc(c.id)}">${ic(ghostIcon(c.creature))}</button>`).join('')}<span class="dp-cme">${ic('fa-location-crosshairs')}</span></div>
+        ${sel ? `<div class="dp-card dp-sighting"><b>${ic(ghostIcon(sel.creature))} ${esc(sel.creature)}</b><small>${esc(sel.place)} · ${esc(sel.when || '')} · ${esc(sel.user)}</small><p>${esc(sel.text)}</p><div class="dp-cred">Credibility ${dots(sel.cred)}</div></div>` : ''}
+        ${btn(`${spin('scan') || ic('fa-satellite-dish')} Scan the area`, 'scan', '', 'dp-wide dp-primary')}
+        <div class="dp-sub">Recent sightings</div><div class="dp-list">${all.length ? all.slice(0, 20).map((c) => `<button type="button" class="dp-rowbtn" data-do="sel" data-arg="${esc(c.id)}">${row(ghostIcon(c.creature), esc(c.creature), `${esc(c.place)}${c.text ? ` · ${esc(c.text.slice(0, 80))}` : ''}`, c.story ? '<span class="dp-pill">REAL?</span>' : '')}</button>`).join('') : empty('fa-ghost', 'All quiet… for now', 'Scan the area to see what people have spotted.')}</div>
+        <div class="dp-sub">Report a sighting</div><form class="dp-card dp-form" data-form="post"><input name="creature" list="dp-crypt" placeholder="What did you see?" required><datalist id="dp-crypt">${D.CRYPTIDS.map((c) => `<option value="${c}">`).join('')}</datalist><input name="place" placeholder="Where?"><textarea name="text" rows="2" placeholder="Describe it…"></textarea><button class="dp-btn dp-primary dp-wide">${ic('fa-bullhorn')} Post</button></form>`;
+    h.do.sel = (id) => { ui.view.cryptids = ui.view.cryptids === id ? null : id; api.render(); };
+    h.do.scan = () => busy(api, 'scan', () => D.scanCryptids());
+    h.form.post = (d) => act(api, () => D.postSighting(d.creature, d.place, d.text), 'Sighting posted', 'fa-ghost');
+    return shell(screen, 'cryptids', body);
+}
+
+// ---------- Dream Journal ----------
+function renderDreams(screen, api, h) {
+    const g = D.dpStore();
+    const d = g.dreams.find((x) => x.id === ui.view.dreams);
+    if (d) {
+        const body = `<div class="dp-card dp-dream"><small>${esc(cap(d.mood))} · ${D.ago(d)}</small><h2>${esc(d.title)}</h2><p>${esc(d.text)}</p></div>
+            ${d.meaning ? `<div class="dp-card dp-meaning"><b>${ic('fa-eye')} What it means</b><p>${esc(d.meaning)}</p>${(d.symbols || []).map((x) => `<div class="dp-line">${ic('fa-star')} ${esc(x)}</div>`).join('')}</div>` : btn(`${spin('dream') || ic('fa-eye')} Interpret this dream`, 'interp', '', 'dp-wide dp-primary')}
+            <button type="button" class="dp-toggle ${d.haunt ? 'on' : ''}" data-do="haunt"><span>${ic('fa-ghost')} Let it haunt the story<small>It may come back as an omen or déjà vu.</small></span><i></i></button>
+            ${btn(`${ic('fa-trash')} Delete`, 'del', '', 'dp-danger dp-wide')}`;
+        h.do.interp = () => busy(api, 'dream', () => D.interpretDream(d.id));
+        h.do.haunt = () => act(api, () => D.toggleHaunt(d.id));
+        h.do.del = () => act(api, () => { D.deleteDream(d.id); ui.view.dreams = null; });
+        return shell(screen, 'dreams', body, { title: 'Dream', back: 'd' });
+    }
+    const moods = ['strange', 'scary', 'sweet', 'sad', 'lucid', 'spicy', 'prophetic'];
+    const body = `<form class="dp-card dp-form" data-form="save"><input name="title" placeholder="Title (optional)"><textarea name="text" rows="4" placeholder="Last night I dreamt…" required></textarea><div class="dp-chips">${moods.map((m, i) => `<label class="dp-chipbtn dp-radio"><input type="radio" name="mood" value="${m}" ${i === 0 ? 'checked' : ''}>${cap(m)}</label>`).join('')}</div>
+        <label class="dp-check"><input type="checkbox" name="haunt"> Let it haunt the story (comes back as an omen)</label><button class="dp-btn dp-primary dp-wide">${ic('fa-feather')} Save dream</button></form>
+        ${g.dreams.length ? `<div class="dp-list">${g.dreams.map((x) => `<button type="button" class="dp-rowbtn" data-do="open" data-arg="${x.id}">${row(x.haunt ? 'fa-ghost' : 'fa-cloud-moon', esc(x.title), `${esc(cap(x.mood))} · ${D.ago(x)}`, ic('fa-chevron-right'))}</button>`).join('')}</div>` : ''}`;
+    h.form.save = (dd) => act(api, () => D.saveDream(dd), 'Dream saved', 'fa-cloud-moon');
+    h.do.open = (id) => { ui.view.dreams = id; api.render(); };
+    return shell(screen, 'dreams', body);
+}
+
+// ---------- Ex Files ----------
+function renderExes(screen, api, h) {
+    const g = D.dpStore(); const s = D.dpState();
+    const v = ui.view.exfiles;
+    if (v === 'new' || v?.startsWith?.('edit:')) {
+        const ex = v === 'new' ? {} : g.exes.find((x) => x.id === v.slice(5)) || {};
+        const body = `<form class="dp-card dp-form" data-form="save"><input name="name" placeholder="Their name" value="${esc(ex.name || '')}" required><div class="dp-2col"><input name="when" placeholder="When (e.g. 2022)" value="${esc(ex.when || '')}"><input name="length" placeholder="How long (e.g. 8 months)" value="${esc(ex.length || '')}"></div>
+            <textarea name="ended" rows="2" placeholder="How it ended…">${esc(ex.ended || '')}</textarea><div class="dp-sub">Red flags</div><div class="dp-chips">${D.RED_FLAGS.map((f) => `<label class="dp-chipbtn dp-radio dp-redflag"><input type="checkbox" name="flags" value="${esc(f)}" ${ex.flags?.includes(f) ? 'checked' : ''}>${ic('fa-flag')} ${esc(f)}</label>`).join('')}</div>
+            <label>Rating <output>${ex.rating ?? 5}</output>/10<input type="range" name="rating" min="0" max="10" value="${ex.rating ?? 5}"></label>
+            <label>Would I go back? <output>${ex.back ?? 0}</output>%<input type="range" name="back" min="0" max="100" step="5" value="${ex.back ?? 0}"></label>
+            <textarea name="notes" rows="3" placeholder="Notes, receipts, the tea…">${esc(ex.notes || '')}</textarea><button class="dp-btn dp-primary dp-wide">Save file</button></form>`;
+        h.form.save = (d) => act(api, () => { D.saveEx({ ...d, flags: Array.isArray(d.flags) ? d.flags : d.flags ? [d.flags] : [] }, ex.id); ui.view.exfiles = null; }, 'File saved', 'fa-folder');
+        return shell(screen, 'exfiles', body, { title: ex.name ? esc(ex.name) : 'New file', back: 'e' });
+    }
+    const ex = g.exes.find((x) => x.id === v);
+    if (ex) {
+        const news = s.exNews.filter((x) => D.norm(x.name) === D.norm(ex.name)).reverse();
+        const body = `<div class="dp-exfile"><span class="dp-stamp">CLASSIFIED</span><h2>${esc(ex.name)}</h2><small>${[ex.when, ex.length].filter(Boolean).map(esc).join(' · ')}</small><div class="dp-exnums"><span><b>${ex.rating}/10</b>rating</span><span><b>${ex.back}%</b>would go back</span></div>${ex.ended ? `<p><b>How it ended:</b> ${esc(ex.ended)}</p>` : ''}</div>
+            ${ex.flags.length ? `<div class="dp-chips">${ex.flags.map((f) => `<span class="dp-flag red">${ic('fa-flag')} ${esc(f)}</span>`).join('')}</div>` : ''}
+            ${ex.notes ? `<div class="dp-card"><p>${esc(ex.notes)}</p></div>` : ''}
+            ${news.map((n) => `<div class="dp-card dp-news">${ic('fa-bell')} ${esc(n.note)}</div>`).join('')}
+            ${ex.tea ? `<div class="dp-card dp-tea"><b>${ic('fa-mug-hot')} The tea</b><p>${esc(ex.tea)}</p></div>` : ''}
+            <div class="dp-2col">${btn(`${spin('tea') || ic('fa-mug-hot')} Get the tea`, 'tea', '', 'dp-primary')}${btn(`${ic('fa-pen')} Edit`, 'edit')}</div>${btn(`${ic('fa-trash')} Shred file`, 'del', '', 'dp-danger dp-wide')}`;
+        h.do.tea = () => busy(api, 'tea', () => D.exTea(ex.id));
+        h.do.edit = () => { ui.view.exfiles = 'edit:' + ex.id; api.render(); };
+        h.do.del = (_, el) => { if (el.dataset.sure) { act(api, () => { D.deleteEx(ex.id); ui.view.exfiles = null; }, 'Shredded', 'fa-trash'); } else { el.dataset.sure = '1'; el.textContent = 'Tap again to shred'; } };
+        return shell(screen, 'exfiles', body, { title: 'Ex File', back: 'e' });
+    }
+    const body = `${btn(`${ic('fa-folder-plus')} New ex file`, 'new', '', 'dp-wide dp-primary')}${g.exes.length ? `<div class="dp-folders">${g.exes.map((x) => `<button type="button" class="dp-folder" data-do="open" data-arg="${x.id}"><b>${esc(x.name)}</b><small>${x.flags.length} red flag${x.flags.length === 1 ? '' : 's'} · ${x.rating}/10</small>${s.exNews.some((n) => D.norm(n.name) === D.norm(x.name)) ? '<i class="dp-unread"></i>' : ''}</button>`).join('')}</div>` : empty('fa-heart-crack', 'No files yet', 'Keep receipts on your exes. They might show up in the story…')}
+        ${s.exNews.length ? `<div class="dp-sub">Ex alerts</div><div class="dp-list">${s.exNews.slice(-5).reverse().map((n) => row('fa-bell', esc(n.name), esc(n.note))).join('')}</div>` : ''}`;
+    h.do.new = () => { ui.view.exfiles = 'new'; api.render(); };
+    h.do.open = (id) => { ui.view.exfiles = id; api.render(); };
+    return shell(screen, 'exfiles', body);
+}
+
+// ---------- Closet ----------
+function renderCloset(screen, api, h) {
+    const g = D.dpStore(); const items = D.closet();
+    if (!ui.sel.size && g.outfit?.items?.length) g.outfit.items.forEach((i) => ui.sel.add(i));
+    const body = `${g.outfit ? `<div class="dp-card dp-wearing"><small>${ic('fa-shirt')} Wearing today</small><b>${esc(g.outfit.text)}</b></div>` : ''}
+        <form class="dp-search" data-form="style"><span>${ic('fa-wand-magic-sparkles')}</span><input name="occ" placeholder="Style me for… date night, funeral, club" autocomplete="off"><button class="dp-btn dp-primary" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'style' ? ic('fa-spinner fa-spin') : 'Style'}</button></form>
+        ${ui.styleWhy ? `<div class="dp-card dp-news">${ic('fa-wand-magic-sparkles')} ${esc(ui.styleWhy)}</div>` : ''}
+        ${D.SLOTS.map(([slot, label]) => { const list = items.filter((x) => x.slot === slot); return list.length ? `<div class="dp-sub">${label}</div><div class="dp-closet">${list.map((x) => `<button type="button" class="dp-cloth ${ui.sel.has(x.id) ? 'on' : ''}" data-do="sel" data-arg="${x.id}"><span class="dp-swatch" style="background:${esc(x.color)}"></span><span>${esc(x.name)}</span><i data-do="rm" data-arg="${x.id}" title="Remove">${ic('fa-xmark')}</i></button>`).join('')}</div>` : ''; }).join('')}
+        <div class="dp-stickybar">${btn(`${ic('fa-check')} Wear this (${ui.sel.size})`, 'wear', '', 'dp-primary dp-wide')}</div>
+        <div class="dp-sub">Add to closet</div><form class="dp-card dp-form" data-form="add"><input name="name" placeholder="e.g. Black velvet corset" required><div class="dp-2col"><select name="slot">${D.SLOTS.map(([id, n]) => `<option value="${id}">${n}</option>`).join('')}</select><input type="color" name="color" value="#222222"></div><button class="dp-btn dp-wide">${ic('fa-plus')} Add</button></form>`;
+    h.do.sel = (id, el) => { if (el.closest('[data-do="rm"]')) return; ui.sel.has(id) ? ui.sel.delete(id) : ui.sel.add(id); api.render(); };
+    h.do.rm = (id) => { ui.sel.delete(id); act(api, () => D.removeCloset(id)); };
+    h.do.wear = () => act(api, () => D.wearOutfit([...ui.sel]), 'Outfit on. People will notice.', 'fa-shirt');
+    h.form.add = (d) => act(api, () => D.addCloset(d.name, d.slot, d.color), 'Added', 'fa-plus');
+    h.form.style = (d) => busy(api, 'style', async () => { const r = await D.styleMe(d.occ); ui.sel = new Set(r.ids); ui.styleWhy = r.why; });
+    return shell(screen, 'closet', body);
+}
+
+// ---------- Scratch-Offs ----------
+function renderScratch(screen, api, h) {
+    const g = D.dpStore();
+    const t = g.tickets.find((x) => x.id === ui.ticket);
+    if (t) {
+        const game = D.SCRATCH.find((x) => x.id === t.game);
+        const body = `<div class="dp-ticket" style="--tc:${game.color}"><div class="dp-ticket-top"><b>${esc(game.name)}</b><small>Match 3 to win · top prize $${game.top.toLocaleString()}</small></div>
+            <div class="dp-scratch-area"><div class="dp-cells">${t.cells.map((c) => `<span>${c}</span>`).join('')}</div>${t.scratched ? '' : '<canvas class="dp-foil"></canvas>'}</div>
+            ${t.scratched ? `<div class="dp-result ${t.prize ? 'win' : ''}">${t.prize ? `${ic('fa-sack-dollar')} You won $${t.prize.toLocaleString()}!` : 'No match. Better luck next time.'}</div>` : btn('Reveal all', 'reveal', '', 'dp-wide')}</div>
+            ${t.scratched ? `<div class="dp-2col">${btn(`Another (${usd(game.cost)})`, 'buy', game.id, 'dp-primary')}${btn('Back to tickets', 'back')}</div>` : ''}`;
+        h.do.reveal = () => { const prize = D.revealTicket(t.id); api.toast(prize ? `Winner! +${fmtMoney(D.local(prize))}` : 'No luck', prize ? 'fa-sack-dollar' : 'fa-face-frown'); api.changed(); };
+        h.do.buy = (id) => { const nt = act(api, () => D.buyTicket(id)); if (nt) { ui.ticket = nt.id; api.render(); } };
+        const root = shell(screen, 'scratch', body, { title: esc(game.name), back: 't', extra: balanceChip() });
+        root.querySelector('[data-do="back"]')?.addEventListener('click', () => { ui.ticket = null; }, true);
+        if (!t.scratched) setupFoil(root.querySelector('.dp-foil'), () => h.do.reveal());
+        return root;
+    }
+    const body = `<div class="dp-list">${D.SCRATCH.map((gm) => `<button type="button" class="dp-ticketcard" style="--tc:${gm.color}" data-do="buy" data-arg="${gm.id}"><span class="dp-tsyms">${gm.symbols.slice(0, 3).join(' ')}</span><span class="dp-row-main"><b>${esc(gm.name)}</b><small>Top prize $${gm.top.toLocaleString()}</small></span><b class="dp-tcost">${usd(gm.cost)}</b></button>`).join('')}</div>
+        ${g.tickets.length ? `<div class="dp-sub">Your tickets</div><div class="dp-list">${g.tickets.slice(0, 15).map((x) => { const gm = D.SCRATCH.find((y) => y.id === x.game); return `<button type="button" class="dp-rowbtn" data-do="open" data-arg="${x.id}">${row('fa-ticket', esc(gm?.name || ''), x.scratched ? (x.prize ? `Won $${x.prize.toLocaleString()}` : 'No win') : 'Not scratched yet!', x.scratched ? (x.prize ? `<b class="dp-pos">+$${x.prize.toLocaleString()}</b>` : '') : '<span class="dp-pill">NEW</span>')}</button>`; }).join('')}</div>` : ''}
+        <p class="dp-hint">Scratch with your finger. Winnings go straight to your bank.</p>`;
+    h.do.buy = (id) => { const nt = act(api, () => D.buyTicket(id)); if (nt) { ui.ticket = nt.id; api.render(); } };
+    h.do.open = (id) => { ui.ticket = id; api.render(); };
+    return shell(screen, 'scratch', body, { extra: balanceChip() });
+}
+function setupFoil(cv, onDone) {
+    if (!cv) return;
+    const box = cv.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.max(10, box.width * dpr); cv.height = Math.max(10, box.height * dpr);
+    const c = cv.getContext('2d');
+    const grd = c.createLinearGradient(0, 0, cv.width, cv.height);
+    grd.addColorStop(0, '#b8bcc6'); grd.addColorStop(.5, '#e9ecf2'); grd.addColorStop(1, '#9aa0ad');
+    c.fillStyle = grd; c.fillRect(0, 0, cv.width, cv.height);
+    c.fillStyle = 'rgba(60,64,78,.55)'; c.font = `700 ${16 * dpr}px sans-serif`; c.textAlign = 'center';
+    c.fillText('SCRATCH HERE', cv.width / 2, cv.height / 2 + 6 * dpr);
+    c.globalCompositeOperation = 'destination-out';
+    let down = false; let n = 0; let done = false;
+    const at = (e) => { const r = cv.getBoundingClientRect(); const p = e.touches?.[0] || e; return [(p.clientX - r.left) * dpr, (p.clientY - r.top) * dpr]; };
+    const scratch = (e) => {
+        if (!down || done) return; e.preventDefault();
+        const [x, y] = at(e); c.beginPath(); c.arc(x, y, 18 * dpr, 0, Math.PI * 2); c.fill();
+        if (++n % 12 === 0) {
+            const px = c.getImageData(0, 0, cv.width, cv.height).data; let clear = 0;
+            for (let i = 3; i < px.length; i += 64) if (px[i] === 0) clear++;
+            if (clear / (px.length / 64) > .6) { done = true; onDone(); }
+        }
+    };
+    cv.addEventListener('pointerdown', (e) => { down = true; cv.setPointerCapture?.(e.pointerId); scratch(e); });
+    cv.addEventListener('pointermove', scratch);
+    cv.addEventListener('pointerup', () => { down = false; });
+    cv.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+}
+
+const RENDER = { stores: renderShop('stores'), food: renderShop('food'), music: renderMusic, findmy: renderFindMy, camera: renderCamera, weather: renderWeather, health: renderHealth,
+    burner: renderBurner, snoop: renderSnoop, cash: renderCash, stocks: renderStocks, bets: renderBets, gigs: renderGigs, horoscope: renderHoroscope, tod: renderTod, pet: renderPet,
+    voicemail: renderVoicemail, cryptids: renderCryptids, dreams: renderDreams, exfiles: renderExes, closet: renderCloset, scratch: renderScratch };
+
+/** Little red numbers on the home screen icons. */
+export function dpBadge(id) {
+    try {
+        if (id === 'voicemail') return D.vmUnheard();
+        if (id === 'cash') { const g = D.dpStore(); return D.dpState().cash.filter((c) => !g.cashDone[c.key]).length; }
+        if (id === 'stores' || id === 'food') { const s = D.dpState(); return D.dpStore().orders.filter((o) => (o.mode === 'food') === (id === 'food') && D.orderStatus(o, s) !== 'delivered').length; }
+        if (id === 'bets') return D.dpStore().bets.filter((b) => !b.settled).length;
+        if (id === 'scratch') return D.dpStore().tickets.filter((t) => !t.scratched).length;
+        if (id === 'pet') { const st = D.petStats(); return st && (st.hunger < 25 || st.fun < 25) ? '!' : 0; }
+    } catch { /* no chat yet */ }
+    return 0;
+}

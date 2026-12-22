@@ -3,7 +3,8 @@
 // Pure helpers live here; app.js wires them to the UI and the connection.
 
 export const DEFAULT_EXT = Object.freeze({
-  phone: { enabled: true }, // Phone-ST (SillyTavern extension, runs through js/st-bridge.js)
+  // The phone (a SillyTavern extension, runs through js/st-bridge.js): Destani's Phone or the normal Phone-ST.
+  phone: { enabled: true, which: 'Destanis-Phone' },
   vision: { enabled: true, maxImages: 3 },
   image: {
     enabled: true, provider: 'openrouter', model: 'google/gemini-2.5-flash-image', baseUrl: 'https://api.openai.com/v1', apiKey: '',
