@@ -1548,6 +1548,7 @@ function renderHome(screen) {
                 </div>
                 ${tinderEnabled() ? tile('tinder', ic('fa-fire'), 'Tinder', matchBadge()) : ''}
                 ${tile('music', brand('fa-spotify'), 'Spotify')}
+                ${tile('netflix', '<b class="dp-nf-n">N</b>', 'Netflix')}
                 ${tile('twitch', brand('fa-twitch'), 'Twitch', getTwitch().myStream ? 'LIVE' : 0)}
                 ${tile('shop', brand('fa-amazon'), 'Amazon', pendingOrders())}
                 ${tile('food', ic('fa-burger'), 'DoorDash')}
