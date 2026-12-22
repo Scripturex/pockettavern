@@ -1,0 +1,71 @@
+# Destani’s Phone
+
+A phone for your SillyTavern chats, built on Phone-ST by Delidgi1.
+Text, call, post and shop from a phone that lives in your story, plus 22 extra apps, 8 photo themes
+and a spooky chat button.
+
+## Install (SillyTavern)
+
+1. Open **Extensions** (the stacked-blocks icon) → **Install extension**.
+2. Paste `https://github.com/Scripturex/Destanis-Phone` and press **Install just for me**.
+3. Reload the page. The coffin on the right edge of the chat opens the phone.
+
+If you also have the normal Phone-ST installed, turn one of them off: they can't run at the same time.
+Your texts, contacts and bank are shared between them, so nothing is lost when you switch.
+
+## Apps
+
+**From the original phone:** iMessage, Phone, Contacts, Instagram, X, Discord, Twitch, Tinder,
+Amazon, Safari, Notes, Calendar, Bank, App Store, Settings, Appearance.
+(OnlyFans, Channels, Casino, Maps and Events start hidden; add them back from the App Store.)
+
+**New in Destani’s Phone:**
+
+| App | What it does |
+|---|---|
+| Spotify | Make a playlist for any mood, play songs, play them out loud so people nearby hear |
+| DoorDash | Search any food; restaurants near you in the story come up; order and it arrives in the story |
+| Stores | Search anything ("weed delivery", "flowers"); local stores with menus come up; order and pay |
+| Find My | See where people are; share your live location |
+| Camera | Take photos of the scene with filters (Noir, Vintage, Ghost cam…); saved to Photos |
+| Weather | The forecast where the story is, plus the moon phase |
+| Health | Steps, heart rate and sleep; log your mood; injuries from the story |
+| Cash App | Pay and request money; accept money people send you in the story |
+| Stocks & Crypto | Prices move with every message; buy and sell with your bank money |
+| Bets | Sports games every 8 messages; winnings go to your bank |
+| Gigs | Take side jobs, play them out, get paid (and tipped) |
+| Burner | Text anyone from an anonymous number; they reply without knowing it’s you |
+| Snoop | Look anyone up: socials, relationship status, rumors, red flags |
+| Horoscope | Daily reading for your sign, love/money/chaos meters, compatibility |
+| Truth or Dare | Play over text (Mild, Flirty, Spicy 18+); they answer in the story |
+| Pet | Adopt a spooky pet: Albino Bunny, Bat, Luna Moth, Tiny Dragon, Black Cat, Raven, Little Ghost, Opossum, Tarantula, Pale Axolotl or Barn Owl |
+| Voicemail | Voicemails people leave when you miss their calls |
+| Cryptid Map | Local sightings on a radar map; post your own |
+| Dream Journal | Write dreams down, get them interpreted, let them haunt the story as omens |
+| Ex Files | A file on each ex, with red flags, ratings and the latest tea |
+| Closet | Pick today’s outfit; characters notice what you wear |
+| Scratch-Offs | Scratch lottery tickets with your finger; winnings go to your bank |
+
+## Appearance
+
+**Themes:** Gilded Night (default), White Rose Cathedral, Cotton Candy Sky, Sunflower, Pomegranate,
+Green Haze, Misty Castle and Crimson Stag. Each uses its own photo, icon colors and font, and every app
+name sits on a tinted label so it stays readable on the picture.
+
+**Chat button:** Coffin (default), Crescent Moon, Bat Phone or Ouija Planchette, with
+“Animate on new notifications” and “Reset button position”.
+
+## How the story knows
+
+What you do in the apps (orders, Cash App payments, outfits, burner texts, dares…) is told to the AI
+for the next few messages, so the story can react. The AI can also write hidden tags such as
+`<!--tel:vm:{"from":"Liam","text":"call me back"}-->` to leave you a voicemail, send you money,
+move a stock, update a delivery and more. They are read back from the chat, so a swipe or a deleted
+message takes them away too.
+
+## Credits
+
+- Phone-ST by Delidgi1 (GPL v3). Destani’s Phone is a modified version and is also GPL v3 (see LICENSE).
+- Fonts: Cinzel, Cormorant Garamond, Quicksand, Fredoka, Righteous and Playfair Display, under the
+  SIL Open Font License (see `fonts/`).
+- Theme photos chosen by Destani.
