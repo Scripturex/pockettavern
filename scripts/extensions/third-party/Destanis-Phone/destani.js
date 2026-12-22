@@ -10,10 +10,11 @@
 import { getMeta, saveMeta, getPhoneMessageText, stripThink, isPhoneAppInstalled, getThreadList, getRpNow } from './state.js';
 import { generateRaw } from '../../../../script.js';
 import { getBank, addTransaction, fmtMoney } from './bank.js';
+import { nfInjectState } from './netflix.js';
 
 export const DP_APPS = ['stores', 'food', 'music', 'findmy', 'camera', 'weather', 'health', 'burner', 'snoop', 'cash', 'stocks', 'bets',
-    'gigs', 'horoscope', 'tod', 'pet', 'voicemail', 'cryptids', 'dreams', 'exfiles', 'closet', 'scratch'];
-const KINDS = 'vm|burner|cash|ex|cryptid|wx|loc|delivery|gig|health|song|stock|pet';
+    'gigs', 'horoscope', 'tod', 'pet', 'voicemail', 'cryptids', 'dreams', 'exfiles', 'closet', 'scratch', 'netflix'];
+const KINDS = 'vm|burner|cash|ex|cryptid|wx|loc|delivery|gig|health|song|stock|pet|nf';
 const TAG_RE = new RegExp(`<!--\\s*tel:(${KINDS}):(\\{[\\s\\S]*?\\})\\s*-->`, 'gi');
 const FRESH = 6;
 
@@ -33,7 +34,7 @@ export function safeJson(raw) {
 }
 export const str = (v, max = 400) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : (typeof v === 'number' ? String(v) : ''));
 export const norm = (v) => str(v).toLowerCase();
-const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(/[^0-9.+-]/g, '')); return Number.isFinite(n) ? n : d; };
+const num = (v, d = 0) => { if (v === undefined || v === null || v === '') return d; const n = Number(String(v ?? '').replace(/[^0-9.+-]/g, '')); return Number.isFinite(n) ? n : d; };
 export const id8 = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 export function chatMessages() { try { return SillyTavern.getContext()?.chat || []; } catch { return []; } }
 export const chatLen = () => chatMessages().length;
@@ -144,13 +145,13 @@ export function logAction(app, text) {
 
 // ---------- what the story established (rebuilt from the chat) ----------
 export function dpState() {
-    const s = { vm: [], burnerIn: [], cash: [], exNews: [], cryptids: [], wx: null, loc: new Map(), deliveries: new Map(), gigNews: [], health: [], songs: [], shocks: [], petNews: [], keys: [] };
+    const s = { vm: [], burnerIn: [], cash: [], exNews: [], cryptids: [], wx: null, loc: new Map(), deliveries: new Map(), gigNews: [], health: [], songs: [], shocks: [], petNews: [], nf: [], keys: [] };
     const chat = chatMessages();
     for (let i = 0; i < chat.length; i++) {
         const msg = chat[i];
         if (!msg || msg.is_user) continue;
         const raw = getPhoneMessageText(msg, i);
-        if (!raw || !/tel:(vm|burner|cash|ex|cryptid|wx|loc|delivery|gig|health|song|stock|pet):/i.test(raw)) continue;
+        if (!raw || !/tel:(vm|burner|cash|ex|cryptid|wx|loc|delivery|gig|health|song|stock|pet|nf):/i.test(raw)) continue;
         const text = stripThink(raw);
         const occ = {};
         TAG_RE.lastIndex = 0;
@@ -176,6 +177,7 @@ export function dpState() {
             else if (kind === 'health') { const ev = str(j.event || j.condition, 60); if (ev) s.health.push({ ...row, event: ev, note: str(j.note, 240), status: norm(j.status) }); }
             else if (kind === 'song') { const t = str(j.title, 80); if (t) s.songs.push({ ...row, from: str(j.from, 60), title: t, artist: str(j.artist, 60), note: str(j.note, 160) }); }
             else if (kind === 'stock') { const sym = str(j.symbol, 8).toUpperCase().replace(/^\$/, ''); const mv = num(j.move); if (sym && mv) s.shocks.push({ ...row, symbol: sym, move: Math.max(-80, Math.min(300, mv)), note: str(j.note, 160) }); }
+            else if (kind === 'nf') { const show = str(j.show || j.title, 60); if (show) s.nf.push({ ...row, from: str(j.from, 60), show, note: str(j.note, 200), type: norm(j.type) === 'ahead' ? 'ahead' : 'rec' }); }
             else if (kind === 'pet') s.petNews.push({ ...row, note: str(j.note || j.event, 240) });
         }
     }
@@ -826,6 +828,7 @@ export function dpSync(silent = false) {
                 ex: ['exfiles', 'fa-heart-crack', `Ex alert: ${str(j.name, 40)}`], cryptid: ['cryptids', 'fa-ghost', `New sighting: ${str(j.creature || j.name, 40)}`],
                 delivery: ['stores', 'fa-truck', `${str(j.store, 40)}: ${norm(j.status) || 'on the way'}`], song: ['music', 'fa-music', `${str(j.from, 40) || 'Someone'} sent you a song`],
                 stock: ['stocks', 'fa-chart-line', `${str(j.symbol, 8).toUpperCase()} ${num(j.move) > 0 ? '+' : ''}${num(j.move)}%`], health: ['health', 'fa-heart-pulse', `Health: ${str(j.event || j.condition, 40)}`],
+                nf: ['netflix', 'fa-film', norm(j.type) === 'ahead' ? `${str(j.from, 40) || 'Someone'} watched ahead on ${str(j.show, 40)}!` : `${str(j.from, 40) || 'Someone'} recommended ${str(j.show, 40)}`],
                 gig: ['gigs', 'fa-briefcase', num(j.tip) > 0 ? `You got a $${num(j.tip)} tip!` : 'Gig update'], pet: ['pet', 'fa-paw', 'Your pet did something'],
             }[k.kind];
             if (n && isPhoneAppInstalled(n[0])) out.push({ app: n[0], icon: n[1], text: n[2] });
@@ -851,6 +854,7 @@ export function dpInjectBlock() {
     tag('health', 'HEALTH: if {{user}} gets hurt, sick or better: <!--tel:health:{"event":"sprained ankle","status":"new|better|healed","note":""}-->');
     tag('music', 'MUSIC: a character sending {{user}} a song: <!--tel:song:{"from":"name","title":"","artist":"","note":""}-->');
     tag('stocks', 'MARKETS: big market news in the story: <!--tel:stock:{"symbol":"TSLA","move":-12,"note":"why"}--> (move is a percent).');
+    tag('netflix', 'NETFLIX: a character recommending a show to {{user}}: <!--tel:nf:{"from":"name","show":"made-up title","note":""}-->; someone on {{user}}\'s account watching ahead without them: <!--tel:nf:{"from":"name","show":"","type":"ahead","note":""}-->');
     tag('burner', 'BURNER: someone texting {{user}}\'s anonymous burner number: <!--tel:burner:{"from":"name or unknown","text":""}-->');
     if (lines.length) lines.unshift('EXTRA PHONE APP TAGS (hidden, optional, only when the story really does this):');
     const state = [];
@@ -863,6 +867,7 @@ export function dpInjectBlock() {
     if (on('horoscope') && g.sign) state.push(`{{user}} is a ${g.sign}.`);
     if (on('dreams')) { const d = g.dreams.filter((x) => x.haunt).slice(0, 2); if (d.length) state.push(`Dreams {{user}} had that may echo subtly as omens: ${d.map((x) => `"${x.text.slice(0, 160)}"`).join(' / ')}.`); }
     if (on('stores') || on('food')) { const s = dpState(); const open = g.orders.filter((o) => orderStatus(o, s) !== 'delivered' && o.chatLength > chatLen() - 12).slice(0, 3); if (open.length) state.push(`Deliveries on the way to {{user}}: ${open.map((o) => `${o.items} from ${o.store}`).join('; ')}.`); }
+    if (on('netflix')) { const t = nfInjectState(); if (t) state.push(t); }
     const acts = g.log.filter((x) => fresh(x) && on(x.app)).slice(-8).map((x) => `- {{user}} ${x.text}`);
     if (!lines.length && !state.length && !acts.length) return '';
     const out = [...lines];

@@ -1,6 +1,7 @@
 // Screens for Destani's Phone's extra apps (data and logic in destani.js).
 import * as D from './destani.js';
 import { petSvg } from './pets.js';
+import * as N from './netflix.js';
 import { getBank, fmtMoney } from './bank.js';
 
 export const DP_APPS = D.DP_APPS;
@@ -14,7 +15,7 @@ const fmtNum = (n) => (n >= 1000 ? n.toLocaleString('en-US', { maximumFractionDi
 
 const TITLES = { stores: 'Stores', food: 'DoorDash', music: 'Music', findmy: 'Find My', camera: 'Camera', weather: 'Weather', health: 'Health', burner: 'Burner', snoop: 'Snoop',
     cash: 'Cash App', stocks: 'Stocks & Crypto', bets: 'Bets', gigs: 'Gigs', horoscope: 'Horoscope', tod: 'Truth or Dare', pet: 'Pet', voicemail: 'Voicemail', cryptids: 'Cryptid Map',
-    dreams: 'Dream Journal', exfiles: 'Ex Files', closet: 'Closet', scratch: 'Scratch-Offs' };
+    dreams: 'Dream Journal', exfiles: 'Ex Files', closet: 'Closet', scratch: 'Scratch-Offs', netflix: 'Netflix' };
 
 // ---------- building blocks ----------
 const tabs = (list, cur) => `<div class="dp-tabs" role="tablist">${list.map(([id, label, badge]) => `<button type="button" role="tab" aria-selected="${id === cur}" data-tab="${id}">${label}${badge ? `<span class="dp-badge">${badge}</span>` : ''}</button>`).join('')}</div>`;
@@ -625,7 +626,128 @@ function setupFoil(cv, onDone) {
     cv.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 }
 
-const RENDER = { stores: renderShop('stores'), food: renderShop('food'), music: renderMusic, findmy: renderFindMy, camera: renderCamera, weather: renderWeather, health: renderHealth,
+
+// ---------- Netflix ----------
+function renderNetflix(screen, api, h) {
+    const n = N.nf(); const s = D.dpState();
+    N.absorbRecs(s.nf);
+    const v = ui.view.netflix || '';
+    const poster = (sh, cls = '') => sh ? `<button type="button" class="dp-nf-poster ${cls} ${sh.haunted ? 'haunted' : ''}" style="--h:${sh.hue}" data-do="show" data-arg="${sh.id}"><span class="dp-nf-n">N</span><b>${esc(sh.title)}</b><small>${esc(sh.genre)}</small></button>` : '';
+    const rowOf = (title, ids) => (ids?.length ? `<div class="dp-sub">${title}</div><div class="dp-nf-row">${ids.map((id) => poster(N.findShow(id))).join('')}</div>` : '');
+    const tabList = [['home', 'Home'], ['list', 'My List', n.list.length || ''], ['profiles', 'Profiles'], ['account', 'Account']];
+    h.do.show = (id) => { ui.view.netflix = 'show:' + id; ui.nfSeason = 1; ui.nfRecap = ''; api.render(); };
+    h.do.play = (arg) => { const [id, se, ep] = String(arg).split(':'); act(api, () => { N.startWatching(id, Number(se) || 1, Number(ep) || 1); ui.view.netflix = 'now'; }); };
+    h.do.now = () => { ui.view.netflix = 'now'; api.render(); };
+    h.do.mylist = (id) => act(api, () => N.toggleList(id), (on) => (on ? 'Added to My List' : 'Removed from My List'), 'fa-list');
+
+    // ----- show page -----
+    if (v.startsWith('show:')) {
+        const sh = N.findShow(v.slice(5));
+        if (!sh) { ui.view.netflix = null; return renderNetflix(screen, api, h); }
+        const se = Math.min(ui.nfSeason || 1, sh.seasons);
+        const w = n.watching?.showId === sh.id ? n.watching : null;
+        const lastEp = n.history.find((x) => x.showId === sh.id);
+        const eps = Array.from({ length: sh.movie ? 1 : sh.eps }, (_, i) => i + 1);
+        const rc = (ep) => n.recaps[`${sh.id}:${se}:${ep}`];
+        const body = `<div class="dp-nf-hero ${sh.haunted ? 'haunted' : ''}" style="--h:${sh.hue}"><span class="dp-nf-n">N</span><h2>${esc(sh.title)}</h2></div>
+            <div class="dp-nf-meta"><b class="dp-pos">${sh.haunted ? '??% match' : `${sh.match}% match`}</b><span>${sh.year || '????'}</span><span class="dp-nf-mat">${esc(sh.maturity)}</span><span>${sh.movie ? `${sh.mins} min` : `${sh.seasons} season${sh.seasons > 1 ? 's' : ''}`}</span><span>${esc(sh.genre)}</span></div>
+            ${sh.haunted ? `<p class="dp-nf-ghost">${ic('fa-eye')} Only you can see this one. It isn't in anyone else's app.</p>` : ''}
+            ${sh.recBy ? `<p class="dp-nf-rec">${ic('fa-heart')} Recommended by <b>${esc(sh.recBy)}</b>${sh.recNote ? `: “${esc(sh.recNote)}”` : ''}</p>` : ''}
+            <p class="dp-nf-desc">${esc(sh.desc)}</p>
+            <div class="dp-2col">${btn(`${ic('fa-play')} ${w ? 'Resume' : lastEp ? `Play S${lastEp.season}:E${lastEp.ep}` : 'Play'}`, w ? 'now' : 'play', `${sh.id}:${lastEp?.season || 1}:${lastEp?.ep || 1}`, 'dp-nf-play dp-wide')}${btn(`${ic(N.inList(sh.id) ? 'fa-check' : 'fa-plus')} My List`, 'mylist', sh.id, 'dp-wide')}</div>
+            ${sh.movie ? '' : `${sh.seasons > 1 ? `<div class="dp-chips">${Array.from({ length: sh.seasons }, (_, i) => `<button type="button" class="dp-chipbtn ${se === i + 1 ? 'on' : ''}" data-do="season" data-arg="${i + 1}">Season ${i + 1}</button>`).join('')}</div>` : ''}
+            <div class="dp-sub">Episodes</div><div class="dp-list">${eps.map((ep) => `<div class="dp-card dp-nf-ep"><div class="dp-nf-ephead"><span class="dp-nf-thumb" style="--h:${(sh.hue + ep * 23) % 360}">${ep}</span><div><b>${rc(ep) ? esc(rc(ep).title) : `Episode ${ep}`}</b><small>${sh.mins} min${n.history.some((x) => x.showId === sh.id && x.season === se && x.ep === ep) ? ' · watched' : ''}</small></div>
+                <button type="button" class="dp-iconbtn" data-do="recap" data-arg="${ep}" title="Recap" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'rc' + ep ? ic('fa-spinner fa-spin') : ic('fa-book-open')}</button><button type="button" class="dp-iconbtn" data-do="play" data-arg="${sh.id}:${se}:${ep}" title="Play">${ic('fa-play')}</button></div>
+                ${ui.nfRecap === `${se}:${ep}` && rc(ep) ? `<p class="dp-nf-recap">${esc(rc(ep).text)}${rc(ep).cliff ? `<br><i>${esc(rc(ep).cliff)}</i>` : ''}</p>` : ''}</div>`).join('')}</div>`}`;
+        h.do.season = (x) => { ui.nfSeason = Number(x); ui.nfRecap = ''; api.render(); };
+        h.do.recap = (ep) => { if (n.recaps[`${sh.id}:${se}:${ep}`]) { ui.nfRecap = ui.nfRecap === `${se}:${ep}` ? '' : `${se}:${ep}`; api.render(); return; } ui.nfRecap = `${se}:${ep}`; busy(api, 'rc' + ep, () => N.recap(sh.id, se, Number(ep))); };
+        return shell(screen, 'netflix', body, { title: 'Netflix', back: 'show' });
+    }
+
+    // ----- now playing -----
+    if (v === 'now') {
+        const w = n.watching; const sh = w && N.findShow(w.showId);
+        if (!w || !sh) { ui.view.netflix = null; return renderNetflix(screen, api, h); }
+        const p = N.progress(w); const left = Math.max(0, Math.round(sh.mins * (100 - p) / 100));
+        const adOn = w.ads && p < 3;
+        const body = `<div class="dp-nf-screen ${sh.haunted ? 'haunted' : ''}" style="--h:${sh.hue}">${adOn ? `<div class="dp-nf-ad"><span>Ad · 0:15</span><b>Night Owl Diner: pie till 4 AM</b>${btn('Skip ad', 'skipad', '', 'dp-small')}</div>` : `<span class="dp-nf-n big">N</span>`}
+                ${!adOn && p < 8 ? btn('Skip Intro', 'skip', '', 'dp-nf-skip dp-small') : ''}</div>
+            <h2 class="dp-nf-nowtitle">${esc(sh.title)}</h2><p class="dp-nf-nowsub">${sh.movie ? 'Movie' : `S${w.season}:E${w.ep}`}${n.recaps[`${sh.id}:${w.season}:${w.ep}`] ? ` · ${esc(n.recaps[`${sh.id}:${w.season}:${w.ep}`].title)}` : ''}</p>
+            <div class="dp-nf-bar"><i style="width:${p.toFixed(1)}%"></i></div><div class="dp-nf-time"><span>${Math.round(sh.mins * p / 100)} min</span><span>${p >= 100 ? 'Finished' : `${left} min left`}</span></div>
+            <div class="dp-controls"><button type="button" data-do="stop" aria-label="Stop">${ic('fa-stop')}</button><button type="button" class="dp-play" data-do="pause" aria-label="Pause">${ic(w.paused ? 'fa-play' : 'fa-pause')}</button>${sh.movie ? '' : `<button type="button" data-do="next" aria-label="Next episode">${ic('fa-forward-step')}</button>`}</div>
+            <p class="dp-hint">${w.paused ? 'Paused.' : 'It keeps playing as the story goes on. People nearby can see what\'s on.'}</p>
+            <div class="dp-card dp-form">${w.with ? `<div class="dp-nf-with">${ic(w.chill ? 'fa-couch' : 'fa-users')} ${w.chill ? 'Netflix and chill' : 'Watch Party'} with <b>${esc(w.with)}</b></div>` : '<div class="dp-sub">Watch with someone</div>'}
+                <input list="dp-people" id="dp-nf-who" placeholder="Who? (pick or type a name)" value="${esc(w.with || '')}" autocomplete="off">${peopleList()}
+                <div class="dp-2col">${btn(`${ic('fa-users')} Watch Party`, 'party', '', 'dp-primary dp-wide')}${btn(`${ic('fa-couch')} Netflix and chill`, 'chill', '', 'dp-wide')}</div></div>`;
+        const who = () => screen.querySelector('#dp-nf-who')?.value || '';
+        h.do.pause = () => act(api, () => N.togglePause());
+        h.do.skip = () => act(api, () => N.skipIntro());
+        h.do.skipad = () => act(api, () => N.skipAd());
+        h.do.next = () => act(api, () => N.nextEpisode(), (r) => (r ? `Next: S${r.season}:E${r.ep}` : 'That was the last episode'), 'fa-forward-step');
+        h.do.stop = () => act(api, () => { N.stopWatching(); ui.view.netflix = null; });
+        h.do.party = () => act(api, () => N.watchParty(who()), 'Watch Party started', 'fa-users');
+        h.do.chill = () => act(api, () => N.netflixAndChill(who()), 'Couch time', 'fa-couch');
+        return shell(screen, 'netflix', body, { title: 'Now Playing', back: 'now' });
+    }
+
+    // ----- a profile on your account -----
+    if (v.startsWith('profile:')) {
+        const name = v.slice(8); const pr = n.profiles[D.norm(name)];
+        const body = `<div class="dp-nf-prohead"><span class="dp-nf-avatar" style="--h:${D.hash32(name) % 360}">${esc(name.slice(0, 1))}</span><h2>${esc(name)}</h2>${pr?.vibe ? `<p>${esc(pr.vibe)}</p>` : ''}</div>
+            ${pr ? `<div class="dp-sub">Continue Watching for ${esc(name)}</div><div class="dp-list">${pr.items.map((x) => row(`<span class="dp-nf-thumb" style="--h:${D.hash32(x.title) % 360}">N</span>`, esc(x.title), `${esc(x.genre)}${x.progress ? ` · ${esc(x.progress)}` : ''}${x.when ? ` · ${esc(x.when)}` : ''}${x.note ? `<br><i>${esc(x.note)}</i>` : ''}`)).join('')}</div>` : empty('fa-user-secret', `Peek at ${esc(name)}'s profile`, 'See what they\'ve been watching. They won\'t know.')}
+            ${btn(`${ui.busy === 'pro' ? ic('fa-spinner fa-spin') : ic('fa-eye')} ${pr ? 'Look again' : 'Open their Continue Watching'}`, 'peek', name, 'dp-primary dp-wide')}`;
+        h.do.peek = (nm) => busy(api, 'pro', () => N.snoopProfile(nm));
+        return shell(screen, 'netflix', body, { title: 'Profiles', back: 'profile' });
+    }
+
+    const cur = tabOf('netflix', 'home');
+    let body = '';
+    if (cur === 'home') {
+        const r = n.rows; const ghost = N.haunted();
+        const drama = N.aheadDrama(s.nf.filter((x) => x.type === 'ahead'));
+        const w = n.watching; const wsh = w && N.findShow(w.showId);
+        body = `${!N.plan() ? `<div class="dp-card dp-nf-noplan">${ic('fa-circle-info')} Pick a plan in <b>Account</b> to start watching. You can browse for free.</div>` : ''}
+            <form class="dp-search" data-form="search"><span>${ic('fa-magnifying-glass')}</span><input name="q" placeholder="Shows, movies, moods…" autocomplete="off"><button class="dp-btn dp-primary" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'search' ? ic('fa-spinner fa-spin') : 'Search'}</button></form>
+            ${drama ? `<div class="dp-card dp-nf-drama"><b>${ic('fa-triangle-exclamation')} Who's been watching?</b><p><b>${esc(drama.who)}</b> ${esc(drama.note)} on <i>${esc(drama.title)}</i>.</p><div class="dp-2col">${btn('Call them out', 'callout', '', 'dp-primary dp-wide')}${btn('Let it go', 'letgo', '', 'dp-wide')}</div></div>` : ''}
+            ${wsh ? `<button type="button" class="dp-card dp-nf-continue" data-do="now"><span class="dp-nf-thumb" style="--h:${wsh.hue}">N</span><span><b>${esc(wsh.title)}</b><small>${wsh.movie ? 'Movie' : `S${w.season}:E${w.ep}`}${w.with ? ` · with ${esc(w.with)}` : ''}</small><span class="dp-nf-bar small"><i style="width:${N.progress(w).toFixed(1)}%"></i></span></span>${ic('fa-play')}</button>` : ''}
+            ${ghost ? `<div class="dp-sub dp-nf-ghostlabel">Recommended for you</div><button type="button" class="dp-card dp-nf-haunt" data-do="show" data-arg="${ghost.id}"><span class="dp-nf-n">N</span><span><b>${esc(ghost.title)}</b><small>${esc(ghost.desc)}</small></span></button>` : ''}
+            ${n.searches.map((x) => rowOf(`Results for “${esc(x.query)}”`, x.ids)).join('')}
+            ${r.trending?.length ? `${rowOf(`Trending in ${esc(r.town || 'your town')}`, r.trending)}${rowOf(r.because ? `Because you watched ${esc(r.because)}` : 'Picked for you', r.becauseIds)}
+                ${N.isMidnight() ? rowOf(`${ic('fa-moon')} Midnight picks`, r.midnight) : `<div class="dp-card dp-nf-locked">${ic('fa-moon')} <b>Midnight picks</b><small>This row only shows up after midnight.</small></div>`}
+                ${btn(`${ui.busy === 'home' ? ic('fa-spinner fa-spin') : ic('fa-rotate')} New shows`, 'load', '', 'dp-wide')}`
+            : empty('fa-film', 'What are we watching?', 'Shows from your story\'s world, made up just for you.', btn(`${ui.busy === 'home' ? ic('fa-spinner fa-spin') : ic('fa-wand-magic-sparkles')} Load shows`, 'load', '', 'dp-primary'))}`;
+        h.do.load = () => busy(api, 'home', () => N.loadHome());
+        h.form.search = (d) => busy(api, 'search', () => N.searchShows(d.q));
+        h.do.callout = () => act(api, () => N.settleDrama(drama, true), `Called out ${drama.who}`, 'fa-bullhorn');
+        h.do.letgo = () => act(api, () => N.settleDrama(drama, false));
+    } else if (cur === 'list') {
+        const shows = n.list.map(N.findShow).filter(Boolean);
+        body = shows.length ? `<div class="dp-nf-grid">${shows.map((x) => poster(x)).join('')}</div>
+            ${shows.some((x) => x.recBy) ? `<div class="dp-sub">From friends</div><div class="dp-list">${shows.filter((x) => x.recBy).map((x) => row('fa-heart', esc(x.title), `${esc(x.recBy)}${x.recNote ? `: “${esc(x.recNote)}”` : ''}`)).join('')}</div>` : ''}`
+            : empty('fa-list', 'Your list is empty', 'Tap + My List on any show. Shows people recommend in the story land here too.');
+    } else if (cur === 'profiles') {
+        const ps = N.profiles();
+        body = `<h3 class="dp-nf-who">Who's watching?</h3><div class="dp-nf-profiles"><div class="dp-nf-prof"><span class="dp-nf-avatar me">${esc(D.storyName().slice(0, 1))}</span><b>${esc(D.storyName())}</b></div>
+            ${ps.map((p) => `<button type="button" class="dp-nf-prof ${p.kicked ? 'kicked' : ''}" data-do="profile" data-arg="${esc(p.name)}"><span class="dp-nf-avatar" style="--h:${p.hue}">${esc(p.name.slice(0, 1))}</span><b>${esc(p.name)}</b>${p.kicked ? '<small>kicked off</small>' : ''}</button>`).join('')}</div>
+            ${ps.length ? '<p class="dp-hint">Tap a profile to see their Continue Watching.</p>' : empty('fa-user-group', 'Just you so far', 'People you text show up here as profiles on your account.')}`;
+        h.do.profile = (nm) => { ui.view.netflix = 'profile:' + nm; api.render(); };
+    } else {
+        const pl = N.plan(); const st = N.stats(); const ps = N.profiles();
+        body = `<div class="dp-sub">Your plan</div><div class="dp-list">${N.PLANS.map((p) => `<button type="button" class="dp-card dp-nf-plan ${pl?.id === p.id ? 'on' : ''}" data-do="plan" data-arg="${p.id}"><span><b>${p.name}</b><small>${p.note}</small></span><b>${usd(p.price)}<small>/mo</small></b>${pl?.id === p.id ? ic('fa-circle-check') : ''}</button>`).join('')}</div>
+            <p class="dp-hint">${pl ? `Billed monthly from your Bank. It shows up there as a monthly bill.` : 'Pick a plan to start watching. The first month is charged now.'}</p>
+            ${pl ? btn('Cancel membership', 'cancel', '', 'dp-danger dp-wide') : ''}
+            <div class="dp-sub">Your watching</div><div class="dp-card dp-nf-stats"><div><b>${st.hours}</b><small>hours this week</small></div><div><b>${st.episodes}</b><small>plays this week</small></div><div><b>${esc(st.topGenre || '—')}</b><small>top genre</small></div></div>
+            ${st.most ? `<div class="dp-card">${row('fa-trophy', esc(st.most), `Most watched · ${st.count} play${st.count > 1 ? 's' : ''}`, st.rewatched ? '<span class="dp-nf-badge">Most rewatched</span>' : '')}</div>` : ''}
+            <div class="dp-sub">Who has your password</div>${ps.length ? `<div class="dp-list">${ps.map((p) => row(`<span class="dp-nf-avatar small" style="--h:${p.hue}">${esc(p.name.slice(0, 1))}</span>`, esc(p.name), p.kicked ? 'Kicked off' : 'Watching on your account', btn(p.kicked ? 'Let back on' : 'Kick off', p.kicked ? 'unkick' : 'kick', p.name, p.kicked ? 'dp-small' : 'dp-small dp-danger'))).join('')}</div>` : '<p class="dp-hint">Nobody else yet.</p>'}`;
+        h.do.plan = (id) => act(api, () => N.subscribe(id), (p) => `${p.name}: ${usd(p.price)}/mo`, 'fa-film');
+        h.do.cancel = () => act(api, () => N.cancelPlan(), 'Membership cancelled', 'fa-film');
+        h.do.kick = (nm) => act(api, () => N.kick(nm, true), `${nm} is kicked off`, 'fa-user-slash');
+        h.do.unkick = (nm) => act(api, () => N.kick(nm, false), `${nm} is back on`, 'fa-user-check');
+    }
+    return shell(screen, 'netflix', body, { tabList, cur });
+}
+
+const RENDER = { netflix: renderNetflix, stores: renderShop('stores'), food: renderShop('food'), music: renderMusic, findmy: renderFindMy, camera: renderCamera, weather: renderWeather, health: renderHealth,
     burner: renderBurner, snoop: renderSnoop, cash: renderCash, stocks: renderStocks, bets: renderBets, gigs: renderGigs, horoscope: renderHoroscope, tod: renderTod, pet: renderPet,
     voicemail: renderVoicemail, cryptids: renderCryptids, dreams: renderDreams, exfiles: renderExes, closet: renderCloset, scratch: renderScratch };
 

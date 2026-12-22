@@ -1,7 +1,7 @@
 # Destani’s Phone
 
 A phone for your SillyTavern chats, built on Phone-ST by Delidgi1.
-Text, call, post and shop from a phone that lives in your story, plus 22 extra apps, 8 photo themes
+Text, call, post and shop from a phone that lives in your story, plus 23 extra apps, 8 photo themes
 and a spooky chat button.
 
 ## Install (SillyTavern)
@@ -23,6 +23,7 @@ Amazon, Safari, Notes, Calendar, Bank, App Store, Settings, Appearance.
 
 | App | What it does |
 |---|---|
+| Netflix | Shows made up for your story's world: trending in your town, search, My List, episode recaps, Watch Party and Netflix and chill, a Now Playing screen, peeking at other people's profiles, kicking people off your password, "who watched ahead?" drama, midnight-only horror picks, haunted recommendations only you can see, your watch stats, and a monthly plan billed from your Bank |
 | Spotify | Make a playlist for any mood, play songs, play them out loud so people nearby hear |
 | DoorDash | Search any food; restaurants near you in the story come up; order and it arrives in the story |
 | Stores | Search anything ("weed delivery", "flowers"); local stores with menus come up; order and pay |

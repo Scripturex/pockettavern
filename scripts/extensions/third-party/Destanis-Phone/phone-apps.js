@@ -19,6 +19,7 @@ export const PHONE_APPS = [
     ['calendar','Календарь','Calendar','fa-calendar-days','#cc8293','Планы и события','Plans and events'],
     ['events','Ивенты','Events','gp-event-sparkles','#ae8acb','События и предложения','Story events and offers'],
     ['music','Spotify','Spotify','fa-spotify','#1db954','Плейлисты и музыка','Playlists and music'],
+    ['netflix','Netflix','Netflix','fa-film','#e50914','Сериалы и фильмы','Shows, movies and watch parties'],
     ['food','DoorDash','DoorDash','fa-burger','#ff3008','Доставка еды','Food delivery'],
     ['findmy','Локатор','Find My','fa-location-crosshairs','#34c759','Где твои люди','Where your people are'],
     ['camera','Камера','Camera','fa-camera','#5b5b66','Камера и фото','Camera and photos'],
@@ -60,6 +61,6 @@ export function phoneAppInstalled(settings,id){
 export function phoneTagApp(kind){
     return ({sms:'list',out:'list',contact:'contacts',call:'phone',tweet:'tw',insta:'ig',igdm:'ig',igact:'ig',ignotify:'ig',igstory:'ig',
         chan:'chans',anon:'chans',anonbust:'chans',plan:'calendar',bank:'bank',
-        vm:'voicemail',burner:'burner',cash:'cash',ex:'exfiles',cryptid:'cryptids',wx:'weather',loc:'findmy',delivery:'stores',gig:'gigs',health:'health',song:'music',stock:'stocks',pet:'pet'})[kind.toLowerCase()]||null;
+        vm:'voicemail',burner:'burner',cash:'cash',ex:'exfiles',cryptid:'cryptids',wx:'weather',loc:'findmy',delivery:'stores',gig:'gigs',health:'health',song:'music',stock:'stocks',pet:'pet',nf:'netflix'})[kind.toLowerCase()]||null;
 }
 export function phonePlatformApp(platform){return ({twitter:'tw',instagram:'ig',onlyfans:'of',channel:'chans',channels:'chans',phone:'events',web:'browser',map:'maps'})[platform]||phoneAppId(platform);}
