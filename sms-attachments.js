@@ -15,7 +15,7 @@ export function setSmsAttachment(key,value){const owner=getMeta();if(!drafts.has
 export function openSmsAttachments(host,thread,api) {
     const owner=getMeta(),phoneApp=phoneAppForThread(thread.key),view='thread:'+thread.key;
     const current=shade=>getMeta()===owner&&shade.isConnected&&isPhoneAppInstalled(phoneApp);
-    const shade=openPhoneSheet(host,L('Прикрепить','Attach'),'<div class="gp-sms-photo-menu"><button type="button" data-photo-pick><i class="fa-solid fa-image"></i><span>'+L('Фото, видео или GIF','Photo, video or GIF')+'</span></button><button type="button" data-photo-create><i class="gp-event-sparkles"></i><span>'+L('Создать по описанию','Create from description')+'</span></button><input type="file" data-photo-file multiple accept="image/*,video/mp4,video/webm,video/quicktime" hidden><p role="status" data-photo-status></p></div>',view);
+    const shade=openPhoneSheet(host,L('Прикрепить','Attach'),'<div class="gp-sms-photo-menu"><button type="button" data-photo-create><i class="fa-solid fa-wand-magic-sparkles"></i><span>'+L('Создать фото','Generate a photo')+'</span></button><button type="button" data-photo-pick><i class="fa-solid fa-image"></i><span>'+L('Фото, видео или GIF','Photo, video or GIF')+'</span></button><input type="file" data-photo-file multiple accept="image/*,video/mp4,video/webm,video/quicktime" hidden><p role="status" data-photo-status></p></div>',view);
     const input=shade.querySelector('[data-photo-file]');
     const stickers=document.createElement('button');stickers.type='button';stickers.innerHTML='<i class="fa-regular fa-face-smile"></i><span>'+L('Стикеры','Stickers')+'</span>';shade.querySelector('.gp-sms-photo-menu').insertBefore(stickers,input);
     stickers.onclick=()=>{if(!current(shade))return;openStickerPicker(host,{phoneApp,view,selected:attachment=>{if(getMeta()!==owner)return;setSmsAttachment(thread.key,attachment);api.attached();}});};
@@ -34,21 +34,32 @@ export function openSmsAttachments(host,thread,api) {
 
 export function openSmsImageCreator(host,thread,api) {
     const owner=getMeta(),phoneApp=phoneAppForThread(thread.key),key='sms-photo-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
-    const shade=openPhoneSheet(host,L('Фото по описанию','Photo from description'),'<form class="gp-group-composer gp-sms-photo-form"><label>'+L('Что должно быть на фото','What should be in the photo')+'<textarea name="description" maxlength="2000" rows="4" required placeholder="'+L('Например: чашка кофе у окна, вечерний свет','For example: a cup of coffee by the window, evening light')+'"></textarea></label><label>'+L('Формат','Format')+'<select name="aspect"><option value="1:1">1:1</option><option value="9:16">9:16</option><option value="16:9">16:9</option></select></label><p role="status" data-photo-status></p><div class="gp-sms-photo-preview" data-photo-preview hidden></div><div class="gp-sms-photo-actions"><button type="submit" class="gp-web-primary" data-photo-generate>'+L('Создать фото','Generate photo')+'</button><button type="button" class="gp-web-textbutton" data-photo-cancel hidden>'+L('Остановить','Stop')+'</button><button type="button" class="gp-web-primary" data-photo-attach hidden>'+L('Прикрепить','Attach')+'</button></div></form>','thread:'+thread.key);
+    const shade=openPhoneSheet(host,L('Создать фото','Generate a photo'),'<form class="gp-group-composer gp-sms-photo-form"><label>'+L('Что должно быть на фото','What should be in the photo')+'<textarea name="description" maxlength="2000" rows="4" required placeholder="'+L('Например: чашка кофе у окна, вечерний свет','For example: a cup of coffee by the window, evening light')+'"></textarea></label><div class="gp-sms-photo-ideas">'+[[L('Селфи','Selfie'),L('Селфи: я, как выгляжу прямо сейчас','A selfie of me, how I look right now')],[L('Зеркало','Mirror pic'),L('Фото в зеркале: я в полный рост, в том, что на мне сейчас','A mirror pic of me, full body, in what I\'m wearing right now')],[L('Мой образ','My outfit'),L('Мой образ сегодня, фото сверху вниз','My outfit today, shot from above')],[L('Где я','Where I am'),L('Вид вокруг: где я сейчас','The view around me, where I am right now')],[L('Еда','Food'),L('То, что я сейчас ем или пью','What I\'m eating or drinking right now')],[L('Питомец','Pet'),L('Мой питомец','My pet')]].map(([label,text])=>'<button type="button" data-photo-idea="'+esc(text)+'">'+esc(label)+'</button>').join('')+'</div><label>'+L('Формат','Format')+'<select name="aspect"><option value="1:1">1:1</option><option value="9:16">9:16</option><option value="16:9">16:9</option></select></label><p role="status" data-photo-status></p><div class="gp-sms-photo-preview" data-photo-preview hidden></div><div class="gp-sms-photo-actions"><button type="submit" class="gp-web-primary" data-photo-generate>'+L('Создать фото','Generate photo')+'</button><button type="button" class="gp-web-textbutton" data-photo-cancel hidden>'+L('Остановить','Stop')+'</button><button type="button" class="gp-web-primary" data-photo-attach hidden>'+L('Прикрепить','Attach')+'</button></div></form>','thread:'+thread.key);
     const form=shade.querySelector('form'),status=shade.querySelector('[data-photo-status]'),generate=shade.querySelector('[data-photo-generate]'),attach=shade.querySelector('[data-photo-attach]'),cancel=shade.querySelector('[data-photo-cancel]');
-    let busy=false,result=null,revision=0;
+    let busy=false,result=null,revision=0,pocketAbort=null;
     const current=()=>getMeta()===owner&&shade.isConnected&&isPhoneAppInstalled(phoneApp);
-    shade.cleanup=()=>{revision++;cancelImageGen(key);};
-    cancel.onclick=()=>{revision++;cancelImageGen(key);status.textContent=L('Останавливаю…','Stopping…');};
+    shade.cleanup=()=>{revision++;cancelImageGen(key);pocketAbort?.abort();};
+    shade.querySelectorAll('[data-photo-idea]').forEach(b=>b.onclick=()=>{if(busy)return;form.elements.description.value=b.dataset.photoIdea;if(/selfie|mirror|outfit|селфи|зеркал|образ/i.test(b.dataset.photoIdea))form.elements.aspect.value='9:16';form.elements.description.focus();});
+    cancel.onclick=()=>{revision++;cancelImageGen(key);pocketAbort?.abort();status.textContent=L('Останавливаю…','Stopping…');};
     form.onsubmit=async event=>{
         event.preventDefault();if(busy||!current())return;
         const description=form.elements.description.value.trim();if(!description)return;
         const request=++revision,active=()=>current()&&request===revision;
         busy=true;generate.disabled=true;attach.disabled=true;cancel.hidden=false;form.elements.description.disabled=true;form.elements.aspect.disabled=true;status.textContent=L('Готовлю изображение…','Preparing image…');
         try{
-            if(!await isImageGenAvailable())throw new Error(L('Настрой подключение для картинок в настройках телефона.','Configure the image connection in phone settings.'));
-            if(!active())return;
-            const image=await generatePostImage({ak:'user',author:getUserName(),kind:'ig',imgDesc:description,aspect:form.elements.aspect.value},text=>{if(active())status.textContent=text;},key,{phoneApp,regeneratePrompt:true,descriptionOnly:true});
+            let image;
+            const pocket=SillyTavern.getContext()?.pocketTavernImage;
+            if(await isImageGenAvailable()){
+                if(!active())return;
+                image=await generatePostImage({ak:'user',author:getUserName(),kind:'ig',imgDesc:description,aspect:form.elements.aspect.value},text=>{if(active())status.textContent=text;},key,{phoneApp,regeneratePrompt:true,descriptionOnly:true});
+            }else if(typeof pocket==='function'){
+                // PocketTavern: use the app's own image generator (Settings → Extensions → Image generation).
+                const ctrl=new AbortController();pocketAbort=ctrl;
+                status.textContent=L('Пишу описание и рисую…','Writing the picture and drawing it…');
+                image=await pocket(description,{aspect:form.elements.aspect.value,signal:ctrl.signal});
+                if(!active())return;
+                image=await persistPhoto(image,'sms_photo');
+            }else throw new Error(L('Настрой подключение для картинок в настройках телефона.','Set up image generation first: in the phone go to Settings → Image generation.'));
             if(!active())return;
             result={image,description};const preview=shade.querySelector('[data-photo-preview]');preview.innerHTML='<img src="'+esc(image)+'" alt="'+esc(description)+'">';preview.hidden=false;attach.hidden=false;generate.textContent=L('Другой вариант','Another version');status.textContent=L('Фото готово. Нажми «Прикрепить», чтобы добавить его к сообщению.','Photo ready. Attach it to your message.');
         }catch(error){if(current())status.textContent=error.name==='ImageGenCancelled'||error.name==='AbortError'?L('Генерация остановлена.','Generation stopped.'):String(error.message||error);}
