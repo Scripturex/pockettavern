@@ -804,6 +804,46 @@ function renderObgyn(screen, api, h) {
         h.do.rmperiod = (x) => act(api, () => { O.removePeriod(Number(x)); ui.view.obgyn = null; }, 'Removed', 'fa-trash');
         return shell(screen, 'obgyn', body, { title: 'Log a day', back: 'day' });
     }
+    // ----- Customize: your own cycle, pregnancy and doctor details -----
+    if (v === 'custom') {
+        const cu = o.custom; const last = c.known ? c.last : null; const pr = o.pregnancy;
+        const pm = ui.obPregMode || (pr ? 'keep' : 'weeks');
+        const opt = (val, cur2, label) => `<option value="${val}" ${String(val) === String(cur2) ? 'selected' : ''}>${label}</option>`;
+        const body = `<p class="dp-hint">Set things the way they are in your story. Leave a box on Auto and the app works it out from what you log.</p>
+            <form class="dp-card dp-form" data-form="cyc"><div class="dp-sub">${ic('fa-droplet')} Your cycle</div>
+                <div class="dp-2col"><label>Last period started<input type="date" name="lastStart" value="${last ? O.dayToIso(last.start) : ''}"></label><label>It ended (optional)<input type="date" name="lastEnd" value="${last?.end != null ? O.dayToIso(last.end) : ''}"></label></div>
+                <label>Cycle length<select name="cycleLen">${opt(0, cu.cycleLen, `Auto${c.known && !cu.cycleLen ? ` (${c.len} days)` : ''}`)}${Array.from({ length: 43 }, (_, i) => i + 18).map((n) => opt(n, cu.cycleLen, `${n} days`)).join('')}</select></label>
+                <div class="dp-2col"><label>Period lasts<select name="periodLen">${opt(0, cu.periodLen, 'Auto')}${Array.from({ length: 12 }, (_, i) => i + 1).map((n) => opt(n, cu.periodLen, `${n} day${n > 1 ? 's' : ''}`)).join('')}</select></label>
+                <label>Ovulation<select name="luteal">${opt(0, cu.luteal, 'Auto (14 days before)')}${Array.from({ length: 11 }, (_, i) => i + 8).map((n) => opt(n, cu.luteal, `${n} days before period`)).join('')}</select></label></div>
+                <button class="dp-btn dp-primary dp-wide">Save cycle</button>
+                ${c.known ? `<small class="dp-meta">Next period ${esc(O.fmtLong(c.next))} · ovulation ${esc(O.fmtDay(c.ov))} · fertile ${esc(O.fmtDay(c.fertileFrom))}–${esc(O.fmtDay(c.fertileTo))}</small>` : ''}</form>
+            <form class="dp-card dp-form" data-form="past"><div class="dp-sub">${ic('fa-clock-rotate-left')} Add an earlier period</div>
+                <div class="dp-2col"><label>Started<input type="date" name="start" required></label><label>Ended<input type="date" name="end"></label></div><button class="dp-btn dp-wide">Add to history</button>
+                ${o.periods.length ? `<div class="dp-list">${[...o.periods].reverse().slice(0, 8).map((x) => row('fa-droplet', esc(O.fmtLong(x.start)), x.end != null ? `${x.end - x.start + 1} days` : 'no end logged', btn(ic('fa-trash'), 'rmp', x.start, 'dp-small'))).join('')}</div>` : ''}</form>
+            <form class="dp-card dp-form" data-form="preg"><div class="dp-sub">${ic('fa-baby')} Pregnancy</div>
+                <label class="dp-check"><input type="checkbox" name="pregnant" ${pr ? 'checked' : ''}> I’m pregnant</label>
+                <label>Set how far along by<select name="mode" data-pmode>${pr ? opt('keep', pm, `Keep as is (${p.week}w ${p.day}d, due ${O.fmtDay(p.due)})`) : ''}${opt('weeks', pm, 'Weeks and days')}${opt('due', pm, 'Due date')}${opt('lmp', pm, 'First day of last period')}${opt('conceived', pm, 'Conception date')}</select></label>
+                <div class="dp-2col" data-pf="weeks" ${pm === 'weeks' ? '' : 'hidden'}><label>Weeks<input type="number" name="weeks" min="0" max="42" value="${p ? p.week : ''}" placeholder="8"></label><label>Days<input type="number" name="days" min="0" max="6" value="${p ? p.day : ''}" placeholder="0"></label></div>
+                ${[['due', 'Due date', p?.due], ['lmp', 'First day of last period', p?.lmp], ['conceived', 'Conception date', p ? p.lmp + 14 : null]].map(([k, label, d]) => `<label data-pf="${k}" ${pm === k ? '' : 'hidden'}>${label}<input type="date" name="date_${k}" value="${d != null ? O.dayToIso(d) : ''}"></label>`).join('')}
+                <div class="dp-2col"><label>Babies<select name="babies">${opt(1, pr?.babies || 1, 'One')}${opt(2, pr?.babies || 1, 'Twins')}${opt(3, pr?.babies || 1, 'Triplets')}</select></label>
+                <label>Sex<select name="sex">${O.SEXES.map(([k, n]) => opt(k, pr?.sex || '', n)).join('')}</select></label></div>
+                <div class="dp-2col"><label>Baby’s name<input name="babyName" maxlength="40" value="${esc(pr?.babyName || '')}" placeholder="Not picked yet"></label><label>Bump nickname<input name="nickname" maxlength="40" value="${esc(pr?.nickname || '')}" placeholder="Peanut, Bean…"></label></div>
+                <label>Other parent<input name="parent" list="dp-people" value="${esc(pr?.parent || '')}" placeholder="Optional">${peopleList()}</label>
+                <button class="dp-btn dp-primary dp-wide">Save pregnancy</button></form>
+            <form class="dp-card dp-form" data-form="doc"><div class="dp-sub">${ic('fa-user-doctor')} Your doctor’s office</div>
+                <label>Doctor<input name="name" value="${esc(o.doctor.name)}"></label><label>Nurse<input name="nurse" value="${esc(o.doctor.nurse)}"></label><label>Office<input name="office" value="${esc(o.doctor.office)}"></label>
+                <button class="dp-btn dp-wide">Save office</button></form>
+            ${btn('Put cycle settings back on Auto', 'resetcyc', '', 'dp-wide')}`;
+        h.form.cyc = (d) => act(api, () => O.saveCycleSettings(d), 'Cycle saved', 'fa-droplet');
+        h.form.past = (d) => act(api, () => O.addPastPeriod(d.start, d.end), 'Added to your history', 'fa-clock-rotate-left');
+        h.do.rmp = (x) => act(api, () => O.removePeriod(Number(x)), 'Removed', 'fa-trash');
+        h.form.preg = (d) => act(api, () => O.savePregnancySettings({ ...d, date: d['date_' + d.mode] || '', mode: d.mode === 'keep' ? '' : d.mode, pregnant: !!d.pregnant }), (r) => (r ? `Saved: ${r.week} weeks ${r.day} days` : 'Pregnancy tracker off'), 'fa-baby');
+        h.form.doc = (d) => act(api, () => O.saveDoctor(d), 'Office saved', 'fa-user-doctor');
+        h.do.resetcyc = () => act(api, () => O.resetCycleSettings(), 'Back on Auto', 'fa-rotate');
+        const root = shell(screen, 'obgyn', body, { title: 'Customize', back: 'custom' });
+        root.querySelector('[data-pmode]')?.addEventListener('change', (e) => { ui.obPregMode = e.target.value; root.querySelectorAll('[data-pf]').forEach((el) => { el.hidden = el.dataset.pf !== e.target.value; }); });
+        return root;
+    }
     // ----- home pregnancy test -----
     if (v === 'hpt') {
         const left = ui.hptEnd ? Math.max(0, Math.ceil((ui.hptEnd - Date.now()) / 1000)) : 180;
@@ -831,7 +871,7 @@ function renderObgyn(screen, api, h) {
         const alerts = O.obAlerts();
         const ck = o.checks[t] || {};
         const hero = p
-            ? `<div class="dp-ob-hero preg"><div class="dp-ob-ring" style="--p:${p.pct}"><b>${p.week}</b><small>weeks</small></div><div><h2>Baby is the size of ${esc(p.fruit)}</h2><p>Week ${p.week}, day ${p.day} · trimester ${p.trimester}<br>Due ${esc(O.fmtLong(p.due))} · ${p.dueIn} days to go</p></div></div>`
+            ? `<div class="dp-ob-hero preg"><div class="dp-ob-ring" style="--p:${p.pct}"><b>${p.week}</b><small>weeks</small></div><div><h2>${esc(p.who)} is the size of ${esc(p.fruit)}</h2><p>Week ${p.week}, day ${p.day} · trimester ${p.trimester}<br>Due ${esc(O.fmtLong(p.due))} · ${p.dueIn} days to go</p></div></div>`
             : c.known
                 ? `<div class="dp-ob-hero ${c.onPeriod ? 'period' : c.late ? 'late' : c.fertile ? 'fertile' : ''}"><div class="dp-ob-ring" style="--p:${Math.min(100, c.cycleDay / c.len * 100)}"><b>${c.onPeriod ? c.periodDay : c.late ? c.late : Math.max(0, c.dueIn)}</b><small>${c.onPeriod ? 'period day' : c.late ? 'days late' : 'days left'}</small></div><div><h2>${c.onPeriod ? 'On your period' : c.late ? 'Your period is late' : c.fertile ? 'Fertile window' : 'Cycle day ' + c.cycleDay}</h2><p>Next period ${esc(O.fmtDay(c.next))} · ovulation ${esc(O.fmtDay(c.ov))}<br>${c.len}-day cycle</p></div></div>`
                 : `<div class="dp-card dp-form"><b>Start tracking</b><p class="dp-hint">When did your last period start?</p><input type="date" id="dp-ob-last" value="${O.dayToIso(t - 7)}">${btn('Save', 'firstperiod', '', 'dp-primary dp-wide')}</div>`;
@@ -872,7 +912,7 @@ function renderObgyn(screen, api, h) {
         } else {
             const k = o.kicks; const kOn = k.start && Date.now() - k.start < 2 * 3600e3; const cs = O.contractionStats(); const timing = o.contractions[0] && !o.contractions[0].end;
             const lastUs = o.ultrasounds[0]; const bump = o.bumps.find((x) => x.week === p.week);
-            body = `<div class="dp-ob-hero preg"><div class="dp-ob-ring" style="--p:${p.pct}"><b>${p.week}</b><small>weeks</small></div><div><h2>The size of ${esc(p.fruit)}</h2><p>Due ${esc(O.fmtLong(p.due))}</p></div></div>
+            body = `<div class="dp-ob-hero preg"><div class="dp-ob-ring" style="--p:${p.pct}"><b>${p.week}</b><small>weeks</small></div><div><h2>${esc(p.nickname || p.who)}: the size of ${esc(p.fruit)}${p.babies > 1 ? ' each' : ''}</h2><p>Due ${esc(O.fmtLong(p.due))}${p.babies > 1 ? ` · ${p.babies === 2 ? 'Twins' : 'Triplets'}` : ''}${p.sex && p.sex !== 'surprise' ? ` · ${esc(O.SEXES.find((x) => x[0] === p.sex)?.[1] || '')}` : ''}</p></div></div>
                 <div class="dp-sub">Ultrasounds</div>${o.ultrasounds.length ? `<div class="dp-us-row">${o.ultrasounds.slice(0, 6).map((u) => `<div class="dp-us-card">${usFan(u)}<small>${esc(u.caption || `Week ${u.week}`)}</small></div>`).join('')}</div>` : '<p class="dp-hint">Ultrasound photos from your visits show up here. Book one in the Portal tab.</p>'}
                 <div class="dp-sub">Bump photos</div><div class="dp-form"><input id="dp-ob-bumpcap" class="dp-ob-bumpcap" placeholder="Caption for this week's photo (optional)"></div><div class="dp-bump-row">${o.bumps.slice(0, 8).map((x) => `<div class="dp-bump" style="--w:${x.week}"><span class="dp-bump-fig"></span><b>${x.week}w</b>${x.caption ? `<small>${esc(x.caption)}</small>` : ''}</div>`).join('')}<button type="button" class="dp-bump add" data-do="bump">${ic(bump ? 'fa-rotate' : 'fa-camera')}<small>${bump ? 'Retake' : 'Week ' + p.week}</small></button></div>
                 ${p.week >= 20 ? `<div class="dp-sub">Kick counter</div><div class="dp-card dp-ob-kick"><button type="button" class="dp-ob-kickbtn" data-do="kick"><b>${kOn ? k.count : 0}</b><small>tap for each kick</small></button><p class="dp-hint">${kOn ? `Started ${Math.round((Date.now() - k.start) / 60000)} min ago.` : 'Count until you feel 10.'}${k.best ? ` Last time: 10 kicks in ${k.best} min.` : ''}</p>${kOn ? btn('Reset', 'kickreset', '', 'dp-small') : ''}</div>` : ''}
@@ -931,8 +971,9 @@ function renderObgyn(screen, api, h) {
         h.do.sec = (x) => { ui.obSec = x; api.render(); };
     }
     h.do.logday = (d) => { ui.view.obgyn = 'day:' + d; api.render(); };
+    h.do.custom = () => { ui.view.obgyn = 'custom'; ui.obPregMode = null; api.render(); };
     const unread = O.unreadMsgs();
-    return shell(screen, 'obgyn', body, { tabList: [['today', 'Today'], ['cycle', 'Cycle'], ['baby', p ? 'Pregnancy' : 'Baby'], ['portal', 'Portal', unread || '']], cur });
+    return shell(screen, 'obgyn', body, { extra: `<button type="button" class="gp-iconbtn" data-do="custom" aria-label="Customize" title="Customize">${ic('fa-sliders')}</button>`, tabList: [['today', 'Today'], ['cycle', 'Cycle'], ['baby', p ? 'Pregnancy' : 'Baby'], ['portal', 'Portal', unread || '']], cur });
 }
 
 const RENDER = { snap: renderSnap, door: renderDoor, tarot: renderTarot, couple: renderCouple, wedding: renderWedding, obgyn: renderObgyn, netflix: renderNetflix, stores: renderShop('stores'), food: renderShop('food'), music: renderMusic, findmy: renderFindMy, camera: renderCamera, weather: renderWeather, health: renderHealth,
