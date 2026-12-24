@@ -56,10 +56,11 @@ Amazon, Safari, Notes, Calendar, Bank, App Store, Settings, Appearance.
 ## Appearance
 
 **Themes:** Gilded Night (default), White Rose Cathedral, Cotton Candy Sky, Sunflower, Pomegranate,
-Green Haze, Misty Castle and Crimson Stag. Each uses its own photo, icon colors and font, and every app
+Green Haze, Misty Castle, Crimson Stag, Frog Meadow, Frog Pond, Diamond Moon, Starfall, Bat Night and
+Lip Gloss & Lighters. Each uses its own photo, icon colors and font, and every app
 name sits on a tinted label so it stays readable on the picture.
 
-**Chat button:** Coffin (default), Crescent Moon, Bat Phone or Ouija Planchette, or one of 20 phones in themed cases (Sunflower, Jack-o'-Lantern, Little Ghost, Tarot Card, Disco Ball, Cherries and more), with
+**Chat button:** Coffin (default), Crescent Moon, Bat Phone or Ouija Planchette, or one of 25 phones in themed cases (Sunflower, five frog cases, Jack-o'-Lantern, Little Ghost, Tarot Card, Disco Ball, Cherries and more), with
 “Animate on new notifications” and “Reset button position”.
 
 ## How the story knows

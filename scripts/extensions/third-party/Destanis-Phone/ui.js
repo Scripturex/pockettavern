@@ -491,10 +491,10 @@ function createPhone() {
 
 // ═══ Скины и кастомный CSS ═══
 // Destani's Phone: the photo themes. Each brings its own picture from assets/themes/.
-const PHOTO_SKINS = ['gilded', 'cathedral', 'candy', 'sunflower', 'pomegranate', 'haze', 'castle', 'stag'];
-const PHOTO_FILES = { gilded: 'gilded-night', cathedral: 'rose-cathedral', candy: 'cotton-candy', sunflower: 'sunflower', pomegranate: 'pomegranate', haze: 'green-haze', castle: 'misty-castle', stag: 'crimson-stag' };
+const PHOTO_SKINS = ['gilded', 'cathedral', 'candy', 'sunflower', 'pomegranate', 'haze', 'castle', 'stag', 'meadow', 'pond', 'diamond', 'starfall', 'bats', 'gloss'];
+const PHOTO_FILES = { gilded: 'gilded-night', cathedral: 'rose-cathedral', candy: 'cotton-candy', sunflower: 'sunflower', pomegranate: 'pomegranate', haze: 'green-haze', castle: 'misty-castle', stag: 'crimson-stag', meadow: 'frog-meadow', pond: 'frog-pond', diamond: 'diamond-moon', starfall: 'starfall', bats: 'bat-night', gloss: 'lip-gloss' };
 const photoWallpaper = (skin) => PHOTO_SKINS.includes(skin) ? new URL(`./assets/themes/${PHOTO_FILES[skin]}.jpg`, import.meta.url).href : '';
-const SKINS = ['gilded', 'cathedral', 'candy', 'sunflower', 'pomegranate', 'haze', 'castle', 'stag', 'liquid', 'indigo', 'quiet', 'sunset', 'zephyr', 'neon', 'noir', 'fern', 'lcd', 'void', 'porcelain', 'minimal'];
+const SKINS = ['gilded', 'cathedral', 'candy', 'sunflower', 'pomegranate', 'haze', 'castle', 'stag', 'meadow', 'pond', 'diamond', 'starfall', 'bats', 'gloss', 'liquid', 'indigo', 'quiet', 'sunset', 'zephyr', 'neon', 'noir', 'fern', 'lcd', 'void', 'porcelain', 'minimal'];
 
 // Варианты уведомлений. Разметка у всех одна — отличается только оформление,
 // поэтому переключение не трогает ни один из ~40 вызовов toast().
@@ -517,6 +517,12 @@ const THEME_INFO = [
     { id: 'haze', name: 'Green Haze', note: 'Neon green glow', colors: ['#3dff6a', '#a3ff5d', '#06140a'] },
     { id: 'castle', name: 'Misty Castle', note: 'Forest fog and stone', colors: ['#9fb5a2', '#c9d8c8', '#2e3a32'] },
     { id: 'stag', name: 'Crimson Stag', note: 'Red heather at dusk', colors: ['#e0405e', '#ff9fb2', '#4a0a18'] },
+    { id: 'meadow', name: 'Frog Meadow', note: 'Frogs, daisies and blue sky', colors: ['#8bd450', '#6fc3f0', '#2f6b1f'] },
+    { id: 'pond', name: 'Frog Pond', note: 'Clear green water and lily pads', colors: ['#9fd48a', '#d6f2c4', '#3f7a3a'] },
+    { id: 'diamond', name: 'Diamond Moon', note: 'Crystal moon and champagne clouds', colors: ['#e9ded2', '#fff8ef', '#7d6d60'] },
+    { id: 'starfall', name: 'Starfall', note: 'Shooting stars over the city', colors: ['#ffa84a', '#ffd29a', '#140d08'] },
+    { id: 'bats', name: 'Bat Night', note: 'Bats, webs and moons', colors: ['#d9b8a6', '#f0d8ca', '#141012'] },
+    { id: 'gloss', name: 'Lip Gloss & Lighters', note: 'Lilac pastel glam', colors: ['#f29bc9', '#b48cf0', '#4a2468'] },
     { id: 'liquid', name: 'Liquid glass', note: 'Light, depth and space', colors: ['#a8d7ff', '#b3eedc', '#e9f4ff'] },
     { id: 'indigo', name: 'Indigo', note: 'Blue glow', colors: ['#6a8dff', '#9a6aff', '#4aaaff'] },
     { id: 'quiet', name: 'Quiet', note: 'Graphite and rose', colors: ['#e79bb4', '#c9738f', '#2a2927'] },

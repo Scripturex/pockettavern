@@ -30,6 +30,19 @@
 #gp-phone.gp-skin-stag { --dp-ic: linear-gradient(145deg,#4a0a18,#8e1630); --dp-icfg: #ffd9e0; --dp-ring: rgba(255,215,225,.88); --dp-lab: #fff2f4; --dp-chip: rgba(40,4,12,.68); --dp-dock: rgba(30,4,10,.58); --dp-veil: rgba(24,4,8,.86); --dp-font: 'DP Playfair', Georgia, serif;
     --gp-text: #fff1f3; --gp-text-dim: rgba(255,190,204,.7); --gp-border: rgba(255,150,175,.4); --gp-border-soft: rgba(255,150,175,.2); --gp-glass: rgba(255,200,215,.07); --gp-glass-strong: rgba(255,200,215,.12); --gp-theme-frame: rgba(224,64,94,.6); }
 
+#gp-phone.gp-skin-meadow { --dp-ic: linear-gradient(145deg,#c4f58a,#74c94a); --dp-icfg: #1f5a18; --dp-ring: rgba(255,255,255,.95); --dp-lab: #1f5a18; --dp-chip: rgba(255,255,255,.82); --dp-dock: rgba(255,255,255,.38); --dp-veil: rgba(12,44,22,.86); --dp-font: 'DP Fredoka', system-ui, sans-serif;
+    --gp-text: #effde4; --gp-text-dim: rgba(190,240,170,.75); --gp-border: rgba(150,230,120,.42); --gp-border-soft: rgba(150,230,120,.2); --gp-glass: rgba(190,255,170,.07); --gp-glass-strong: rgba(190,255,170,.12); --gp-theme-frame: rgba(139,212,80,.65); }
+#gp-phone.gp-skin-pond { --dp-ic: linear-gradient(145deg,#e4f7d6,#9fd48a); --dp-icfg: #2f6b3a; --dp-ring: rgba(255,255,255,.95); --dp-lab: #2f5d34; --dp-chip: rgba(240,255,235,.84); --dp-dock: rgba(255,255,255,.32); --dp-veil: rgba(16,42,26,.86); --dp-font: 'DP Quicksand', system-ui, sans-serif;
+    --gp-text: #f0fbea; --gp-text-dim: rgba(196,236,184,.75); --gp-border: rgba(170,225,150,.42); --gp-border-soft: rgba(170,225,150,.2); --gp-glass: rgba(200,245,185,.07); --gp-glass-strong: rgba(200,245,185,.12); --gp-theme-frame: rgba(159,212,138,.65); }
+#gp-phone.gp-skin-diamond { --dp-ic: radial-gradient(circle at 32% 26%,#ffffff,#ece3d8 40%,#b9ab9c 78%,#8c7e71); --dp-icfg: #4a3f37; --dp-ring: rgba(255,255,255,.95); --dp-lab: #4a3f37; --dp-chip: rgba(255,250,244,.82); --dp-dock: rgba(255,255,255,.3); --dp-veil: rgba(34,28,24,.86); --dp-font: 'DP Cormorant', Georgia, serif;
+    --gp-text: #fbf5ee; --gp-text-dim: rgba(232,220,206,.72); --gp-border: rgba(240,228,214,.42); --gp-border-soft: rgba(240,228,214,.2); --gp-glass: rgba(255,248,238,.07); --gp-glass-strong: rgba(255,248,238,.12); --gp-theme-frame: rgba(233,222,210,.7); }
+#gp-phone.gp-skin-starfall { --dp-ic: linear-gradient(145deg,#0c0a10,#2c1b10); --dp-icfg: #ffb35c; --dp-ring: #ffa84a; --dp-lab: #ffd29a; --dp-chip: rgba(0,0,0,.62); --dp-dock: rgba(0,0,0,.55); --dp-veil: rgba(8,6,5,.86); --dp-font: 'DP Cinzel', Georgia, serif;
+    --gp-text: #fff1e0; --gp-text-dim: rgba(255,200,140,.66); --gp-border: rgba(255,168,74,.42); --gp-border-soft: rgba(255,168,74,.2); --gp-glass: rgba(255,210,160,.06); --gp-glass-strong: rgba(255,210,160,.1); --gp-theme-frame: rgba(255,168,74,.6); }
+#gp-phone.gp-skin-bats { --dp-ic: linear-gradient(145deg,#1a1517,#3a2e30); --dp-icfg: #ecd2c2; --dp-ring: rgba(217,184,166,.85); --dp-lab: #ecd2c2; --dp-chip: rgba(0,0,0,.64); --dp-dock: rgba(0,0,0,.55); --dp-veil: rgba(10,8,9,.88); --dp-font: 'DP Cinzel', Georgia, serif;
+    --gp-text: #f6e9e1; --gp-text-dim: rgba(217,184,166,.7); --gp-border: rgba(217,184,166,.38); --gp-border-soft: rgba(217,184,166,.18); --gp-glass: rgba(240,216,202,.06); --gp-glass-strong: rgba(240,216,202,.1); --gp-theme-frame: rgba(217,184,166,.6); }
+#gp-phone.gp-skin-gloss { --dp-ic: linear-gradient(145deg,#f7b6d8,#b48cf0); --dp-icfg: #fff; --dp-ring: rgba(255,255,255,.95); --dp-lab: #5b2e7a; --dp-chip: rgba(255,246,255,.86); --dp-dock: rgba(255,255,255,.36); --dp-veil: rgba(42,18,58,.86); --dp-font: 'DP Quicksand', system-ui, sans-serif;
+    --gp-text: #fbf0ff; --gp-text-dim: rgba(226,200,250,.75); --gp-border: rgba(220,170,250,.42); --gp-border-soft: rgba(220,170,250,.2); --gp-glass: rgba(235,205,255,.08); --gp-glass-strong: rgba(235,205,255,.13); --gp-theme-frame: rgba(242,155,201,.65); }
+
 #gp-phone.gp-skin-photo { --gp-theme-font: var(--dp-font); background: #0b0b0e !important; }
 /* Photo on the home screen; a darker veil inside apps so text stays readable */
 #gp-phone.gp-skin-photo .gp-wallpaper::after { background: linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,0) 14%, rgba(0,0,0,0) 78%, rgba(0,0,0,.4) 100%); }
@@ -47,7 +60,7 @@
 #gp-phone.gp-skin-photo .gp-home-dock { background: var(--dp-dock) !important; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 #gp-phone.gp-skin-photo :is(.gp-home-clock, .gp-home-date, .gp-statusbar) { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.7), 0 0 12px rgba(0,0,0,.45); }
 #gp-phone.gp-skin-photo .gp-out .gp-bubble { color: #fff; }
-#gp-phone.gp-skin-sunflower .gp-out .gp-bubble, #gp-phone.gp-skin-gilded .gp-out .gp-bubble { color: #1d1204; }
+#gp-phone.gp-skin-sunflower .gp-out .gp-bubble, #gp-phone.gp-skin-gilded .gp-out .gp-bubble, #gp-phone:is(.gp-skin-meadow, .gp-skin-pond, .gp-skin-diamond, .gp-skin-starfall, .gp-skin-bats) .gp-out .gp-bubble { color: #1d1204; }
 #gp-phone.gp-skin-photo .gp-home-pages button { background: rgba(255,255,255,.45); }
 #gp-phone.gp-skin-photo .gp-home-pages button.gp-active { background: #fff; }
 
