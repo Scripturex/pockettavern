@@ -20,6 +20,11 @@ export const PHONE_APPS = [
     ['events','Events','Events','gp-event-sparkles','#ae8acb','Events and offers','Story events and offers'],
     ['music','Spotify','Spotify','fa-spotify','#1db954','Playlists and music','Playlists and music'],
     ['obgyn','OBGYN','OBGYN','fa-person-pregnant','#e86a9a','Cycle, pregnancy and your doctor','Cycle, pregnancy and your doctor'],
+    ['snap','Snapchat','Snapchat','fa-snapchat','#f7e600','Snaps, streaks and stories','Snaps, streaks and stories'],
+    ['door','Doorbell','Doorbell','fa-video','#3b82f6','Who is at your door','Who is at your door'],
+    ['tarot','Tarot','Tarot','fa-moon','#7c3aed','Daily cards and spreads','Daily cards and spreads'],
+    ['couple','Couples','Couples','fa-heart','#f43f5e','Just for you two','Just for you two'],
+    ['wedding','Wedding','Wedding','fa-ring','#d9a5b3','Plan the big day','Plan the big day'],
     ['netflix','Netflix','Netflix','fa-film','#e50914','Shows and movies','Shows, movies and watch parties'],
     ['food','DoorDash','DoorDash','fa-burger','#ff3008','Food delivery','Food delivery'],
     ['findmy','Find My','Find My','fa-location-crosshairs','#34c759','Where your people are','Where your people are'],
@@ -62,6 +67,6 @@ export function phoneAppInstalled(settings,id){
 export function phoneTagApp(kind){
     return ({sms:'list',out:'list',contact:'contacts',call:'phone',tweet:'tw',insta:'ig',igdm:'ig',igact:'ig',ignotify:'ig',igstory:'ig',
         chan:'chans',anon:'chans',anonbust:'chans',plan:'calendar',bank:'bank',
-        vm:'voicemail',burner:'burner',cash:'cash',ex:'exfiles',cryptid:'cryptids',wx:'weather',loc:'findmy',delivery:'stores',gig:'gigs',health:'health',song:'music',stock:'stocks',pet:'pet',nf:'netflix',ob:'obgyn'})[kind.toLowerCase()]||null;
+        vm:'voicemail',burner:'burner',cash:'cash',ex:'exfiles',cryptid:'cryptids',wx:'weather',loc:'findmy',delivery:'stores',gig:'gigs',health:'health',song:'music',stock:'stocks',pet:'pet',nf:'netflix',ob:'obgyn',snap:'snap',door:'door',couple:'couple',wed:'wedding'})[kind.toLowerCase()]||null;
 }
 export function phonePlatformApp(platform){return ({twitter:'tw',instagram:'ig',onlyfans:'of',channel:'chans',channels:'chans',phone:'events',web:'browser',map:'maps'})[platform]||phoneAppId(platform);}

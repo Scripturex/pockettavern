@@ -12,11 +12,12 @@ import { generateRaw } from '../../../../script.js';
 import { getBank, addTransaction, fmtMoney } from './bank.js';
 import { nfInjectState } from './netflix.js';
 import { obInjectState, absorbObTags, newObToasts } from './obgyn.js';
+import { absorbLifeTags, lifeTagLines, lifeState } from './life.js';
 import { makeImage } from './photo-gen.js';
 
 export const DP_APPS = ['stores', 'food', 'music', 'findmy', 'camera', 'weather', 'health', 'burner', 'snoop', 'cash', 'stocks', 'bets',
-    'gigs', 'horoscope', 'tod', 'pet', 'voicemail', 'cryptids', 'dreams', 'exfiles', 'closet', 'scratch', 'netflix', 'obgyn'];
-const KINDS = 'vm|burner|cash|ex|cryptid|wx|loc|delivery|gig|health|song|stock|pet|nf|ob';
+    'gigs', 'horoscope', 'tod', 'pet', 'voicemail', 'cryptids', 'dreams', 'exfiles', 'closet', 'scratch', 'netflix', 'obgyn', 'snap', 'door', 'tarot', 'couple', 'wedding'];
+const KINDS = 'vm|burner|cash|ex|cryptid|wx|loc|delivery|gig|health|song|stock|pet|nf|ob|snap|door|couple|wed';
 const TAG_RE = new RegExp(`<!--\\s*tel:(${KINDS}):(\\{[\\s\\S]*?\\})\\s*-->`, 'gi');
 const FRESH = 6;
 
@@ -153,7 +154,7 @@ export function dpState() {
         const msg = chat[i];
         if (!msg || msg.is_user) continue;
         const raw = getPhoneMessageText(msg, i);
-        if (!raw || !/tel:(vm|burner|cash|ex|cryptid|wx|loc|delivery|gig|health|song|stock|pet|nf|ob):/i.test(raw)) continue;
+        if (!raw || !new RegExp(`tel:(${KINDS}):`, "i").test(raw)) continue;
         const text = stripThink(raw);
         const occ = {};
         TAG_RE.lastIndex = 0;
@@ -844,6 +845,7 @@ export function dpSync(silent = false) {
         }
         if (Object.keys(g.seen).length > 600) g.seen = Object.fromEntries(Object.entries(g.seen).slice(-400));
         if (isPhoneAppInstalled('obgyn')) { absorbObTags(s.ob); out.push(...newObToasts(silent)); }
+        out.push(...absorbLifeTags(s.keys, isPhoneAppInstalled, silent));
         const bets = settleBets(); if (!silent) out.push(...bets.filter(() => isPhoneAppInstalled('bets')));
         if (changed) saveMeta();
     } catch (e) { console.warn("[Destani's Phone] sync", e); }
@@ -867,6 +869,7 @@ export function dpInjectBlock() {
     tag('netflix', 'NETFLIX: a character recommending a show to {{user}}: <!--tel:nf:{"from":"name","show":"made-up title","note":""}-->; someone on {{user}}\'s account watching ahead without them: <!--tel:nf:{"from":"name","show":"","type":"ahead","note":""}-->');
     tag('obgyn', 'OBGYN (only when it really happens): period starts/ends: <!--tel:ob:{"type":"period","status":"started|ended"}-->; pregnancy confirmed: <!--tel:ob:{"type":"pregnant","weeks":6}-->; the doctor\'s office messages {{user}}: <!--tel:ob:{"type":"msg","from":"","text":""}-->; a test result: <!--tel:ob:{"type":"result","test":"","result":"","note":""}-->; after a visit: <!--tel:ob:{"type":"visit","note":""}-->; ultrasound photo: <!--tel:ob:{"type":"ultrasound","week":12,"caption":""}-->; prescription ready: <!--tel:ob:{"type":"rx","name":"","status":"ready"}-->; someone suggests a baby name: <!--tel:ob:{"type":"name","from":"","name":""}-->');
     tag('burner', 'BURNER: someone texting {{user}}\'s anonymous burner number: <!--tel:burner:{"from":"name or unknown","text":""}-->');
+    lines.push(...lifeTagLines(on));
     if (lines.length) lines.unshift('EXTRA PHONE APP TAGS (hidden, optional, only when the story really does this):');
     const state = [];
     if (on('closet') && g.outfit && chatLen() - g.outfit.chatLength < 40) state.push(`{{user}} is wearing: ${g.outfit.text}.`);
@@ -880,6 +883,7 @@ export function dpInjectBlock() {
     if (on('stores') || on('food')) { const s = dpState(); const open = g.orders.filter((o) => orderStatus(o, s) !== 'delivered' && o.chatLength > chatLen() - 12).slice(0, 3); if (open.length) state.push(`Deliveries on the way to {{user}}: ${open.map((o) => `${o.items} from ${o.store}`).join('; ')}.`); }
     if (on('netflix')) { const t = nfInjectState(); if (t) state.push(t); }
     if (on('obgyn')) { const t = obInjectState(); if (t) state.push(t); }
+    state.push(...lifeState(on));
     const acts = g.log.filter((x) => fresh(x) && on(x.app)).slice(-8).map((x) => `- {{user}} ${x.text}`);
     if (!lines.length && !state.length && !acts.length) return '';
     const out = [...lines];
