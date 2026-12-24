@@ -24,11 +24,12 @@ Amazon, Safari, Notes, Calendar, Bank, App Store, Settings, Appearance.
 | App | What it does |
 |---|---|
 | Netflix | Shows made up for your story's world: trending in your town, search, My List, episode recaps, Watch Party and Netflix and chill, a Now Playing screen, peeking at other people's profiles, kicking people off your password, "who watched ahead?" drama, midnight-only horror picks, haunted recommendations only you can see, your watch stats, and a monthly plan billed from your Bank |
+| OBGYN | Period and symptom tracker with a cycle calendar, fertile window and late-period alerts, birth control reminders, daily check-offs, a home pregnancy test (3-minute timer), a pregnancy tracker with baby's size each week, ultrasound photos, bump photos, kick counter, contraction timer, baby names, sharing news and partner access, plus a patient portal: messages with your doctor and nurse line, booking visits (copays from your Bank), after-visit notes, test results and prescription refills |
 | Spotify | Make a playlist for any mood, play songs, play them out loud so people nearby hear |
 | DoorDash | Search any food; restaurants near you in the story come up; order and it arrives in the story |
 | Stores | Search anything ("weed delivery", "flowers"); local stores with menus come up; order and pay |
 | Find My | See where people are; share your live location |
-| Camera | Take photos of the scene with filters (Noir, Vintage, Ghost cam…); saved to Photos |
+| Camera | Real photos of your character, you, the two of you, a mirror pic, the scene or anyone you text (needs image generation), with filters (Noir, Vintage, Ghost cam…); saved to Photos and sendable in Messages |
 | Weather | The forecast where the story is, plus the moon phase |
 | Health | Steps, heart rate and sleep; log your mood; injuries from the story |
 | Cash App | Pay and request money; accept money people send you in the story |
@@ -53,7 +54,7 @@ Amazon, Safari, Notes, Calendar, Bank, App Store, Settings, Appearance.
 Green Haze, Misty Castle and Crimson Stag. Each uses its own photo, icon colors and font, and every app
 name sits on a tinted label so it stays readable on the picture.
 
-**Chat button:** Coffin (default), Crescent Moon, Bat Phone or Ouija Planchette, with
+**Chat button:** Coffin (default), Crescent Moon, Bat Phone or Ouija Planchette, or one of 20 phones in themed cases (Sunflower, Jack-o'-Lantern, Little Ghost, Tarot Card, Disco Ball, Cherries and more), with
 “Animate on new notifications” and “Reset button position”.
 
 ## How the story knows

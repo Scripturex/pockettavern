@@ -5,6 +5,7 @@ import { bindSmsReactions, disposeSmsReactions, smsReactionChips, rememberSmsScr
 import { bindPhoneViewport } from './phone-viewport.js';
 import { stampPhoneText, phoneEventTime, phoneTimeTag } from './phone-clock.js';
 import { smsQueue, enqueueSms, takeSmsQueue } from './sms-batch.js';
+import { CASES } from './fab-cases.js';
 import { smsReactions, preserveSmsMedia, appleReaction } from './sms-reactions.js';
 import { uploadPhoneMedia, phoneMediaHtml, isVideoMedia } from './phone-media.js';
 import { chatMediaKey } from './chat-media.js';
@@ -229,8 +230,11 @@ function brand(name) { return `<i class="fa-brands ${name}"></i>`; }
 // ═══ FAB ═══
 
 // Destani's Phone: the chat button can be a Coffin (default), Crescent Moon, Bat Phone or Ouija Planchette.
-export const FAB_STYLES = [['coffin', 'Coffin'], ['moon', 'Crescent Moon'], ['bat', 'Bat Phone'], ['planchette', 'Ouija Planchette']];
+const FAB_CLASSIC = [['coffin', 'Coffin'], ['moon', 'Crescent Moon'], ['bat', 'Bat Phone'], ['planchette', 'Ouija Planchette']];
+export const FAB_STYLES = [...FAB_CLASSIC, ...CASES.map((c) => [c.id, c.name])];
 export function fabArt(style) {
+    const pc = CASES.find((c) => c.id === style);
+    if (pc) return `<span class="dp-fab-art dp-fab-case dp-move-${pc.move}">${pc.svg}</span>`;
     if (style === 'moon') return '<span class="dp-fab-art dp-fab-moon"><span class="m"></span><span class="p"></span></span>';
     if (style === 'bat') return '<span class="dp-fab-art dp-fab-bat"><span class="w l"></span><span class="w r"></span><span class="p"></span></span>';
     if (style === 'planchette') return '<span class="dp-fab-art dp-fab-planchette"><span class="h"></span><span class="e"></span></span>';
@@ -1559,6 +1563,7 @@ function renderHome(screen) {
                 ${tile('browser', brand('fa-safari'), 'Safari')}
                 ${tile('weather', ic('fa-cloud-moon'), 'Weather')}
                 ${tile('health', ic('fa-heart-pulse'), 'Health')}
+                ${tile('obgyn', ic('fa-person-pregnant'), 'OBGYN')}
                 ${tile('bank', bankIcon('WalletCards'), 'Bank', bankBadgeCount())}
                 ${tile('stores', ic('fa-magnifying-glass-location'), 'Stores')}
                 ${tile('cash', ic('fa-dollar-sign'), 'Cash App')}
@@ -1669,9 +1674,10 @@ function renderAppearance(screen) {
             ${cssMode ? cssEditorHtml : ''}
             <section class="gp-theme-section dp-fab-section">
                 <h3>Chat button</h3>
-                <div class="dp-fabpick">${FAB_STYLES.map(([id, name]) => `<button type="button" data-dp-fab="${id}" class="${fabStyleOf() === id ? 'on' : ''}">${id === 'coffin' ? '<span class="dp-def">DEFAULT</span>' : ''}${fabStyleOf() === id ? `<span class="dp-chk">${ic('fa-check')}</span>` : ''}${fabArt(id)}${name}</button>`).join('')}</div>
+                <div class="dp-fabpick">${FAB_CLASSIC.map(([id, name]) => `<button type="button" data-dp-fab="${id}" class="${fabStyleOf() === id ? 'on' : ''}">${id === 'coffin' ? '<span class="dp-def">DEFAULT</span>' : ''}${fabStyleOf() === id ? `<span class="dp-chk">${ic('fa-check')}</span>` : ''}${fabArt(id)}${name}</button>`).join('')}</div>
+                ${[...new Set(CASES.map((c) => c.group))].map((g) => `<h4 class="dp-fabgroup">Phone cases · ${g}</h4><div class="dp-fabpick dp-fabpick-cases">${CASES.filter((c) => c.group === g).map(({ id, name }) => `<button type="button" data-dp-fab="${id}" class="${fabStyleOf() === id ? 'on' : ''}">${fabStyleOf() === id ? `<span class="dp-chk">${ic('fa-check')}</span>` : ''}${fabArt(id)}${name}</button>`).join('')}</div>`).join('')}
                 <div class="dp-fabopts">
-                    <button type="button" data-dp-fab-anim class="${s.fabAnimate !== false ? 'on' : ''}">${ic('fa-wand-magic-sparkles')}<span>Animate on new notifications<small>The lid creaks open, the wings flap…</small></span><i class="dp-sw"></i></button>
+                    <button type="button" data-dp-fab-anim class="${s.fabAnimate !== false ? 'on' : ''}">${ic('fa-wand-magic-sparkles')}<span>Animate on new notifications<small>The lid creaks open, the wings flap, the ghost floats…</small></span><i class="dp-sw"></i></button>
                     <button type="button" data-dp-fab-reset>${ic('fa-up-down-left-right')}<span>Reset button position<small>Puts it back on the right edge</small></span></button>
                 </div>
             </section>
@@ -2289,7 +2295,7 @@ function renderThread(screen) {
     const typing = typingKey === t.key
         ? `<div class="gp-bubble-wrap gp-in gp-typing-wrap"><div class="gp-bubble gp-typing"><span></span><span></span><span></span></div></div>`
         : '';
-    const pendingBubbles=queued.map((entry,index)=>`<div class="gp-bubble-wrap gp-out gp-pending-message"><div class="gp-bubble">${entry.attachment?.image?`<div class="gp-bubble-img${entry.attachment.mediaKind==='sticker'?' gp-chat-sticker':''}">${phoneMediaHtml(entry.attachment.image,{zoom:false})}</div>`:''}${esc(entry.text)}<button type="button" class="gp-sms-del" data-queue-remove="${index}" aria-label="Убрать из серии">×</button></div><div class="gp-bubble-time">В серии · не отправлено</div></div>`).join('');
+    const pendingBubbles=queued.map((entry,index)=>`<div class="gp-bubble-wrap gp-out gp-pending-message"><div class="gp-bubble">${entry.attachment?.image?`<div class="gp-bubble-img${entry.attachment.mediaKind==='sticker'?' gp-chat-sticker':''}">${phoneMediaHtml(entry.attachment.image,{zoom:false})}</div>`:''}${esc(entry.text)}<button type="button" class="gp-sms-del" data-queue-remove="${index}" aria-label="${lang()==='en'?'Remove':'Убрать из серии'}">×</button></div><div class="gp-bubble-time">${lang()==='en'?'Not sent yet · tap the arrow to send':'В серии · не отправлено'}</div></div>`).join('');
 
     const headerAva = t.isGroup
         ? `<div class="gp-avatar gp-avatar-sm gp-avatar-group">${ic('fa-users')}</div>`
@@ -2463,7 +2469,7 @@ function renderThread(screen) {
         });
     };
     input?.addEventListener('input', autoGrow);
-    const updateSendLabel=()=>{const label=input.value.trim()||getSmsAttachment(t.key)?.image?'Добавить сообщение в серию':smsQueue(t.key).length?'Отправить всю серию и получить ответ':'Отправить';if(sendBtn.title!==label)sendBtn.title=label;if(sendBtn.getAttribute('aria-label')!==label)sendBtn.setAttribute('aria-label',label);};
+    const updateSendLabel=()=>{const label=input.value.trim()||getSmsAttachment(t.key)?.image?'Отправить':smsQueue(t.key).length?'Отправить всю серию и получить ответ':'Отправить';if(sendBtn.title!==label)sendBtn.title=label;if(sendBtn.getAttribute('aria-label')!==label)sendBtn.setAttribute('aria-label',label);};
     input?.addEventListener('input',updateSendLabel);
     updateSendLabel();
     input?.addEventListener('keydown', (e) => {
@@ -2472,7 +2478,7 @@ function renderThread(screen) {
             doSend(t.key);
         }
     });
-    sendBtn?.addEventListener('click', () => doSend(t.key));
+    sendBtn?.addEventListener('click', () => doSend(t.key,{now:true}));
     screen.querySelector('#gp-regen')?.addEventListener('click', () => doRegen(t.key));
     bindSmsReactions(screen,t,{
         avatar:reactionAvatar,initial:getUserName().slice(0,1),avatarForBot:reactionBotAvatar,
@@ -6836,7 +6842,9 @@ async function doSend(key,opts={}) {
     const text=input?.value||'',attachment=getSmsAttachment(key);
     if(text.trim()||attachment?.image){
         enqueueSms(key,{text,attachment,voice:_smsDraftVoice});
-        if(input)input.value='';setSmsAttachment(key,null);_smsDraftVoice=false;clearDraft('gp-input');render();return;
+        if(input)input.value='';setSmsAttachment(key,null);_smsDraftVoice=false;clearDraft('gp-input');
+        // The arrow sends right away (with anything already waiting); the keyboard's Return only adds to the batch.
+        if(!opts.now){render();return;}
     }
     if(!smsQueue(key).length)return;
     if(input)input.value='';setSmsAttachment(key,null);_smsDraftVoice=false;clearDraft('gp-input');

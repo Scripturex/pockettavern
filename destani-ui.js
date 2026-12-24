@@ -2,6 +2,11 @@
 import * as D from './destani.js';
 import { petSvg } from './pets.js';
 import * as N from './netflix.js';
+import * as O from './obgyn.js';
+import { canMakeImages, makeImage } from './photo-gen.js';
+import { getThreadList } from './state.js';
+import { setSmsAttachment } from './sms-attachments.js';
+import { openPhone } from './ui.js';
 import { getBank, fmtMoney } from './bank.js';
 
 export const DP_APPS = D.DP_APPS;
@@ -15,7 +20,7 @@ const fmtNum = (n) => (n >= 1000 ? n.toLocaleString('en-US', { maximumFractionDi
 
 const TITLES = { stores: 'Stores', food: 'DoorDash', music: 'Music', findmy: 'Find My', camera: 'Camera', weather: 'Weather', health: 'Health', burner: 'Burner', snoop: 'Snoop',
     cash: 'Cash App', stocks: 'Stocks & Crypto', bets: 'Bets', gigs: 'Gigs', horoscope: 'Horoscope', tod: 'Truth or Dare', pet: 'Pet', voicemail: 'Voicemail', cryptids: 'Cryptid Map',
-    dreams: 'Dream Journal', exfiles: 'Ex Files', closet: 'Closet', scratch: 'Scratch-Offs', netflix: 'Netflix' };
+    dreams: 'Dream Journal', exfiles: 'Ex Files', closet: 'Closet', scratch: 'Scratch-Offs', netflix: 'Netflix', obgyn: 'OBGYN' };
 
 // ---------- building blocks ----------
 const tabs = (list, cur) => `<div class="dp-tabs" role="tablist">${list.map(([id, label, badge]) => `<button type="button" role="tab" aria-selected="${id === cur}" data-tab="${id}">${label}${badge ? `<span class="dp-badge">${badge}</span>` : ''}</button>`).join('')}</div>`;
@@ -196,23 +201,49 @@ function renderCamera(screen, api, h) {
     const g = D.dpStore();
     const cur = tabOf('camera', 'camera');
     const filter = ui.filter || 'none';
-    const photo = (p) => `<button type="button" class="dp-photo dp-f-${p.filter}" data-do="view" data-arg="${p.id}" style="--h:${p.hue}"><span>${esc(p.caption)}</span></button>`;
+    if (ui.canImg === undefined) { ui.canImg = null; canMakeImages().then((ok) => { ui.canImg = ok; if (ui.real === undefined) ui.real = ok; if (screen.querySelector('.dp-app-camera')) api.render(); }); }
+    const real = ui.canImg && ui.real !== false;
+    const photo = (p) => `<button type="button" class="dp-photo dp-f-${p.filter} ${p.image ? 'real' : ''}" data-do="view" data-arg="${p.id}" style="--h:${p.hue}">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : ''}<span>${esc(p.caption)}</span></button>`;
     const open = g.photos.find((p) => p.id === ui.photo);
     if (open) {
-        const body = `<div class="dp-photo-big dp-f-${open.filter}" style="--h:${open.hue}"><span>${esc(open.caption)}</span></div><div class="dp-card"><p>${esc(open.description)}</p><small class="dp-meta">${esc(D.FILTERS.find((f) => f[0] === open.filter)?.[1] || '')} · ${D.ago(open)}</small></div>${btn(`${ic('fa-trash')} Delete`, 'del', open.id, 'dp-danger')}`;
+        const threads = (() => { try { return getThreadList().filter((t) => !t.isGroup).slice(0, 12); } catch { return []; } })();
+        const body = `<div class="dp-photo-big dp-f-${open.filter} ${open.image ? 'real' : ''}" style="--h:${open.hue}">${open.image ? `<img src="${esc(open.image)}" alt="${esc(open.description)}">` : `<span>${esc(open.caption)}</span>`}</div>
+            <div class="dp-card"><b>${esc(open.caption)}</b><p>${esc(open.description)}</p><small class="dp-meta">${esc(D.FILTERS.find((f) => f[0] === open.filter)?.[1] || '')} · ${D.ago(open)}</small></div>
+            ${open.image && threads.length ? `<div class="dp-sub">Send in Messages</div><div class="dp-chips">${threads.map((t) => `<button type="button" class="dp-chipbtn" data-do="send" data-arg="${esc(t.key)}">${ic('fa-paper-plane')} ${esc(t.name)}</button>`).join('')}</div>` : ''}
+            ${!open.image && ui.canImg ? btn(`${ui.busy === 'dev' ? ic('fa-spinner fa-spin') : ic('fa-wand-magic-sparkles')} Make it a real photo`, 'develop', open.id, 'dp-primary dp-wide') : ''}
+            ${btn(`${ic('fa-trash')} Delete`, 'del', open.id, 'dp-danger dp-wide')}`;
         h.do.del = (id) => act(api, () => { D.deletePhoto(id); ui.photo = null; }, 'Deleted', 'fa-trash');
+        h.do.send = (key) => { setSmsAttachment(key, { image: open.image, description: open.description }); openPhone(key); };
+        h.do.develop = () => busy(api, 'dev', async () => { open.image = await makeImage(`${open.subject}. ${open.description}`, { aspect: open.aspect || '1:1' }); D.saveMetaNow(); }, 'Photo ready', 'fa-image');
         const root = shell(screen, 'camera', body, { title: 'Photo', back: 'photo' });
         root.querySelector('[data-do="back"]')?.addEventListener('click', () => { ui.photo = null; }, true);
         return root;
     }
     let body;
     if (cur === 'camera') {
-        body = `<div class="dp-viewfinder dp-f-${filter}"><span class="dp-vf-c tl"></span><span class="dp-vf-c tr"></span><span class="dp-vf-c bl"></span><span class="dp-vf-c br"></span><span class="dp-vf-rec">${ic('fa-circle')} REC</span>${ui.busy === 'snap' ? `<span class="dp-flash"></span>` : ''}</div>
+        const char = D.charName();
+        const quick = [
+            char && ['fa-user', char, `${char}, how they look right now in the story`],
+            ['fa-camera-rotate', 'Selfie', 'a selfie of me, how I look right now'],
+            char && ['fa-user-group', 'Us', `me and ${char} together, a photo of the two of us right now`],
+            ['fa-person-half-dress', 'Mirror pic', 'a mirror pic of me, full body, in what I\'m wearing'],
+            ['fa-mountain-city', 'The scene', 'what is in front of me right now, the scene'],
+            ...D.people().filter((p) => p !== char).slice(0, 3).map((p) => ['fa-user', p, `${p}, how they look right now`]),
+        ].filter(Boolean);
+        body = `<div class="dp-viewfinder dp-f-${filter} ${ui.camShot ? 'has-shot' : ''}">${ui.camShot ? `<img src="${esc(ui.camShot)}" alt="">` : ''}<span class="dp-vf-c tl"></span><span class="dp-vf-c tr"></span><span class="dp-vf-c bl"></span><span class="dp-vf-c br"></span><span class="dp-vf-rec">${ic('fa-circle')} REC</span>${ui.busy === 'snap' ? `<span class="dp-flash"></span><span class="dp-vf-status">${esc(ui.camStatus || 'Taking the photo…')}</span>` : ''}</div>
             <div class="dp-chips dp-center">${D.FILTERS.map(([id, n]) => `<button type="button" class="dp-chipbtn ${id === filter ? 'on' : ''}" data-do="filter" data-arg="${id}">${n}</button>`).join('')}</div>
-            <form data-form="snap" class="dp-form"><input name="subject" placeholder="What are you photographing? (empty = the scene)" autocomplete="off"><button type="submit" class="dp-shutter" aria-label="Take photo" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'snap' ? ic('fa-spinner fa-spin') : ''}</button></form>
+            <div class="dp-sub">Who or what?</div>
+            <div class="dp-chips">${quick.map(([icon, label, text]) => `<button type="button" class="dp-chipbtn" data-do="subject" data-arg="${esc(text)}">${ic(icon)} ${esc(label)}</button>`).join('')}</div>
+            <form data-form="snap" class="dp-form"><input name="subject" id="dp-cam-subject" placeholder="Describe the photo (empty = the scene)" autocomplete="off" value="${esc(ui.camSubject || '')}">
+                <div class="dp-cam-opts">${ui.canImg ? `<label class="dp-cam-real"><input type="checkbox" name="real" ${real ? 'checked' : ''}> Real photo</label><select name="aspect">${['9:16', '1:1', '16:9'].map((a) => `<option ${a === (ui.camAspect || '9:16') ? 'selected' : ''}>${a}</option>`).join('')}</select>` : `<small class="dp-hint">${ui.canImg === null ? 'Checking for image generation…' : 'Turn on image generation to get real photos. For now photos are described in words.'}</small>`}</div>
+                <button type="submit" class="dp-shutter" aria-label="Take photo" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'snap' ? ic('fa-spinner fa-spin') : ''}</button></form>
             ${g.photos[0] ? `<div class="dp-sub">Last shot</div>${photo(g.photos[0])}` : ''}`;
-        h.do.filter = (f) => { ui.filter = f; api.render(); };
-        h.form.snap = (d) => busy(api, 'snap', () => D.snapPhoto(d.subject, filter), 'Saved to Photos', 'fa-image');
+        h.do.filter = (f) => { ui.camSubject = screen.querySelector('#dp-cam-subject')?.value || ''; ui.filter = f; api.render(); };
+        h.do.subject = (t) => { const i = screen.querySelector('#dp-cam-subject'); if (i) { i.value = t; i.focus(); } ui.camSubject = t; };
+        h.form.snap = (d) => {
+            ui.real = !!d.real; ui.camAspect = d.aspect || ui.camAspect; ui.camSubject = ''; ui.camStatus = ''; ui.camShot = '';
+            busy(api, 'snap', async () => { const p = await D.snapPhoto(d.subject, filter, { real: ui.canImg && !!d.real, aspect: d.aspect || '9:16', onStatus: (t) => { ui.camStatus = t; const el = screen.querySelector('.dp-vf-status'); if (el) el.textContent = t; } }); ui.camShot = p.image || ''; return p; }, 'Saved to Photos', 'fa-image');
+        };
     } else {
         body = g.photos.length ? `<div class="dp-photogrid">${g.photos.map(photo).join('')}</div>` : empty('fa-images', 'No photos yet', 'Snap something with the Camera.');
     }
@@ -747,7 +778,162 @@ function renderNetflix(screen, api, h) {
     return shell(screen, 'netflix', body, { tabList, cur });
 }
 
-const RENDER = { netflix: renderNetflix, stores: renderShop('stores'), food: renderShop('food'), music: renderMusic, findmy: renderFindMy, camera: renderCamera, weather: renderWeather, health: renderHealth,
+// ---------- OBGYN ----------
+function renderObgyn(screen, api, h) {
+    const o = O.ob(); const s = D.dpState();
+    O.absorbObTags(s.ob);
+    const t = O.today(); const c = O.cycleInfo(); const p = O.pregnancy(); const b = O.bcStatus();
+    const v = ui.view.obgyn || '';
+    const cur = tabOf('obgyn', 'today');
+    const who = (id) => `<input list="dp-people" id="${id}" placeholder="Who?" autocomplete="off">${peopleList()}`;
+    const val = (id) => screen.querySelector('#' + id)?.value || '';
+    const usFan = (u) => `<div class="dp-us"><div class="dp-us-fan"><span class="dp-us-baby" style="--s:${Math.min(1, .25 + (u.week || 8) / 40)}"></span></div><div class="dp-us-text"><b>${esc(o.doctor.office.toUpperCase())}</b><span>GA ${u.week || '?'}w</span></div></div>`;
+
+    // ----- symptom log for a day -----
+    if (v.startsWith('day:')) {
+        const d = Number(v.slice(4)); const cur2 = o.symptoms[d] || { list: [], flow: '' };
+        const body = `<h3 class="dp-ob-h">${esc(O.fmtLong(d))}</h3><form class="dp-card dp-form" data-form="sym">
+            <div class="dp-sub">Flow</div><div class="dp-chips">${O.FLOWS.map((f) => `<label class="dp-chipbtn dp-radio"><input type="radio" name="flow" value="${f}" ${cur2.flow === f ? 'checked' : ''}>${f || 'None'}</label>`).join('')}</div>
+            <div class="dp-sub">How you feel</div><div class="dp-chips">${O.SYMPTOMS.map((x) => `<label class="dp-chipbtn dp-radio"><input type="checkbox" name="sym" value="${x}" ${cur2.list.includes(x) ? 'checked' : ''}>${x}</label>`).join('')}</div>
+            <textarea name="note" rows="2" placeholder="Notes…">${esc(cur2.note || '')}</textarea><button class="dp-btn dp-primary dp-wide">Save</button></form>
+            ${O.dayKind(d) === 'period' ? btn(`${ic('fa-trash')} Remove this period`, 'rmperiod', o.periods.find((x) => d >= x.start && d <= (x.end ?? x.start + 4))?.start ?? '', 'dp-danger dp-wide') : `${btn(`${ic('fa-droplet')} Period started this day`, 'startday', d, 'dp-wide')}`}`;
+        h.form.sym = (data) => act(api, () => { O.logSymptoms(d, Array.isArray(data.sym) ? data.sym : data.sym ? [data.sym] : [], data.flow, data.note); ui.view.obgyn = null; }, 'Saved', 'fa-check');
+        h.do.startday = (x) => act(api, () => { O.startPeriod(Number(x)); ui.view.obgyn = null; }, 'Period logged', 'fa-droplet');
+        h.do.rmperiod = (x) => act(api, () => { O.removePeriod(Number(x)); ui.view.obgyn = null; }, 'Removed', 'fa-trash');
+        return shell(screen, 'obgyn', body, { title: 'Log a day', back: 'day' });
+    }
+    // ----- home pregnancy test -----
+    if (v === 'hpt') {
+        const left = ui.hptEnd ? Math.max(0, Math.ceil((ui.hptEnd - Date.now()) / 1000)) : 180;
+        const res = ui.hptRes;
+        const body = `<div class="dp-hpt ${res ? res.result : ''}"><div class="dp-hpt-stick"><span class="dp-hpt-win"><i class="c"></i>${res?.result === 'positive' ? '<i class="t"></i>' : ''}</span></div>
+            ${res ? `<h2>${res.result === 'positive' ? 'Positive' : 'Negative'}</h2>${res.line ? `<p>${esc(res.line)}</p>` : ''}` : ui.hptEnd ? `<h2 class="dp-hpt-timer">${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</h2><p>Waiting for the result…</p>` : `<h2>Home pregnancy test</h2><p>Take the test, then wait 3 minutes.</p>`}</div>
+            ${res ? `${res.result === 'positive' && !p ? btn(`${ic('fa-baby')} Start the pregnancy tracker`, 'startpreg', '', 'dp-primary dp-wide') : ''}<div class="dp-card dp-form"><div class="dp-sub">Tell someone</div>${who('dp-hpt-who')}${btn(`${ic('fa-paper-plane')} Text them the result`, 'sharehpt', '', 'dp-wide')}</div>${btn('Done', 'hptdone', '', 'dp-wide')}`
+            : !ui.hptEnd ? btn(`${ic('fa-hourglass-start')} Take the test`, 'hptgo', '', 'dp-primary dp-wide')
+            : left > 0 ? btn('Skip the wait', 'hptskip', '', 'dp-wide')
+            : `<div class="dp-sub">Who decides the result?</div>${btn(`${ui.busy === 'hpt' ? ic('fa-spinner fa-spin') : ic('fa-wand-magic-sparkles')} Let the story decide`, 'hptfate', '', 'dp-primary dp-wide')}<div class="dp-2col">${btn('Positive', 'hptpick', 'positive', 'dp-wide')}${btn('Negative', 'hptpick', 'negative', 'dp-wide')}</div>`}`;
+        h.do.hptgo = () => { ui.hptEnd = Date.now() + 180e3; api.render(); };
+        h.do.hptskip = () => { ui.hptEnd = Date.now() - 1; api.render(); };
+        h.do.hptfate = () => busy(api, 'hpt', async () => { ui.hptRes = await O.hptResult('fate'); });
+        h.do.hptpick = (r) => busy(api, 'hpt', async () => { ui.hptRes = await O.hptResult(r); });
+        h.do.startpreg = () => act(api, () => O.startPregnancy(), (x) => `Tracker started: week ${x.week}`, 'fa-baby');
+        h.do.sharehpt = () => act(api, () => O.shareNews(val('dp-hpt-who'), `a photo of their ${res.result} home pregnancy test`), 'Sent', 'fa-paper-plane');
+        h.do.hptdone = () => { ui.hptEnd = 0; ui.hptRes = null; ui.view.obgyn = null; api.render(); };
+        const root = shell(screen, 'obgyn', body, { title: 'Pregnancy test', back: 'hpt' });
+        clearTimeout(ui.hptTimer); if (ui.hptEnd && !res && left > 0) ui.hptTimer = setTimeout(() => { if (ui.view.obgyn === 'hpt' && screen.querySelector('.dp-app-obgyn')) api.render(); }, 1000);
+        return root;
+    }
+
+    let body = '';
+    if (cur === 'today') {
+        const alerts = O.obAlerts();
+        const ck = o.checks[t] || {};
+        const hero = p
+            ? `<div class="dp-ob-hero preg"><div class="dp-ob-ring" style="--p:${p.pct}"><b>${p.week}</b><small>weeks</small></div><div><h2>Baby is the size of ${esc(p.fruit)}</h2><p>Week ${p.week}, day ${p.day} · trimester ${p.trimester}<br>Due ${esc(O.fmtLong(p.due))} · ${p.dueIn} days to go</p></div></div>`
+            : c.known
+                ? `<div class="dp-ob-hero ${c.onPeriod ? 'period' : c.late ? 'late' : c.fertile ? 'fertile' : ''}"><div class="dp-ob-ring" style="--p:${Math.min(100, c.cycleDay / c.len * 100)}"><b>${c.onPeriod ? c.periodDay : c.late ? c.late : Math.max(0, c.dueIn)}</b><small>${c.onPeriod ? 'period day' : c.late ? 'days late' : 'days left'}</small></div><div><h2>${c.onPeriod ? 'On your period' : c.late ? 'Your period is late' : c.fertile ? 'Fertile window' : 'Cycle day ' + c.cycleDay}</h2><p>Next period ${esc(O.fmtDay(c.next))} · ovulation ${esc(O.fmtDay(c.ov))}<br>${c.len}-day cycle</p></div></div>`
+                : `<div class="dp-card dp-form"><b>Start tracking</b><p class="dp-hint">When did your last period start?</p><input type="date" id="dp-ob-last" value="${O.dayToIso(t - 7)}">${btn('Save', 'firstperiod', '', 'dp-primary dp-wide')}</div>`;
+        body = `${alerts.length ? `<div class="dp-list">${alerts.map((a) => row(a.icon, esc(a.text))).join('')}</div>` : ''}${hero}
+            ${!p ? `<div class="dp-2col">${c.known && c.onPeriod && !c.last.end ? btn(`${ic('fa-circle-stop')} Period ended`, 'endperiod', '', 'dp-wide') : btn(`${ic('fa-droplet')} Period started`, 'startperiod', '', 'dp-primary dp-wide')}${btn(`${ic('fa-pen')} Log today`, 'logday', t, 'dp-wide')}</div>` : btn(`${ic('fa-pen')} Log how you feel today`, 'logday', t, 'dp-wide')}
+            <div class="dp-sub">Today's check-offs</div><div class="dp-card dp-form dp-ob-checks">
+                <button type="button" class="dp-ob-check ${ck.vit ? 'on' : ''}" data-do="vit">${ic(ck.vit ? 'fa-square-check' : 'fa-square')} ${p ? 'Prenatal vitamin' : 'Vitamins'}${O.vitaminStreak() > 1 ? ` <small>${O.vitaminStreak()}-day streak</small>` : ''}</button>
+                ${b?.kind === 'pill' ? `<button type="button" class="dp-ob-check ${b.takenToday ? 'on' : ''}" data-do="pill">${ic(b.takenToday ? 'fa-square-check' : 'fa-square')} Birth control pill <small>${esc(o.bc.time)}</small></button>${b.missed ? `<p class="dp-ob-warn">${ic('fa-triangle-exclamation')} Missed ${b.missed} pill${b.missed > 1 ? 's' : ''}</p>` : ''}` : ''}
+                ${b && b.kind !== 'pill' && b.dueIn !== undefined ? `<button type="button" class="dp-ob-check ${b.due ? '' : 'on'}" data-do="dose">${ic(b.due ? 'fa-square' : 'fa-square-check')} ${esc(cap(b.kind))} ${b.due ? 'is due' : `· next in ${b.dueIn} days`}</button>` : ''}
+                <div class="dp-2col"><input id="dp-ob-weight" placeholder="Weight" value="${esc(ck.weight || '')}" inputmode="decimal"><input id="dp-ob-bp" placeholder="Blood pressure" value="${esc(ck.bp || '')}"></div>${btn('Save', 'savechecks', '', 'dp-small')}</div>
+            <div class="dp-sub">Birth control</div><div class="dp-card dp-form"><div class="dp-2col"><select id="dp-ob-bc">${O.BC.map(([id, n]) => `<option value="${id}" ${o.bc.method === id ? 'selected' : ''}>${n}</option>`).join('')}</select><input type="time" id="dp-ob-bctime" value="${esc(o.bc.time || '21:00')}"></div>${btn('Save', 'savebc', '', 'dp-small')}</div>
+            <div class="dp-sub">Partner access</div><div class="dp-card"><p class="dp-hint">They can see your ${p ? 'pregnancy' : 'cycle'} updates and may bring them up.</p><div class="dp-chips">${D.people().slice(0, 8).map((n) => `<button type="button" class="dp-chipbtn ${O.partners().includes(n) ? 'on' : ''}" data-do="partner" data-arg="${esc(n)}">${O.partners().includes(n) ? ic('fa-eye') : ic('fa-eye-slash')} ${esc(n)}</button>`).join('') || '<small class="dp-hint">People you text show up here.</small>'}</div></div>`;
+        h.do.firstperiod = () => act(api, () => O.startPeriod(O.isoToDay(val('dp-ob-last')) ?? t), 'Tracking started', 'fa-droplet');
+        h.do.startperiod = () => act(api, () => O.startPeriod(), 'Period logged', 'fa-droplet');
+        h.do.endperiod = () => act(api, () => O.endPeriod(), 'Period ended', 'fa-check');
+        h.do.vit = () => act(api, () => O.check(t, { vit: !ck.vit }));
+        h.do.pill = () => act(api, () => O.takePill(), 'Pill taken', 'fa-pills');
+        h.do.dose = () => act(api, () => O.takePill(), 'Logged', 'fa-check');
+        h.do.savechecks = () => act(api, () => O.check(t, { weight: D.str(val('dp-ob-weight'), 12), bp: D.str(val('dp-ob-bp'), 12) }), 'Saved', 'fa-check');
+        h.do.savebc = () => act(api, () => O.setBirthControl(val('dp-ob-bc'), val('dp-ob-bctime')), 'Saved', 'fa-check');
+        h.do.partner = (n) => act(api, () => O.setPartner(n, !O.partners().includes(n)), (x) => (O.partners().includes(n) ? `${n} can see your updates` : `${n} can't see them anymore`), 'fa-eye');
+    } else if (cur === 'cycle') {
+        const base = ui.obMonth ?? 0; const now = new Date(t * 864e5); const m0 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + base, 1));
+        const first = Math.floor(m0.getTime() / 864e5); const daysIn = new Date(Date.UTC(m0.getUTCFullYear(), m0.getUTCMonth() + 1, 0)).getUTCDate();
+        const cells = []; for (let i = 0; i < m0.getUTCDay(); i++) cells.push('<span></span>');
+        for (let i = 0; i < daysIn; i++) { const d = first + i; const k = O.dayKind(d); const has = o.symptoms[d]?.list?.length || o.symptoms[d]?.flow; cells.push(`<button type="button" class="dp-ob-day ${k} ${d === t ? 'today' : ''}" data-do="logday" data-arg="${d}">${i + 1}${has ? '<i></i>' : ''}</button>`); }
+        body = `<div class="dp-ob-monthbar"><button type="button" class="dp-iconbtn" data-do="month" data-arg="-1">${ic('fa-chevron-left')}</button><b>${m0.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</b><button type="button" class="dp-iconbtn" data-do="month" data-arg="1">${ic('fa-chevron-right')}</button></div>
+            <div class="dp-card"><div class="dp-ob-cal">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((x) => `<small>${x}</small>`).join('')}${cells.join('')}</div>
+            <div class="dp-ob-legend"><span class="period">Period</span><span class="predicted">Predicted</span><span class="fertile">Fertile</span><span class="ovulation">Ovulation</span></div></div>
+            <p class="dp-hint">Tap a day to log flow and symptoms.</p>
+            ${o.periods.length ? `<div class="dp-sub">Past periods</div><div class="dp-list">${[...o.periods].reverse().slice(0, 6).map((x) => row('fa-droplet', esc(O.fmtLong(x.start)), x.end ? `${x.end - x.start + 1} days` : t - x.start < 10 ? 'in progress' : '')).join('')}</div>` : ''}`;
+        h.do.month = (dlt) => { ui.obMonth = base + Number(dlt); api.render(); };
+    } else if (cur === 'baby') {
+        if (!p) {
+            body = `<div class="dp-empty">${ic('fa-baby')}<h3>Not tracking a pregnancy</h3><p>Take a home test, or start the tracker if you already know.</p></div>
+                ${btn(`${ic('fa-vial')} Take a home pregnancy test`, 'hpt', '', 'dp-primary dp-wide')}${btn(`${ic('fa-baby')} Start the pregnancy tracker`, 'startpreg', '', 'dp-wide')}
+                ${o.hpt.length ? `<div class="dp-sub">Past tests</div><div class="dp-list">${o.hpt.slice(0, 5).map((x) => row(x.result === 'positive' ? 'fa-plus' : 'fa-minus', cap(x.result), D.ago(x))).join('')}</div>` : ''}`;
+        } else {
+            const k = o.kicks; const kOn = k.start && Date.now() - k.start < 2 * 3600e3; const cs = O.contractionStats(); const timing = o.contractions[0] && !o.contractions[0].end;
+            const lastUs = o.ultrasounds[0]; const bump = o.bumps.find((x) => x.week === p.week);
+            body = `<div class="dp-ob-hero preg"><div class="dp-ob-ring" style="--p:${p.pct}"><b>${p.week}</b><small>weeks</small></div><div><h2>The size of ${esc(p.fruit)}</h2><p>Due ${esc(O.fmtLong(p.due))}</p></div></div>
+                <div class="dp-sub">Ultrasounds</div>${o.ultrasounds.length ? `<div class="dp-us-row">${o.ultrasounds.slice(0, 6).map((u) => `<div class="dp-us-card">${usFan(u)}<small>${esc(u.caption || `Week ${u.week}`)}</small></div>`).join('')}</div>` : '<p class="dp-hint">Ultrasound photos from your visits show up here. Book one in the Portal tab.</p>'}
+                <div class="dp-sub">Bump photos</div><div class="dp-form"><input id="dp-ob-bumpcap" class="dp-ob-bumpcap" placeholder="Caption for this week's photo (optional)"></div><div class="dp-bump-row">${o.bumps.slice(0, 8).map((x) => `<div class="dp-bump" style="--w:${x.week}"><span class="dp-bump-fig"></span><b>${x.week}w</b>${x.caption ? `<small>${esc(x.caption)}</small>` : ''}</div>`).join('')}<button type="button" class="dp-bump add" data-do="bump">${ic(bump ? 'fa-rotate' : 'fa-camera')}<small>${bump ? 'Retake' : 'Week ' + p.week}</small></button></div>
+                ${p.week >= 20 ? `<div class="dp-sub">Kick counter</div><div class="dp-card dp-ob-kick"><button type="button" class="dp-ob-kickbtn" data-do="kick"><b>${kOn ? k.count : 0}</b><small>tap for each kick</small></button><p class="dp-hint">${kOn ? `Started ${Math.round((Date.now() - k.start) / 60000)} min ago.` : 'Count until you feel 10.'}${k.best ? ` Last time: 10 kicks in ${k.best} min.` : ''}</p>${kOn ? btn('Reset', 'kickreset', '', 'dp-small') : ''}</div>` : ''}
+                ${p.week >= 28 ? `<div class="dp-sub">Contraction timer</div><div class="dp-card">${btn(timing ? `${ic('fa-stop')} Stop (contraction over)` : `${ic('fa-play')} Start (contraction began)`, 'contr', '', timing ? 'dp-danger dp-wide' : 'dp-primary dp-wide')}${cs ? `<p class="dp-hint">Average: ${cs.dur}s long, every ${cs.gap} min.${cs.fiveOneOne ? ' <b class="dp-neg">5-1-1: time to call the doctor.</b>' : ''}</p>` : ''}${o.contractions.length ? btn('Clear', 'contrclear', '', 'dp-small') : ''}</div>` : ''}
+                <div class="dp-sub">Baby names</div><div class="dp-card dp-form"><div class="dp-chips">${o.names.map((n) => `<span class="dp-chipbtn dp-ob-name ${n.fav ? 'on' : ''}"><button type="button" data-do="fav" data-arg="${n.id}">${ic(n.fav ? 'fa-heart' : 'fa-heart')}</button>${esc(n.name)}${n.from ? ` <small>(${esc(n.from)})</small>` : ''}<button type="button" data-do="rmname" data-arg="${n.id}">${ic('fa-xmark')}</button></span>`).join('') || '<small class="dp-hint">No names yet.</small>'}</div>
+                    <div class="dp-2col"><input id="dp-ob-name" placeholder="Add a name"><button type="button" class="dp-btn" data-do="addname">Add</button></div><div class="dp-2col">${who('dp-ob-namewho')}<button type="button" class="dp-btn" data-do="asknames" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'names' ? ic('fa-spinner fa-spin') : 'Ask for ideas'}</button></div>${ui.nameLine ? `<p class="dp-hint">“${esc(ui.nameLine)}”</p>` : ''}</div>
+                <div class="dp-sub">Share news</div><div class="dp-card dp-form">${who('dp-ob-sharewho')}<select id="dp-ob-sharewhat"><option value="week">This week's update</option>${lastUs ? '<option value="us">The latest ultrasound photo</option>' : ''}${bump ? '<option value="bump">This week\'s bump photo</option>' : ''}<option value="due">The due date</option></select>${btn(`${ic('fa-paper-plane')} Send`, 'share', '', 'dp-primary dp-wide')}</div>
+                ${btn(`${ic('fa-vial')} Take a home test`, 'hpt', '', 'dp-wide')}${btn('Stop tracking this pregnancy', 'endpreg', '', 'dp-danger dp-wide')}`;
+            h.do.kick = () => act(api, () => O.kick());
+            h.do.kickreset = () => act(api, () => O.resetKicks());
+            h.do.contr = () => act(api, () => O.contraction());
+            h.do.contrclear = () => act(api, () => O.clearContractions());
+            h.do.bump = () => act(api, () => O.bumpPhoto(val('dp-ob-bumpcap')), 'Bump photo saved', 'fa-camera');
+            h.do.fav = (id) => act(api, () => O.favName(id));
+            h.do.rmname = (id) => act(api, () => O.removeName(id));
+            h.do.addname = () => act(api, () => O.addName(val('dp-ob-name')), 'Added', 'fa-heart');
+            h.do.asknames = () => busy(api, 'names', async () => { const r = await O.askNames(val('dp-ob-namewho')); ui.nameLine = r.line; });
+            h.do.share = () => { const what = { week: `their pregnancy update: ${p.week} weeks, baby is the size of ${p.fruit}`, us: `their latest ultrasound photo (week ${lastUs?.week}${lastUs?.caption ? `: ${lastUs.caption}` : ''})`, bump: `their week ${p.week} bump photo`, due: `their due date: ${O.fmtLong(p.due)}` }[val('dp-ob-sharewhat')]; act(api, () => O.shareNews(val('dp-ob-sharewho'), what), 'Sent', 'fa-paper-plane'); };
+            h.do.endpreg = () => { if (window.confirm?.('Stop tracking this pregnancy?') === false) return; act(api, () => O.endPregnancy()); };
+        }
+        h.do.hpt = () => { ui.view.obgyn = 'hpt'; ui.hptEnd = 0; ui.hptRes = null; api.render(); };
+        h.do.startpreg = () => act(api, () => O.startPregnancy(), (x) => `Tracker started: week ${x.week}`, 'fa-baby');
+    } else {
+        O.markRead();
+        const sec = ui.obSec || 'msgs';
+        const msgs = o.msgs.slice(-30);
+        const upcoming = o.appts.filter((a) => a.status === 'booked');
+        const past = o.appts.filter((a) => a.status === 'done').slice(-6).reverse();
+        body = `<div class="dp-ob-office">${ic('fa-hospital')} <b>${esc(o.doctor.office)}</b><small>${esc(o.doctor.name)} · ${esc(o.doctor.nurse)}</small></div>
+            <div class="dp-chips dp-center">${[['msgs', 'Messages'], ['appts', 'Appointments'], ['results', 'Results'], ['rx', 'Prescriptions']].map(([id, n]) => `<button type="button" class="dp-chipbtn ${sec === id ? 'on' : ''}" data-do="sec" data-arg="${id}">${n}</button>`).join('')}</div>`;
+        if (sec === 'msgs') {
+            body += `<div class="dp-ob-thread">${msgs.map((m) => `<div class="dp-ob-msg ${m.from === 'me' ? 'me' : ''}">${m.from !== 'me' ? `<b>${esc(m.from)}</b>` : ''}${esc(m.text)}</div>`).join('') || '<p class="dp-hint">Message your doctor or the nurse line. Replies come right back.</p>'}${ui.busy === 'portal' ? `<div class="dp-ob-msg">${ic('fa-ellipsis fa-beat-fade')}</div>` : ''}</div>
+                <form class="dp-card dp-form" data-form="portal"><div class="dp-chips"><label class="dp-chipbtn dp-radio"><input type="radio" name="line" value="doctor" ${ui.obLine !== 'nurse' ? 'checked' : ''}>${esc(o.doctor.name)}</label><label class="dp-chipbtn dp-radio"><input type="radio" name="line" value="nurse" ${ui.obLine === 'nurse' ? 'checked' : ''}>Nurse line</label></div><textarea name="text" rows="2" placeholder="Write a message…"></textarea><button class="dp-btn dp-primary dp-wide" ${ui.busy ? 'disabled' : ''}>Send</button></form>`;
+            h.form.portal = (d) => { ui.obLine = d.line; busy(api, 'portal', () => O.sendPortal(d.text, d.line)); };
+        } else if (sec === 'appts') {
+            body += `<form class="dp-card dp-form" data-form="book"><div class="dp-sub">Book a visit</div><select name="type">${O.APPTS.map(([n, cost]) => `<option value="${esc(n)}">${esc(n)} · ${usd(cost)} copay</option>`).join('')}</select><div class="dp-2col"><input type="date" name="date" value="${O.dayToIso(t + 3)}"><input type="time" name="time" value="10:30"></div><button class="dp-btn dp-primary dp-wide">Book</button></form>
+                ${upcoming.length ? `<div class="dp-sub">Upcoming</div><div class="dp-list">${upcoming.map((a) => row('fa-calendar-day', esc(a.type), `${esc(O.fmtLong(a.day))} at ${esc(a.time)}`, `${a.day <= t ? btn('Notes', 'notes', a.id, 'dp-small') : ''}${btn('Cancel', 'cancelappt', a.id, 'dp-small dp-danger')}`)).join('')}</div>` : ''}
+                ${past.length ? `<div class="dp-sub">After-visit notes</div>${past.map((a) => `<div class="dp-card"><b>${esc(a.type)} · ${esc(O.fmtDay(a.day))}</b><p>${esc(a.notes || 'No notes yet.')}</p>${a.next ? `<small class="dp-meta">Next: ${esc(a.next)}</small>` : ''}</div>`).join('')}` : ''}`;
+            h.form.book = (d) => act(api, () => O.book(d.type, d.date, d.time), (a) => `Booked: ${a.type}, ${O.fmtDay(a.day)}`, 'fa-calendar-check');
+            h.do.cancelappt = (id) => act(api, () => O.cancelAppt(id), 'Cancelled', 'fa-xmark');
+            h.do.notes = (id) => busy(api, 'notes', () => O.visitNotes(id), 'Visit notes posted', 'fa-file-medical');
+        } else if (sec === 'results') {
+            body += `<form class="dp-card dp-form" data-form="test"><div class="dp-sub">Order a test</div><select name="test">${O.TESTS.map((x) => `<option>${esc(x)}</option>`).join('')}</select><button class="dp-btn dp-primary dp-wide">Order</button></form>
+                <div class="dp-list">${o.tests.map((x) => `<div class="dp-card dp-ob-test"><b>${esc(x.test)}</b>${x.status === 'pending' ? `<small>Pending…</small>${O.testReady(x) ? btn(`${ui.busy === 'res' + x.id ? ic('fa-spinner fa-spin') : ic('fa-rotate')} Check the portal`, 'check', x.id, 'dp-small') : '<small class="dp-hint">Results take a little while (a few messages).</small>'}` : `<span class="dp-ob-result ${/positive|abnormal/i.test(x.result) ? 'pos' : ''}">${esc(x.result)}</span>${x.note ? `<p>${esc(x.note)}</p>` : ''}`}</div>`).join('') || '<p class="dp-hint">No results yet.</p>'}</div>
+                ${o.ultrasounds.length ? `<div class="dp-sub">Ultrasound photos</div><div class="dp-us-row">${o.ultrasounds.map((u) => `<div class="dp-us-card">${usFan(u)}<small>${esc(u.caption || `Week ${u.week}`)}</small></div>`).join('')}</div>` : ''}`;
+            h.form.test = (d) => act(api, () => O.orderTest(d.test), 'Test ordered', 'fa-vial');
+            h.do.check = (id) => busy(api, 'res' + id, () => O.checkResult(id), 'Result is in', 'fa-file-medical');
+        } else {
+            const list = O.rxList();
+            body += `<div class="dp-list">${list.map((r) => row('fa-prescription-bottle-medical', esc(r.name), r.status === 'requested' && !O.rxReady(r) ? 'Refill requested' : O.rxReady(r) && r.status !== 'active' ? 'Ready at the pharmacy' : 'Active', O.rxReady(r) && r.status !== 'active' ? btn(`Pick up · ${usd(10)}`, 'pickup', r.id, 'dp-small dp-primary') : r.status === 'requested' ? '' : btn('Refill', 'refill', `${r.id}|${r.name}`, 'dp-small'))).join('') || '<p class="dp-hint">No prescriptions yet.</p>'}</div>
+                <form class="dp-card dp-form" data-form="newrx"><input name="name" placeholder="Request a prescription (name)"><button class="dp-btn dp-wide">Request</button></form>`;
+            h.do.refill = (x) => { const [id, name] = String(x).split('|'); act(api, () => O.requestRefill(id.startsWith('rx-') ? '' : id, name), 'Refill requested', 'fa-prescription-bottle-medical'); };
+            h.do.pickup = (id) => act(api, () => O.pickUp(id), 'Picked up', 'fa-bag-shopping');
+            h.form.newrx = (d) => act(api, () => { if (!D.str(d.name)) throw new Error('Type the medicine name.'); O.requestRefill('', d.name); }, 'Requested', 'fa-prescription-bottle-medical');
+        }
+        h.do.sec = (x) => { ui.obSec = x; api.render(); };
+    }
+    h.do.logday = (d) => { ui.view.obgyn = 'day:' + d; api.render(); };
+    const unread = O.unreadMsgs();
+    return shell(screen, 'obgyn', body, { tabList: [['today', 'Today'], ['cycle', 'Cycle'], ['baby', p ? 'Pregnancy' : 'Baby'], ['portal', 'Portal', unread || '']], cur });
+}
+
+const RENDER = { obgyn: renderObgyn, netflix: renderNetflix, stores: renderShop('stores'), food: renderShop('food'), music: renderMusic, findmy: renderFindMy, camera: renderCamera, weather: renderWeather, health: renderHealth,
     burner: renderBurner, snoop: renderSnoop, cash: renderCash, stocks: renderStocks, bets: renderBets, gigs: renderGigs, horoscope: renderHoroscope, tod: renderTod, pet: renderPet,
     voicemail: renderVoicemail, cryptids: renderCryptids, dreams: renderDreams, exfiles: renderExes, closet: renderCloset, scratch: renderScratch };
 
@@ -759,6 +945,7 @@ export function dpBadge(id) {
         if (id === 'stores' || id === 'food') { const s = D.dpState(); return D.dpStore().orders.filter((o) => (o.mode === 'food') === (id === 'food') && D.orderStatus(o, s) !== 'delivered').length; }
         if (id === 'bets') return D.dpStore().bets.filter((b) => !b.settled).length;
         if (id === 'scratch') return D.dpStore().tickets.filter((t) => !t.scratched).length;
+        if (id === 'obgyn') return O.obAlerts().length;
         if (id === 'pet') { const st = D.petStats(); return st && (st.hunger < 25 || st.fun < 25) ? '!' : 0; }
     } catch { /* no chat yet */ }
     return 0;
