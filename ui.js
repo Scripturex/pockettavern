@@ -1564,6 +1564,11 @@ function renderHome(screen) {
                 ${tile('weather', ic('fa-cloud-moon'), 'Weather')}
                 ${tile('health', ic('fa-heart-pulse'), 'Health')}
                 ${tile('obgyn', ic('fa-person-pregnant'), 'OBGYN')}
+                ${tile('snap', brand('fa-snapchat'), 'Snapchat')}
+                ${tile('door', ic('fa-video'), 'Doorbell')}
+                ${tile('tarot', ic('fa-moon'), 'Tarot')}
+                ${tile('couple', ic('fa-heart'), 'Couples')}
+                ${tile('wedding', ic('fa-ring'), 'Wedding')}
                 ${tile('bank', bankIcon('WalletCards'), 'Bank', bankBadgeCount())}
                 ${tile('stores', ic('fa-magnifying-glass-location'), 'Stores')}
                 ${tile('cash', ic('fa-dollar-sign'), 'Cash App')}

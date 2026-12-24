@@ -678,3 +678,112 @@
 @keyframes dp-c-flip { 0%, 100% { transform: perspective(80px) rotateY(0); } 50% { transform: perspective(80px) rotateY(180deg); } }
 @keyframes dp-c-swing { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(12deg); } 70% { transform: rotate(-12deg); } }
 #gp-phone .dp-ob-checks .dp-2col input { min-width: 0; width: 100%; box-sizing: border-box; }
+
+/* ---------- Snapchat, Doorbell, Tarot, Couples, Wedding ---------- */
+#gp-phone .gp-app-snap { background: #fffc00; color: #111; }
+#gp-phone .gp-app-snap i { color: #fff; -webkit-text-stroke: 1.5px #111; }
+#gp-phone .gp-app-door { background: linear-gradient(140deg, #1e293b, #0f172a); color: #60a5fa; }
+#gp-phone .gp-app-tarot { background: linear-gradient(140deg, #4c1d95, #1e1b4b); color: #fcd34d; }
+#gp-phone .gp-app-couple { background: linear-gradient(140deg, #fda4af, #f43f5e); color: #fff; }
+#gp-phone .gp-app-wedding { background: linear-gradient(140deg, #fff7ed, #e8b4c8); color: #9d6b53; }
+#gp-phone .dp-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#gp-phone .dp-grid3 b, #gp-phone .dp-grid2 .dp-center > b { display: block; font-size: 22px; }
+#gp-phone .dp-warn { border-color: rgba(251,191,36,.5) !important; background: rgba(251,191,36,.12) !important; font-size: 13px; }
+#gp-phone .dp-row-form { flex-direction: row !important; align-items: center; gap: 6px !important; }
+#gp-phone .dp-row-form > input, #gp-phone .dp-row-form > select { flex: 1; min-width: 0; }
+#gp-phone .dp-row-form > input[type=date] { flex: 0 0 132px; }
+#gp-phone .dp-late { color: #f87171 !important; }
+#gp-phone .dp-shot { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; display: grid; place-items: center; padding: 10px; box-sizing: border-box;
+    background: radial-gradient(circle at 30% 25%, hsl(var(--h) 65% 62%), transparent 60%), linear-gradient(160deg, hsl(calc(var(--h) + 40) 45% 35%), hsl(calc(var(--h) + 200) 40% 18%)); }
+#gp-phone .dp-shot.tall { aspect-ratio: 9/16; max-height: 420px; margin: 0 auto; width: 100%; }
+#gp-phone .dp-shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#gp-phone .dp-shot span { color: #fff; font-size: 13px; font-weight: 700; text-align: center; text-shadow: 0 1px 4px #000; line-height: 1.35; }
+#gp-phone .dp-gen-status { padding: 6px; }
+/* Snapchat */
+#gp-phone .dp-snap-view { position: relative; }
+#gp-phone .dp-snap-cap { margin: -46px 0 14px; position: relative; z-index: 1; padding: 7px 10px; background: rgba(0,0,0,.6); color: #fff; text-align: center; font-size: 14px; font-weight: 600; }
+#gp-phone .dp-snap-ic.red { color: #ef4444; } #gp-phone .dp-snap-ic.blue { color: #3b82f6; }
+#gp-phone .dp-snap-emo { font-weight: 600; font-size: 12px; }
+#gp-phone .dp-snap-bub { all: unset; cursor: pointer; align-self: flex-start; padding: 9px 13px; border-radius: 12px; border: 2px solid #ef4444; color: #fca5a5; font-size: 13px; font-weight: 700; }
+#gp-phone .dp-snap-bub.mine { align-self: flex-end; border-color: #a855f7; color: #d8b4fe; }
+#gp-phone .dp-snap-bub.new { background: #ef4444; color: #fff; }
+#gp-phone .dp-snap-stories { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#gp-phone .dp-snap-stories button { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+#gp-phone .dp-snap-stories .dp-shot { aspect-ratio: 9/16; border: 2px solid #a855f7; }
+#gp-phone .dp-snap-stories small { font-size: 11px; color: var(--gp-text-dim); }
+#gp-phone .dp-snap-replay { color: #f472b6; font-size: 12px; white-space: nowrap; }
+/* Doorbell */
+#gp-phone .dp-door-feed { position: relative; aspect-ratio: 4/3; border-radius: 14px; overflow: hidden; display: grid; place-items: center; padding: 18px; box-sizing: border-box;
+    background: radial-gradient(ellipse at 50% 120%, #4b5563, #1f2937 55%, #0b0f17); border: 1px solid #334155; margin-bottom: 10px; }
+#gp-phone .dp-door-feed.night { background: radial-gradient(ellipse at 50% 110%, #3f4f3f, #182018 60%, #070a07); filter: grayscale(.6) contrast(1.15); }
+#gp-phone .dp-door-feed img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#gp-phone .dp-door-feed.night img { filter: grayscale(1) contrast(1.2) brightness(1.05); }
+#gp-phone .dp-door-feed::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 1px, transparent 1px 3px); border-radius: inherit; box-shadow: inset 0 0 60px rgba(0,0,0,.75); }
+#gp-phone .dp-door-txt { position: relative; z-index: 1; color: #e5e7eb; font-family: ui-monospace, monospace; font-size: 12.5px; text-align: center; line-height: 1.45; }
+#gp-phone .dp-door-rec { position: absolute; top: 9px; left: 11px; z-index: 2; color: #ef4444; font: 700 11px ui-monospace, monospace; animation: dp-c-flicker 1.6s infinite; }
+#gp-phone .dp-door-time { position: absolute; bottom: 8px; right: 11px; z-index: 2; color: #f8fafc; font: 11px ui-monospace, monospace; text-shadow: 0 1px 2px #000; }
+#gp-phone .dp-door-feed.creepy { animation: dp-door-glitch 2.8s infinite steps(1); }
+@keyframes dp-door-glitch { 0%, 88%, 100% { transform: none; filter: grayscale(.6) contrast(1.15); } 90% { transform: translateX(-3px) skewX(4deg); filter: hue-rotate(90deg) contrast(2); } 93% { transform: translateX(4px); filter: invert(.15) contrast(1.6); } 96% { transform: none; filter: brightness(1.8) grayscale(1); } }
+#gp-phone [data-creepy] .dp-row-ic { background: rgba(168,85,247,.2); color: #c084fc; }
+/* Tarot */
+#gp-phone .dp-tarot-streak { text-align: center; font-weight: 700; font-size: 13px; color: #fbbf24; margin-bottom: 6px; }
+#gp-phone .dp-tarot-streak small { color: var(--gp-text-dim); font-weight: 500; }
+#gp-phone .dp-tarot-one { display: flex; justify-content: center; margin: 6px 0 12px; }
+#gp-phone .dp-tarot-card { all: unset; box-sizing: border-box; cursor: pointer; position: relative; width: 74px; aspect-ratio: 2/3; border-radius: 7px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 7px 4px;
+    background: #f5ecd7; color: #3b2f22; border: 2px solid #b08d57; box-shadow: 0 4px 12px rgba(0,0,0,.35), inset 0 0 0 3px #f5ecd7, inset 0 0 0 4px #b08d57; text-align: center; }
+#gp-phone .dp-tarot-card.big { width: 150px; padding: 12px 8px; border-radius: 12px; }
+#gp-phone .dp-tarot-card > i { font-size: 22px; } #gp-phone .dp-tarot-card.big > i { font-size: 46px; }
+#gp-phone .dp-tarot-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#gp-phone .dp-tarot-card.rev > :not(img), #gp-phone .dp-tarot-card.rev img { transform: rotate(180deg); }
+#gp-phone .dp-tc-mark { font: 700 10px Georgia, serif; letter-spacing: .08em; } #gp-phone .big .dp-tc-mark { font-size: 14px; }
+#gp-phone .dp-tc-name { font: 700 8.5px Georgia, serif; text-transform: uppercase; letter-spacing: .04em; line-height: 1.2; } #gp-phone .big .dp-tc-name { font-size: 12px; }
+#gp-phone .dp-deck-gold { background: #111; color: #e5c06b; border-color: #e5c06b; box-shadow: 0 4px 12px rgba(0,0,0,.4), inset 0 0 0 3px #111, inset 0 0 0 4px #e5c06b; }
+#gp-phone .dp-deck-gothic { background: linear-gradient(170deg, #3b0a14, #12040a); color: #f1d9c5; border-color: #7f1d1d; box-shadow: 0 4px 12px rgba(0,0,0,.5), inset 0 0 0 3px #2a0710, inset 0 0 0 4px #b45353; }
+#gp-phone .dp-deck-pastel { background: linear-gradient(160deg, #fbcfe8, #c7d2fe 55%, #bbf7d0); color: #5b4a7a; border-color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.2), inset 0 0 0 3px rgba(255,255,255,.4), inset 0 0 0 4px #fff; }
+#gp-phone .dp-tarot-card.back { justify-content: center; background: repeating-linear-gradient(45deg, #312e81 0 6px, #1e1b4b 6px 12px); color: #fcd34d; border-color: #fcd34d; box-shadow: 0 6px 20px rgba(124,58,237,.45), inset 0 0 0 4px #1e1b4b, inset 0 0 0 5px #fcd34d; }
+#gp-phone .dp-tarot-card.back > i { font-size: 42px; }
+#gp-phone .dp-tarot-spread { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 8px; margin: 6px 0 12px; }
+#gp-phone .dp-tarot-spread > div { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 78px; }
+#gp-phone .dp-tarot-spread.n3 .dp-tarot-card { width: 92px; } #gp-phone .dp-tarot-spread.n3 > div { width: 96px; }
+#gp-phone .dp-tarot-spread small { font-size: 10px; color: var(--gp-text-dim); text-align: center; line-height: 1.2; }
+#gp-phone .dp-tarot-ans { display: block; margin-top: 4px; font-size: 18px; text-transform: uppercase; color: #fcd34d; }
+#gp-phone .dp-tarot-shuffle { display: flex; justify-content: center; gap: 4px; padding: 14px; }
+#gp-phone .dp-tarot-shuffle i { width: 30px; height: 46px; border-radius: 5px; background: repeating-linear-gradient(45deg, #312e81 0 4px, #1e1b4b 4px 8px); border: 1px solid #fcd34d; animation: dp-c-bounce .9s infinite; }
+#gp-phone .dp-tarot-shuffle i:nth-child(2) { animation-delay: .12s; } #gp-phone .dp-tarot-shuffle i:nth-child(3) { animation-delay: .24s; } #gp-phone .dp-tarot-shuffle i:nth-child(4) { animation-delay: .36s; } #gp-phone .dp-tarot-shuffle i:nth-child(5) { animation-delay: .48s; }
+#gp-phone .dp-tarot-decks { display: flex; flex-direction: column; gap: 10px; }
+#gp-phone .dp-tarot-deck { display: flex; gap: 12px; align-items: center; } #gp-phone .dp-tarot-deck > div:last-child { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
+/* Couples */
+#gp-phone .dp-couple-hero { display: flex; flex-direction: column; align-items: center; padding: 18px 10px; border-radius: 20px; margin-bottom: 10px; color: #fff; background: linear-gradient(135deg, #fb7185, #e11d48 60%, #9f1239); }
+#gp-phone .dp-couple-hero b { font-size: 15px; } #gp-phone .dp-couple-hero b i { animation: dp-c-bounce 1.2s infinite; display: inline-block; }
+#gp-phone .dp-couple-hero span { font-size: 46px; font-weight: 800; line-height: 1.1; } #gp-phone .dp-couple-hero small { opacity: .85; }
+#gp-phone .dp-couple-tap { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px; border-radius: 20px; background: rgba(244,63,94,.15); border: 1px solid rgba(244,63,94,.4); }
+#gp-phone .dp-couple-tap > i { font-size: 44px; color: #f43f5e; transition: transform .15s; } #gp-phone .dp-couple-tap:active > i { transform: scale(1.3); }
+#gp-phone .dp-couple-tap small { color: var(--gp-text-dim); font-size: 11.5px; }
+#gp-phone .dp-note { background: rgba(244,63,94,.16); } #gp-phone .dp-note.mine { background: #e11d48; }
+#gp-phone .dp-timeline { display: flex; flex-direction: column; border-left: 2px solid #f43f5e; margin-left: 8px; padding-left: 12px; gap: 8px; }
+#gp-phone .dp-timeline > div { position: relative; display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+#gp-phone .dp-timeline > div::before { content: ''; position: absolute; left: -18px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: #f43f5e; }
+#gp-phone .dp-timeline b { flex: none; font-size: 11.5px; color: var(--gp-text-dim); width: 50px; } #gp-phone .dp-timeline span { flex: 1; }
+#gp-phone .dp-timeline button, #gp-phone .dp-bucket button { all: unset; cursor: pointer; color: var(--gp-text-dim); font-size: 11px; padding: 2px 4px; }
+#gp-phone .dp-bucket { display: flex; gap: 8px; padding: 7px 2px; border-bottom: 1px solid var(--gp-border-soft); }
+#gp-phone .dp-bucket span { flex: 1; } #gp-phone .dp-bucket.done span { text-decoration: line-through; opacity: .6; }
+#gp-phone .dp-album { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+#gp-phone .dp-album figure { margin: 0; } #gp-phone .dp-album .dp-shot { aspect-ratio: 4/5; }
+#gp-phone .dp-album figcaption { font-size: 11px; color: var(--gp-text-dim); padding: 3px 2px; }
+#gp-phone .dp-roll { all: unset; cursor: pointer; width: 54px; height: 54px; border-radius: 9px; overflow: hidden; } #gp-phone .dp-roll img { width: 100%; height: 100%; object-fit: cover; }
+#gp-phone .dp-big-emo { font-size: 34px; display: block; }
+/* Wedding */
+#gp-phone .dp-wed-hero { display: flex; flex-direction: column; align-items: center; padding: 18px 10px; border-radius: 20px; margin-bottom: 10px; color: #5b3a2e;
+    background: radial-gradient(circle at 20% 10%, #fff, transparent 50%), linear-gradient(135deg, #fdf2f8, #f5d0dc 55%, #e8b4c8); font-family: Georgia, serif; }
+#gp-phone .dp-wed-hero b { font-size: 44px; line-height: 1.15; } #gp-phone .dp-wed-hero small { font-style: italic; font-size: 14px; } #gp-phone .dp-wed-hero span { font-size: 12px; opacity: .8; }
+#gp-phone .dp-wed-opt { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--gp-border-soft); font-size: 13px; }
+#gp-phone .dp-wed-opt > span { display: flex; flex-direction: column; gap: 3px; } #gp-phone .dp-wed-opt > span:last-child { align-items: flex-end; flex: none; }
+#gp-phone .dp-table { display: flex; flex-direction: column; gap: 6px; }
+#gp-phone .dp-seat { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+#gp-phone .dp-seat select { width: 110px; padding: 5px; border-radius: 8px; background: rgba(0,0,0,.3); color: var(--gp-text); border: 1px solid var(--gp-border-soft); font: inherit; font-size: 12px; }
+#gp-phone [data-rsvp="yes"] .dp-row-ic { color: #34d399; background: rgba(52,211,153,.15); } #gp-phone [data-rsvp="no"] .dp-row-ic { color: #f87171; background: rgba(248,113,113,.15); }
+#gp-phone .dp-vows p { white-space: pre-wrap; font-family: Georgia, serif; font-style: italic; line-height: 1.6; }
+#gp-phone .dp-wed-feed { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+#gp-phone .dp-wed-up.drama { border-left: 3px solid #f87171; } #gp-phone .dp-wed-up.sweet { border-left: 3px solid #f472b6; } #gp-phone .dp-wed-up.good { border-left: 3px solid #34d399; }
+#gp-phone .dp-wed-up p { margin: 4px 0 6px; }
+#gp-phone :is(.dp-app-door, .dp-app-couple, .dp-app-wedding, .dp-app-snap) .dp-compose { position: static; margin-top: 10px; }

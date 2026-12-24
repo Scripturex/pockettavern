@@ -3,6 +3,8 @@ import * as D from './destani.js';
 import { petSvg } from './pets.js';
 import * as N from './netflix.js';
 import * as O from './obgyn.js';
+import * as L from './life.js';
+import { enqueueSms } from './sms-batch.js';
 import { canMakeImages, makeImage } from './photo-gen.js';
 import { getThreadList } from './state.js';
 import { setSmsAttachment } from './sms-attachments.js';
@@ -20,7 +22,7 @@ const fmtNum = (n) => (n >= 1000 ? n.toLocaleString('en-US', { maximumFractionDi
 
 const TITLES = { stores: 'Stores', food: 'DoorDash', music: 'Music', findmy: 'Find My', camera: 'Camera', weather: 'Weather', health: 'Health', burner: 'Burner', snoop: 'Snoop',
     cash: 'Cash App', stocks: 'Stocks & Crypto', bets: 'Bets', gigs: 'Gigs', horoscope: 'Horoscope', tod: 'Truth or Dare', pet: 'Pet', voicemail: 'Voicemail', cryptids: 'Cryptid Map',
-    dreams: 'Dream Journal', exfiles: 'Ex Files', closet: 'Closet', scratch: 'Scratch-Offs', netflix: 'Netflix', obgyn: 'OBGYN' };
+    dreams: 'Dream Journal', exfiles: 'Ex Files', closet: 'Closet', scratch: 'Scratch-Offs', netflix: 'Netflix', obgyn: 'OBGYN', snap: 'Snapchat', door: 'Doorbell', tarot: 'Tarot', couple: 'Couples', wedding: 'Wedding' };
 
 // ---------- building blocks ----------
 const tabs = (list, cur) => `<div class="dp-tabs" role="tablist">${list.map(([id, label, badge]) => `<button type="button" role="tab" aria-selected="${id === cur}" data-tab="${id}">${label}${badge ? `<span class="dp-badge">${badge}</span>` : ''}</button>`).join('')}</div>`;
@@ -78,7 +80,7 @@ export function renderDpApp(screen, id, api) {
 async function busy(api, what, fn, ok, icon = 'fa-check') {
     if (ui.busy) return;
     ui.busy = what; api.render();
-    try { const r = await fn(); if (ok) api.toast(typeof ok === 'function' ? ok(r) : ok, icon); }
+    try { const r = await fn(); const note = L.takeImageNote(); if (note) api.toast(note, 'fa-image'); else if (ok) api.toast(typeof ok === 'function' ? ok(r) : ok, icon); }
     catch (e) { api.toast(e.message || 'Something went wrong', 'fa-circle-exclamation'); }
     finally { ui.busy = ''; api.changed(); }
 }
@@ -933,7 +935,7 @@ function renderObgyn(screen, api, h) {
     return shell(screen, 'obgyn', body, { tabList: [['today', 'Today'], ['cycle', 'Cycle'], ['baby', p ? 'Pregnancy' : 'Baby'], ['portal', 'Portal', unread || '']], cur });
 }
 
-const RENDER = { obgyn: renderObgyn, netflix: renderNetflix, stores: renderShop('stores'), food: renderShop('food'), music: renderMusic, findmy: renderFindMy, camera: renderCamera, weather: renderWeather, health: renderHealth,
+const RENDER = { snap: renderSnap, door: renderDoor, tarot: renderTarot, couple: renderCouple, wedding: renderWedding, obgyn: renderObgyn, netflix: renderNetflix, stores: renderShop('stores'), food: renderShop('food'), music: renderMusic, findmy: renderFindMy, camera: renderCamera, weather: renderWeather, health: renderHealth,
     burner: renderBurner, snoop: renderSnoop, cash: renderCash, stocks: renderStocks, bets: renderBets, gigs: renderGigs, horoscope: renderHoroscope, tod: renderTod, pet: renderPet,
     voicemail: renderVoicemail, cryptids: renderCryptids, dreams: renderDreams, exfiles: renderExes, closet: renderCloset, scratch: renderScratch };
 
@@ -946,7 +948,406 @@ export function dpBadge(id) {
         if (id === 'bets') return D.dpStore().bets.filter((b) => !b.settled).length;
         if (id === 'scratch') return D.dpStore().tickets.filter((t) => !t.scratched).length;
         if (id === 'obgyn') return O.obAlerts().length;
+        if (['snap', 'door', 'tarot', 'couple', 'wedding'].includes(id)) return L.lifeBadge(id);
         if (id === 'pet') { const st = D.petStats(); return st && (st.hunger < 25 || st.fun < 25) ? '!' : 0; }
     } catch { /* no chat yet */ }
     return 0;
+}
+
+// =====================================================================
+// Snapchat, Doorbell, Tarot, Couples, Wedding (logic in life.js)
+// =====================================================================
+function imgCheck(screen, api) {
+    if (ui.canImg === undefined) {
+        ui.canImg = null;
+        canMakeImages().then((ok) => {
+            ui.canImg = ok; if (ui.real === undefined) ui.real = ok;
+            const typed = [...screen.querySelectorAll('input:not([type=checkbox]):not([type=radio]), textarea')].some((e) => e.value && e.defaultValue !== e.value);
+            if (ok && !typed && screen.querySelector('.dp-app')) api.render();
+        });
+    }
+    return !!ui.canImg;
+}
+const realBox = (label = 'Make a real photo') => (ui.canImg ? `<label class="dp-check"><input type="checkbox" name="real" ${ui.real !== false ? 'checked' : ''}> ${label}</label>` : '');
+const genStatus = (screen) => (t) => { const el = screen.querySelector('.dp-gen-status'); if (el) el.textContent = t; };
+const statusLine = () => (ui.busy ? `<div class="dp-gen-status dp-meta dp-center"></div>` : '');
+const sendChips = (label = 'Send in Messages') => { const th = L.threads(); return th.length ? `<div class="dp-sub">${label}</div><div class="dp-chips">${th.map((t) => `<button type="button" class="dp-chipbtn" data-do="sendto" data-arg="${esc(t.key)}">${ic('fa-paper-plane')} ${esc(t.name)}</button>`).join('')}</div>` : ''; };
+const shot = (image, text, cls = '', hue = 0) => `<div class="dp-shot ${cls}" style="--h:${hue}">${image ? `<img src="${esc(image)}" alt="${esc(text)}">` : `<span>${esc(text)}</span>`}</div>`;
+const dayLabel = (n) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : n < 0 ? `${-n} days ago` : `in ${n} days`);
+
+// ---------- Snapchat ----------
+function renderSnap(screen, api, h) {
+    const s = L.snap(); imgCheck(screen, api);
+    const v = ui.view.snap || ''; const cur = tabOf('snap', 'chats');
+    const go = (view) => { ui.view.snap = view; api.render(); };
+    h.do.go = go;
+    h.do.compose = (to) => go('compose:' + (to || ''));
+    if (v.startsWith('open:')) {
+        const c = L.openSnap(v.slice(5)); if (!c) { ui.view.snap = null; return renderSnap(screen, api, h); }
+        const body = `<div class="dp-snap-view">${shot(c.image, c.scene, 'tall', hash(c.scene))}${c.caption ? `<div class="dp-snap-cap">${esc(c.caption)}</div>` : ''}</div>
+            <div class="dp-card"><small class="dp-meta">${c.from === 'me' ? `You → ${esc(c.with)}` : `From ${esc(c.from)}`} · ${D.ago(c)}</small><p>${esc(c.scene)}</p></div>
+            ${!c.image && ui.canImg ? btn(`${spin('dev') || ic('fa-wand-magic-sparkles')} Make it a real photo`, 'develop', c.id, 'dp-primary dp-wide') : ''}${statusLine()}
+            ${c.from !== 'me' ? btn(`${ic('fa-camera')} Snap back`, 'compose', c.with, 'dp-wide') : ''}`;
+        h.do.develop = (id) => busy(api, 'dev', () => L.developSnap(id, genStatus(screen)), 'Photo ready', 'fa-image');
+        return shell(screen, 'snap', body, { title: 'Snap', back: 'open' });
+    }
+    if (v.startsWith('compose:') || v === 'story') {
+        const story = v === 'story'; const to = story ? '' : v.slice(8);
+        const body = `<form class="dp-form dp-card" data-form="snap">${story ? '' : `<label>Send to<input name="to" list="dp-people" value="${esc(to)}" placeholder="Who gets it?" required></label>`}
+            <label>What does the ${story ? 'story' : 'snap'} show?<textarea name="scene" rows="3" placeholder="${story ? 'Getting ready for tonight, outfit check…' : 'Me in bed with messy hair pouting…'}" required></textarea></label>
+            <label>Caption<input name="caption" maxlength="80" placeholder="optional"></label>${realBox()}
+            <button class="dp-btn dp-primary" ${ui.busy ? 'disabled' : ''}>${spin('send') || ic(story ? 'fa-circle-plus' : 'fa-paper-plane')} ${story ? 'Post to My Story' : 'Send snap'}</button></form>${statusLine()}${peopleList()}`;
+        h.form.snap = (d) => { ui.real = !!d.real; busy(api, 'send', async () => {
+            if (story) { const st = await L.postStory({ scene: d.scene, caption: d.caption, real: !!d.real, onStatus: genStatus(screen) }); ui.view.snap = 'st:' + st.id; return st; }
+            const r = await L.sendSnap(d.to, { scene: d.scene, caption: d.caption, real: !!d.real, onStatus: genStatus(screen) }); ui.view.snap = 'chat:' + d.to; return r;
+        }, story ? 'Posted to your story' : (r) => (r ? `${r.from} answered` : 'Delivered… they left you on opened'), story ? 'fa-circle-plus' : 'fa-ghost'); };
+        return shell(screen, 'snap', body, { title: story ? 'New story' : 'New snap', back: 'compose' });
+    }
+    if (v.startsWith('st:')) {
+        const st = s.stories.find((x) => x.id === v.slice(3)); if (!st) { ui.view.snap = null; return renderSnap(screen, api, h); }
+        const views = [...st.views].sort((a, b) => b.replays - a.replays);
+        const body = `${shot(st.image, st.scene, 'tall', hash(st.scene))}${st.caption ? `<div class="dp-snap-cap">${esc(st.caption)}</div>` : ''}
+            <div class="dp-sub"><span>${ic('fa-eye')} ${views.length} view${views.length === 1 ? '' : 's'}</span></div>
+            ${views.length ? views.map((x) => row('fa-user', esc(x.name), x.reply ? `Replied: “${esc(x.reply)}”` : x.replays ? 'Keeps rewatching 👀' : 'Viewed', x.replays ? `<b class="dp-snap-replay">${ic('fa-rotate-right')} ${x.replays}</b>` : '')).join('') : '<p class="dp-meta dp-center">No views yet.</p>'}
+            ${btn(`${ic('fa-trash')} Delete story`, 'delst', st.id, 'dp-danger dp-wide')}`;
+        h.do.delst = (id) => act(api, () => { L.deleteStory(id); ui.view.snap = null; }, 'Story deleted', 'fa-trash');
+        return shell(screen, 'snap', body, { title: 'My Story', back: 'st' });
+    }
+    if (v.startsWith('chat:')) {
+        const who = v.slice(5); const f = L.friend(who);
+        const msgs = s.chats.filter((c) => D.norm(c.with) === D.norm(who));
+        for (const m of msgs) if (m.kind === 'chat' && m.from !== 'me' && !m.opened) m.opened = true;
+        const bub = (m) => m.kind === 'snap'
+            ? `<button type="button" class="dp-snap-bub ${m.from === 'me' ? 'mine' : ''} ${m.opened || m.from === 'me' ? '' : 'new'}" data-do="go" data-arg="open:${m.id}">${ic(m.opened ? 'fa-square' : 'fa-square')} ${m.from === 'me' ? (m.opened ? 'Opened' : 'Delivered') : m.opened ? 'Opened' : 'New Snap · tap to view'}</button>`
+            : `<div class="dp-bubble ${m.from === 'me' ? 'mine' : ''}">${m.re ? `<small>${ic('fa-reply')} to your story</small>` : ''}${esc(m.text)}</div>`;
+        const st = L.streakState(f);
+        const body = `${st === 'dying' ? `<div class="dp-card dp-warn">${ic('fa-hourglass-half')} Your ${f.streak}-day streak ends tonight. Snap each other today!</div>` : ''}
+            <div class="dp-bubbles">${msgs.map(bub).join('') || '<p class="dp-meta dp-center">Say hi with a snap.</p>'}${ui.busy === 'chat' ? '<div class="dp-bubble dp-typing"><i></i><i></i><i></i></div>' : ''}</div>
+            <form class="dp-compose" data-form="chat"><button type="button" class="dp-iconbtn" data-do="compose" data-arg="${esc(f.name)}" aria-label="Send a snap">${ic('fa-camera')}</button><input name="text" placeholder="Send a chat" autocomplete="off"><button class="dp-iconbtn dp-primary" ${ui.busy ? 'disabled' : ''}>${ic('fa-arrow-up')}</button></form>`;
+        h.form.chat = (d) => busy(api, 'chat', () => L.sendSnapText(f.name, d.text), null);
+        const root = shell(screen, 'snap', body, { title: `${esc(f.name)} ${L.friendEmoji(f)}`, back: 'chat' });
+        root.querySelector('.dp-bubbles')?.lastElementChild?.scrollIntoView?.({ block: 'end' });
+        D.saveMetaNow();
+        return root;
+    }
+    let body = '';
+    if (cur === 'chats') {
+        const names = [...new Set(s.chats.slice().reverse().map((c) => c.with))];
+        const dying = L.bestFriends().filter((f) => L.streakState(f) === 'dying');
+        body = `${btn(`${ic('fa-camera')} New snap`, 'compose', '', 'dp-primary dp-wide')}
+            ${dying.map((f) => `<div class="dp-card dp-warn">${ic('fa-hourglass-half')} Your ${f.streak}-day streak with <b>${esc(f.name)}</b> ends tonight!</div>`).join('')}
+            ${names.length ? names.map((n) => { const f = L.friend(n); const last = s.chats.filter((c) => D.norm(c.with) === D.norm(n)).at(-1); const fresh = last.from !== 'me' && !last.opened;
+                const sub = last.from === 'me' ? (last.opened ? 'Opened' : 'Delivered') : fresh ? (last.kind === 'snap' ? 'New Snap' : 'New Chat') : 'Received';
+                return `<button type="button" class="dp-rowbtn" data-do="go" data-arg="chat:${esc(n)}">${row(`<i class="fa-solid ${last.kind === 'snap' ? 'fa-square' : 'fa-comment'} dp-snap-ic ${fresh ? (last.kind === 'snap' ? 'red' : 'blue') : ''}"></i>`, `${esc(n)} <span class="dp-snap-emo">${L.friendEmoji(f)}</span>`, `${sub} · ${D.ago(last)}`)}</button>`; }).join('')
+            : empty('fa-ghost', 'No snaps yet', 'Send someone a snap to start a streak.')}`;
+    } else if (cur === 'stories') {
+        body = `${btn(`${ic('fa-circle-plus')} Add to My Story`, 'go', 'story', 'dp-primary dp-wide')}
+            ${s.stories.length ? `<div class="dp-snap-stories">${s.stories.map((st) => `<button type="button" data-do="go" data-arg="st:${st.id}">${shot(st.image, st.caption || st.scene, '', hash(st.scene))}<small>${ic('fa-eye')} ${st.views.length}${st.views.some((x) => x.replays) ? ` · ${ic('fa-rotate-right')} ${st.views.reduce((a, x) => a + x.replays, 0)}` : ''}</small></button>`).join('')}</div>` : empty('fa-circle-plus', 'Nothing on your story', 'Post a moment and see who watches (and who keeps rewatching).')}`;
+    } else {
+        const best = L.bestFriends();
+        body = `<div class="dp-card"><small class="dp-meta">💛 #1 best friend · 😊 best friend · 🔥 streak (days) · ⌛ ends tonight · 💔 streak lost</small></div>
+            ${best.length ? best.map((f, i) => row(`<b>${i + 1}</b>`, `${esc(f.name)} <span class="dp-snap-emo">${L.friendEmoji(f)}</span>`, `${f.score} snaps & chats${f.lost ? ` · lost a ${f.lost}-day streak` : ''}`, btn(ic('fa-camera'), 'compose', f.name, 'dp-small'))).join('') : empty('fa-user-group', 'No best friends yet', 'The people you snap most show up here.')}`;
+    }
+    return shell(screen, 'snap', body, { title: 'Snapchat', tabList: [['chats', 'Chats', L.unopenedSnaps() || ''], ['stories', 'Stories'], ['friends', 'Best friends']], cur });
+}
+const hash = (t) => D.hash32(String(t || '')) % 360;
+
+// ---------- Doorbell camera ----------
+function renderDoor(screen, api, h) {
+    const d = L.door(); imgCheck(screen, api); L.markDoorSeen();
+    const v = ui.view.door || ''; const cur = tabOf('door', 'live');
+    const feed = (ev) => `<div class="dp-door-feed ${ev?.night ? 'night' : ''} ${ev?.kind === 'creepy' ? 'creepy' : ''}">${ev?.image ? `<img src="${esc(ev.image)}" alt="${esc(ev.scene)}">` : `<span class="dp-door-txt">${esc(ev ? ev.scene : 'Tap “Check camera” to look outside.')}</span>`}
+        <b class="dp-door-rec">● ${ev ? 'REC' : 'LIVE'}</b><small class="dp-door-time">${esc(ev?.time || '')}${ev?.night ? ' · NIGHT' : ''}</small></div>`;
+    const evPanel = (ev) => {
+        const k = L.DOOR_KINDS[ev.kind] || L.DOOR_KINDS.motion;
+        let out = `<div class="dp-card">${row(k[0], esc(k[1]) + (ev.who ? ` · ${esc(ev.who)}` : ''), esc(ev.scene), `<small class="dp-meta">${D.ago(ev)}</small>`)}</div>`;
+        if (ev.talk?.length) out += `<div class="dp-bubbles">${ev.talk.map((t) => `<div class="dp-bubble ${t.from === 'me' ? 'mine' : ''}">${esc(t.text || '…')}${t.action ? `<small>${esc(t.action)}</small>` : ''}</div>`).join('')}</div>`;
+        if (L.canTalk(ev)) out += `<form class="dp-compose" data-form="talk"><input name="text" placeholder="Talk through the door…" autocomplete="off"><button class="dp-iconbtn dp-primary" ${ui.busy ? 'disabled' : ''}>${spin('talk') || ic('fa-microphone')}</button></form>`;
+        if (!ev.order) {
+            if (ev.image) out += sendChips('Share this clip');
+            else if (ui.canImg) out += btn(`${spin('still') || ic('fa-image')} Save a still`, 'still', ev.id, 'dp-wide');
+            out += statusLine();
+        }
+        h.form.talk = (f) => busy(api, 'talk', () => L.talkAtDoor(ev.id, f.text), null);
+        h.do.still = (id) => busy(api, 'still', () => L.stillFor(id, genStatus(screen)), 'Still saved', 'fa-image');
+        h.do.sendto = (key) => { setSmsAttachment(key, { image: ev.image, description: `Doorbell camera: ${ev.scene}` }); openPhone(key); };
+        return out;
+    };
+    if (v.startsWith('ev:')) {
+        const ev = L.visitorLog().find((e) => e.id === v.slice(3)); if (!ev) { ui.view.door = null; return renderDoor(screen, api, h); }
+        return shell(screen, 'door', feed(ev) + evPanel(ev), { title: 'Clip', back: 'ev' });
+    }
+    let body = '';
+    if (cur === 'live') {
+        const ev = d.events[0];
+        body = `${feed(ev)}<form class="dp-form" data-form="check">${realBox('Save a real still')}<button class="dp-btn dp-primary dp-wide" ${ui.busy ? 'disabled' : ''}>${spin('check') || ic('fa-video')} Check camera</button></form>${ui.busy === 'check' ? statusLine() : ''}
+            ${ev ? evPanel(ev) : ''}`;
+        h.form.check = (f) => { ui.real = !!f.real; busy(api, 'check', () => L.checkCamera({ real: !!f.real, onStatus: genStatus(screen) }), (e) => (e.kind === 'clear' ? 'All clear' : L.DOOR_KINDS[e.kind][1]), 'fa-video'); };
+    } else if (cur === 'log') {
+        const log = L.visitorLog();
+        body = log.length ? log.map((e) => { const k = L.DOOR_KINDS[e.kind] || L.DOOR_KINDS.motion; return `<button type="button" class="dp-rowbtn" data-do="open" data-arg="${e.id}">${row(k[0], esc(e.who || k[1]), esc(e.scene), `<small class="dp-meta">${esc(e.time || '')}</small>`, e.kind === 'creepy' ? 'data-creepy' : '')}</button>`; }).join('')
+            : empty('fa-door-closed', 'No visitors yet', 'Rings, motion and package drop-offs show up here.');
+        h.do.open = (id) => { ui.view.door = 'ev:' + id; api.render(); };
+    } else {
+        body = `<div class="dp-sub">Alerts</div>${[['motion', 'Motion', 'Someone walks up'], ['ring', 'Doorbell & knocks', 'Someone rings or knocks'], ['package', 'Packages', 'Deliveries dropped off'], ['creepy', 'Unexplained activity', 'Things the camera can’t explain']]
+            .map(([k, t, sub]) => `<button type="button" class="dp-toggle ${d.alerts[k] ? 'on' : ''}" data-do="alert" data-arg="${k}"><span>${esc(t)}<small>${esc(sub)}</small></span><i></i></button>`).join('')}
+            ${btn(`${ic('fa-trash')} Clear history`, 'clear', '', 'dp-danger dp-wide')}`;
+        h.do.alert = (k) => act(api, () => { d.alerts[k] = !d.alerts[k]; D.saveMetaNow(); });
+        h.do.clear = () => act(api, () => { d.events = []; D.saveMetaNow(); }, 'Cleared', 'fa-trash');
+    }
+    return shell(screen, 'door', body, { title: 'Doorbell', tabList: [['live', 'Live'], ['log', 'Visitors'], ['alerts', 'Alerts']], cur });
+}
+
+// ---------- Tarot ----------
+const tarotCard = (c, deck, { big = false, arg = '' } = {}) => {
+    const info = L.cardInfo(c.name); const art = L.tarot().art[L.artKey(deck, c.name)];
+    return `<button type="button" class="dp-tarot-card dp-deck-${deck} ${c.rev ? 'rev' : ''} ${big ? 'big' : ''}" ${arg ? `data-do="card" data-arg="${esc(arg)}"` : 'tabindex="-1"'}>${art ? `<img src="${esc(art)}" alt="${esc(c.name)}">` : `<span class="dp-tc-mark">${esc(info.mark)}</span><i class="fa-solid ${info.icon}"></i><span class="dp-tc-name">${esc(c.name)}</span>`}</button>`;
+};
+function renderTarot(screen, api, h) {
+    const t = L.tarot(); imgCheck(screen, api);
+    const v = ui.view.tarot || ''; const cur = tabOf('tarot', 'today');
+    h.do.card = (arg) => { ui.view.tarot = 'card:' + arg; api.render(); };
+    h.do.read = (id) => { ui.view.tarot = 'read:' + id; api.render(); };
+    if (v.startsWith('card:')) {
+        const [id, i] = v.slice(5).split('|'); const e = t.journal.find((x) => x.id === id); const c = e?.cards[+i];
+        if (!c) { ui.view.tarot = null; return renderTarot(screen, api, h); }
+        const has = !!t.art[L.artKey(e.deck, c.name)];
+        const body = `<div class="dp-center dp-tarot-one">${tarotCard(c, e.deck, { big: true })}</div><div class="dp-card"><small class="dp-meta">${esc(c.pos)}</small><b>${esc(c.name)}${c.rev ? ' · reversed' : ''}</b><p>${esc(c.meaning)}</p></div>
+            ${ui.canImg ? btn(`${spin('art') || ic('fa-wand-magic-sparkles')} ${has ? 'Redraw the card art' : 'Make card art'}`, 'art', '', has ? 'dp-wide' : 'dp-primary dp-wide') : ''}${statusLine()}`;
+        h.do.art = () => busy(api, 'art', () => L.cardArt(c.name, e.deck, genStatus(screen)), 'Card art ready', 'fa-image');
+        return shell(screen, 'tarot', body, { title: 'Card', back: 'card' });
+    }
+    if (v.startsWith('read:')) {
+        const e = t.journal.find((x) => x.id === v.slice(5)); if (!e) { ui.view.tarot = null; return renderTarot(screen, api, h); }
+        const th = e.about ? L.threads().find((x) => D.norm(x.name) === D.norm(e.about)) : null;
+        const body = `${e.question ? `<div class="dp-card dp-center"><i>“${esc(e.question)}”</i>${e.answer ? `<b class="dp-tarot-ans">${esc(e.answer)}</b>` : ''}</div>` : ''}
+            <div class="dp-tarot-spread n${e.cards.length}">${e.cards.map((c, i) => `<div>${tarotCard(c, e.deck, { arg: `${e.id}|${i}` })}<small>${esc(c.pos)}</small></div>`).join('')}</div>
+            <div class="dp-card"><p class="dp-reading">${esc(e.reading)}</p>${e.advice ? `<div class="dp-line">${ic('fa-star')} ${esc(e.advice)}</div>` : ''}</div>
+            ${e.cards.map((c) => `<div class="dp-line">${ic(L.cardInfo(c.name).icon)} <span><b>${esc(c.pos)}: ${esc(c.name)}${c.rev ? ' (reversed)' : ''}</b> ${esc(c.meaning)}</span></div>`).join('')}
+            <div class="dp-sub">Did it come true?</div><div class="dp-chips"><button type="button" class="dp-chipbtn ${e.cameTrue === true ? 'on' : ''}" data-do="ct" data-arg="1">${ic('fa-check')} It came true</button><button type="button" class="dp-chipbtn ${e.cameTrue === false ? 'on' : ''}" data-do="ct" data-arg="0">${ic('fa-xmark')} It didn’t</button></div>
+            ${th ? btn(`${ic('fa-paper-plane')} Send this reading to ${esc(th.name)}`, 'sendto', th.key, 'dp-primary dp-wide') : sendChips('Send this reading to')}
+            ${btn(`${ic('fa-trash')} Delete`, 'del', e.id, 'dp-danger dp-wide')}`;
+        h.do.ct = (x) => act(api, () => L.setCameTrue(e.id, x === '1'));
+        h.do.sendto = (key) => { enqueueSms(key, { text: L.readingAsText(e) }); const art = t.art[L.artKey(e.deck, e.cards[0].name)]; if (art) setSmsAttachment(key, { image: art, description: `Tarot card: ${e.cards[0].name}` }); openPhone(key); api.toast('Ready to send: tap the arrow', 'fa-paper-plane'); };
+        h.do.del = (id) => act(api, () => { L.deleteReading(id); ui.view.tarot = null; }, 'Deleted', 'fa-trash');
+        return shell(screen, 'tarot', body, { title: e.spread === 'daily' ? 'Card of the day' : L.SPREADS[e.spread]?.[0] || 'Reading', back: 'read' });
+    }
+    let body = '';
+    if (cur === 'today') {
+        const dc = L.dailyCard(); const next = L.DECKS.find(([id, , , need]) => need && !t.decks.includes(id));
+        const entry = dc && t.journal.find((x) => x.spread === 'daily' && x.cards[0]?.name === dc.name);
+        body = `<div class="dp-tarot-streak">${ic('fa-fire')} ${t.streak || 0}-day streak${next ? ` · <small>${esc(next[1])} deck at ${next[3]} days</small>` : ''}</div>
+            ${dc ? `<div class="dp-center dp-tarot-one">${tarotCard(dc, dc.deck, { big: true, arg: entry ? `${entry.id}|0` : '' })}</div>
+                <div class="dp-card dp-center"><b>${esc(dc.name)}${dc.rev ? ' · reversed' : ''}</b><small class="dp-meta">${esc(dc.meaning)}</small><p class="dp-reading">${esc(dc.reading)}</p>${dc.advice ? `<div class="dp-line dp-center">${ic('fa-star')} ${esc(dc.advice)}</div>` : ''}</div>
+                ${entry ? btn(`${ic('fa-paper-plane')} Send or save`, 'read', entry.id, 'dp-wide') : ''}`
+            : `<div class="dp-center dp-tarot-one"><button type="button" class="dp-tarot-card back dp-deck-${t.deck} big" data-do="pull">${ic('fa-moon')}</button></div>
+                ${btn(`${spin('pull') || ic('fa-hand-sparkles')} Pull today’s card`, 'pull', '', 'dp-primary dp-wide')}`}`;
+        h.do.pull = () => busy(api, 'pull', () => L.pullDaily(), (r) => (r.unlocked.length ? `New deck unlocked: ${r.unlocked.join(', ')}!` : 'Your card is here'), 'fa-moon');
+    } else if (cur === 'spreads') {
+        const sp = ui.spread || 'three';
+        body = `<form class="dp-form dp-card" data-form="spread"><div class="dp-chips">${Object.entries(L.SPREADS).map(([k, [name, pos]]) => `<label class="dp-chipbtn dp-radio"><input type="radio" name="kind" value="${k}" ${k === sp ? 'checked' : ''}>${esc(name)} <small>${pos.length}</small></label>`).join('')}</div>
+            <label>Your question<input name="question" maxlength="160" placeholder="${sp === 'love' ? 'Will they text me back?' : 'What do I need to know?'}"></label>
+            <label>About someone? (optional)<input name="about" list="dp-people" placeholder="A name"></label>
+            <button class="dp-btn dp-primary" ${ui.busy ? 'disabled' : ''}>${spin('spread') || ic('fa-wand-sparkles')} Shuffle & read</button></form>${peopleList()}
+            ${ui.busy === 'spread' ? `<div class="dp-tarot-shuffle">${'<i></i>'.repeat(5)}</div>` : ''}`;
+        h.form.spread = (d) => { ui.spread = d.kind; busy(api, 'spread', async () => { const e = await L.readSpread(d.kind, d.question, d.about); ui.view.tarot = 'read:' + e.id; }, null); };
+    } else if (cur === 'journal') {
+        body = t.journal.length ? t.journal.map((e) => `<button type="button" class="dp-rowbtn" data-do="read" data-arg="${e.id}">${row(L.cardInfo(e.cards[0]?.name).icon, esc(e.spread === 'daily' ? `Daily: ${e.cards[0].name}` : (e.question || L.SPREADS[e.spread]?.[0] || 'Reading')), `${e.about ? `About ${esc(e.about)} · ` : ''}${D.ago(e)}`, e.cameTrue === true ? '✅' : e.cameTrue === false ? '❌' : '')}</button>`).join('')
+            : empty('fa-book-open', 'No readings yet', 'Your pulls and spreads are saved here, so you can see what came true.');
+    } else {
+        body = `<div class="dp-tarot-decks">${L.DECKS.map(([id, name, about, need, price]) => { const own = t.decks.includes(id);
+            return `<div class="dp-card dp-tarot-deck"><div class="dp-tarot-card dp-deck-${id}"><span class="dp-tc-mark">XVII</span><i class="fa-solid fa-star"></i><span class="dp-tc-name">The Star</span></div>
+                <div><b>${esc(name)}</b><small class="dp-meta">${esc(about)}</small>${own ? (t.deck === id ? `<span class="dp-pill">${ic('fa-check')} In use</span>` : btn('Use this deck', 'use', id, 'dp-small')) : `<small class="dp-meta">${ic('fa-lock')} Unlocks at a ${need}-day streak</small>${btn(`Buy · ${D.money(price)}`, 'buy', id, 'dp-small')}`}</div></div>`; }).join('')}</div>`;
+        h.do.use = (id) => act(api, () => L.setDeck(id), 'Deck changed', 'fa-layer-group');
+        h.do.buy = (id) => act(api, () => L.buyDeck(id), 'New deck!', 'fa-layer-group');
+    }
+    return shell(screen, 'tarot', body, { title: 'Tarot', tabList: [['today', 'Today'], ['spreads', 'Spreads'], ['journal', 'Journal'], ['decks', 'Decks']], cur });
+}
+
+// ---------- Couples ----------
+function renderCouple(screen, api, h) {
+    const c = L.couple(); imgCheck(screen, api);
+    if (!c.partner || ui.view.couple === 'setup') {
+        const body = `${empty('fa-heart', 'Your couples app', 'Just for the two of you: countdowns, love notes, a shared album and a question a day.')}
+            <form class="dp-form dp-card" data-form="setup"><label>Your partner<input name="partner" list="dp-people" value="${esc(c.partner || D.charName())}" required></label>
+            <label>Together since<input type="date" name="since" value="${esc(c.since || O.dayToIso(O.today()))}"></label><button class="dp-btn dp-primary">${ic('fa-heart')} ${c.partner ? 'Save' : 'Start'}</button></form>${peopleList()}`;
+        h.form.setup = (d) => act(api, () => { L.setupCouple(d.partner, d.since); ui.view.couple = null; });
+        return shell(screen, 'couple', body, c.partner ? { title: 'Edit', back: 'setup' } : {});
+    }
+    const cur = tabOf('couple', 'us'); const tg = L.together(); const me = D.storyName();
+    let body = '';
+    if (cur === 'us') {
+        const cds = c.countdowns.map((x) => ({ ...x, n: O.isoToDay(x.iso) - O.today() })).sort((a, b) => a.n - b.n);
+        body = `<div class="dp-couple-hero"><b>${esc(me)} ${ic('fa-heart')} ${esc(c.partner)}</b><span>${tg ? tg.days : 0}</span><small>days together</small></div>
+            ${tg ? `<div class="dp-grid2"><div class="dp-card dp-center"><b>${tg.nextIn === 0 ? '🎉 Today!' : tg.nextIn}</b><small class="dp-meta">${tg.nextIn === 0 ? `${tg.nextYears}-year anniversary` : `days to your ${tg.nextYears}-year anniversary`}</small></div><div class="dp-card dp-center"><b>${tg.monthIn === 0 ? '💗 Today' : tg.monthIn}</b><small class="dp-meta">${tg.monthIn === 0 ? 'monthiversary' : 'days to your monthiversary'}</small></div></div>` : ''}
+            <div class="dp-sub">Countdowns</div>${cds.map((x) => row('fa-hourglass-half', esc(x.title), `${O.fmtDay(O.isoToDay(x.iso))} · ${dayLabel(x.n)}`, btn(ic('fa-xmark'), 'rm', 'countdowns|' + x.id, 'dp-small'))).join('')}
+            <form class="dp-form dp-row-form" data-form="cd"><input name="title" placeholder="Date night, trip…" required><input type="date" name="iso" required><button class="dp-btn dp-small">${ic('fa-plus')}</button></form>
+            <div class="dp-sub">Our timeline</div><div class="dp-timeline">${c.since ? `<div><b>${O.fmtDay(O.isoToDay(c.since))}</b><span>We got together 💞</span></div>` : ''}${c.milestones.map((m) => `<div><b>${O.fmtDay(O.isoToDay(m.iso))}</b><span>${esc(m.title)}</span><button type="button" data-do="rm" data-arg="milestones|${m.id}" aria-label="Remove">${ic('fa-xmark')}</button></div>`).join('')}</div>
+            <form class="dp-form dp-row-form" data-form="ms"><input name="title" placeholder="First kiss, moved in…" required><input type="date" name="iso" required><button class="dp-btn dp-small">${ic('fa-plus')}</button></form>
+            ${btn(`${ic('fa-pen')} Edit partner or date`, 'setup', '', 'dp-wide')}`;
+        h.form.cd = (d) => act(api, () => L.addCountdown(d.title, d.iso), 'Countdown added', 'fa-hourglass-half');
+        h.form.ms = (d) => act(api, () => L.addMilestone(d.title, d.iso), 'Added to your timeline', 'fa-heart');
+        h.do.setup = () => { ui.view.couple = 'setup'; api.render(); };
+    } else if (cur === 'notes') {
+        L.markNotesRead(); const tt = L.tapsToday();
+        body = `<button type="button" class="dp-couple-tap" data-do="tap">${ic('fa-heart')}<b>Thinking of you</b><small>You ${tt.mine} · ${esc(c.partner)} ${tt.theirs}</small></button>
+            <div class="dp-sub">Love notes</div><div class="dp-bubbles">${c.notes.map((n) => `<div class="dp-bubble dp-note ${n.from === 'me' ? 'mine' : ''}">${esc(n.text)}<small>${n.from === 'me' ? 'You' : esc(n.from)} · ${D.ago(n)}</small></div>`).join('') || '<p class="dp-meta dp-center">Leave the first note.</p>'}${ui.busy === 'note' ? '<div class="dp-bubble dp-typing"><i></i><i></i><i></i></div>' : ''}</div>
+            <form class="dp-compose" data-form="note"><input name="text" placeholder="Leave a love note…" autocomplete="off"><button class="dp-iconbtn dp-primary" ${ui.busy ? 'disabled' : ''}>${ic('fa-paper-plane')}</button></form>`;
+        h.do.tap = () => act(api, () => L.sendTap(), (back) => (back ? `💗 ${c.partner} tapped back` : 'Tap sent 💗'), 'fa-heart');
+        h.form.note = (d) => busy(api, 'note', () => L.leaveNote(d.text), null);
+    } else if (cur === 'album') {
+        const roll = D.dpStore().photos.filter((p) => p.image).slice(0, 12);
+        body = `<form class="dp-form dp-card" data-form="album"><label>New photo of you two<input name="scene" placeholder="Us at the beach at sunset…"></label><label>Caption<input name="caption" maxlength="80" placeholder="optional"></label>${realBox()}
+            <button class="dp-btn dp-primary" ${ui.busy ? 'disabled' : ''}>${spin('album') || ic('fa-images')} Add to album</button></form>${statusLine()}
+            ${roll.length ? `<div class="dp-sub">From your Camera roll</div><div class="dp-chips">${roll.map((p) => `<button type="button" class="dp-roll" data-do="roll" data-arg="${p.id}"><img src="${esc(p.image)}" alt=""></button>`).join('')}</div>` : ''}
+            ${c.album.length ? `<div class="dp-album">${c.album.map((a) => `<figure>${shot(a.image, a.caption || a.scene, '', a.hue)}<figcaption>${esc(a.caption || '')}</figcaption></figure>`).join('')}</div>` : ''}
+            <div class="dp-sub">Bucket list <span>${c.bucket.filter((b) => b.done).length}/${c.bucket.length}</span></div>
+            ${c.bucket.map((b) => `<label class="dp-check dp-bucket ${b.done ? 'done' : ''}"><input type="checkbox" data-bucket="${b.id}" ${b.done ? 'checked' : ''}> <span>${esc(b.text)}${b.doneAt ? ` <small class="dp-meta">· ${O.fmtDay(O.isoToDay(b.doneAt))}</small>` : ''}</span><button type="button" data-do="rm" data-arg="bucket|${b.id}" aria-label="Remove">${ic('fa-xmark')}</button></label>`).join('')}
+            <form class="dp-form dp-row-form" data-form="bucket"><input name="text" placeholder="See the northern lights…" required><button class="dp-btn dp-small">${ic('fa-plus')}</button></form>
+            ${btn(`${spin('ideas') || ic('fa-lightbulb')} Ideas from ${esc(c.partner)}`, 'ideas', '', 'dp-wide')}`;
+        h.form.album = (d) => { ui.real = !!d.real; busy(api, 'album', () => L.addAlbum({ scene: d.scene, caption: d.caption, real: !!d.real, onStatus: genStatus(screen) }), 'Added to your album', 'fa-images'); };
+        h.do.roll = (id) => busy(api, 'album', () => L.addAlbum({ photoId: id }), 'Added to your album', 'fa-images');
+        h.form.bucket = (d) => act(api, () => L.addBucket(d.text));
+        h.do.ideas = () => busy(api, 'ideas', () => L.bucketIdeas(), (n) => `${n} new ideas`, 'fa-lightbulb');
+    } else {
+        const a = L.todaysAnswer(); const m = L.todaysMood(); const q = c.quiz || {};
+        const mo = (k) => L.MOODS.find((x) => x[0] === k) || L.MOODS[1];
+        body = `<div class="dp-sub">Today’s question</div><div class="dp-card"><b>${esc(L.todaysQuestion())}</b>
+                ${a ? `<div class="dp-line">${ic('fa-user')} <span><b>You:</b> ${esc(a.mine)}</span></div><div class="dp-line">${ic('fa-heart')} <span><b>${esc(c.partner)}:</b> ${esc(a.theirs)}</span></div>${a.reaction ? `<small class="dp-meta">${esc(c.partner)}: “${esc(a.reaction)}”</small>` : ''}`
+                : `<form class="dp-form" data-form="ans"><textarea name="text" rows="2" placeholder="Your answer (they see it after they answer too)"></textarea><button class="dp-btn dp-primary" ${ui.busy ? 'disabled' : ''}>${spin('ans') || ic('fa-paper-plane')} Answer</button></form>`}</div>
+            <div class="dp-sub">Mood check-in</div>
+            ${m ? `<div class="dp-grid2"><div class="dp-card dp-center"><span class="dp-big-emo">${mo(m.mine)[1]}</span><small class="dp-meta">You · ${esc(mo(m.mine)[2])}</small></div><div class="dp-card dp-center"><span class="dp-big-emo">${mo(m.theirs)[1]}</span><small class="dp-meta">${esc(c.partner)} · ${esc(m.why || mo(m.theirs)[2])}</small></div></div>`
+                : `<form class="dp-form dp-card" data-form="mood"><div class="dp-chips">${L.MOODS.map(([k, e, t]) => `<label class="dp-chipbtn dp-radio"><input type="radio" name="mood" value="${k}">${e} ${t}</label>`).join('')}</div><input name="note" placeholder="Why? (optional)"><button class="dp-btn dp-primary" ${ui.busy ? 'disabled' : ''}>${spin('mood') || ic('fa-heart-pulse')} Check in</button></form>`}
+            <div class="dp-sub">Love languages</div>
+            ${q.mine ? `<div class="dp-card">${row('fa-user', `You: ${esc(L.LOVE_LANGS[q.mine])}`, '')}${q.theirs ? row('fa-heart', `${esc(c.partner)}: ${esc(L.LOVE_LANGS[q.theirs])}`, esc(q.why || '')) : btn(`${spin('guess') || ic('fa-wand-sparkles')} Ask ${esc(c.partner)} to take it`, 'guess', '', 'dp-wide')}${btn('Retake the quiz', 'retake', '', 'dp-small')}</div>`
+                : `<form class="dp-form dp-card" data-form="quiz">${L.QUIZ.map(([qq, opts], i) => `<b>${esc(qq)}</b><div class="dp-chips">${opts.map(([k, t]) => `<label class="dp-chipbtn dp-radio"><input type="radio" name="q${i}" value="${k}">${esc(t)}</label>`).join('')}</div>`).join('')}<button class="dp-btn dp-primary">See my love language</button></form>`}`;
+        h.form.ans = (d) => busy(api, 'ans', () => L.answerQuestion(d.text), null);
+        h.form.mood = (d) => busy(api, 'mood', () => L.checkMood(d.mood, d.note), null);
+        h.form.quiz = (d) => act(api, () => L.saveQuiz(L.QUIZ.map((_, i) => d['q' + i])), (k) => `Yours: ${L.LOVE_LANGS[k]}`, 'fa-heart');
+        h.do.guess = () => busy(api, 'guess', () => L.guessPartnerLanguage(), null);
+        h.do.retake = () => act(api, () => { c.quiz = null; D.saveMetaNow(); });
+    }
+    h.do.rm = (arg) => act(api, () => { const [list, id] = arg.split('|'); L.removeFrom(list, id); });
+    const root = shell(screen, 'couple', body, { title: esc(c.partner) + ' 💞', tabList: [['us', 'Us'], ['notes', 'Notes', L.lifeBadge('couple') || ''], ['album', 'Album'], ['daily', 'Daily']], cur });
+    root.querySelectorAll('[data-bucket]').forEach((el) => el.addEventListener('change', () => act(api, () => L.toggleBucket(el.dataset.bucket), el.checked ? 'Done! 🎉' : null, 'fa-check')));
+    if (cur === 'notes') root.querySelector('.dp-bubbles')?.lastElementChild?.scrollIntoView?.({ block: 'end' });
+    return root;
+}
+
+// ---------- Wedding planner ----------
+function renderWedding(screen, api, h) {
+    const w = L.wed();
+    if (!w.partner || ui.view.wedding === 'setup') {
+        const body = `${empty('fa-ring', 'Plan your wedding', 'Guests, seating, vendors, your wedding party, vows, the registry and the big day itself.')}
+            <form class="dp-form dp-card" data-form="setup"><label>Marrying<input name="partner" list="dp-people" value="${esc(w.partner || L.couple().partner || D.charName())}" required></label>
+            <label>Wedding date<input type="date" name="date" value="${esc(w.date || O.dayToIso(O.today() + 180))}" required></label>
+            <label>Budget (US dollars)<input type="number" name="budget" min="500" step="500" value="${esc(w.budget || 20000)}"></label><button class="dp-btn dp-primary">${ic('fa-ring')} ${w.partner ? 'Save' : 'Start planning'}</button></form>${peopleList()}`;
+        h.form.setup = (d) => act(api, () => { L.setupWedding(d.partner, d.date, d.budget); ui.view.wedding = null; });
+        return shell(screen, 'wedding', body, w.partner ? { title: 'Edit', back: 'setup' } : { title: 'Wedding' });
+    }
+    const v = ui.view.wedding || ''; const cur = tabOf('wedding', 'plan'); const n = L.daysToWedding();
+    if (v === 'seat') {
+        const yes = w.guests.filter((g) => g.rsvp !== 'no'); const warns = L.seatingWarnings();
+        const sel = (g) => `<select data-seat="${g.id}"><option value="0">Not seated</option>${Array.from({ length: w.tables }, (_, i) => `<option value="${i + 1}" ${g.table === i + 1 ? 'selected' : ''}>Table ${i + 1}</option>`).join('')}</select>`;
+        const body = `<div class="dp-card dp-form"><label>Tables<input type="number" min="1" max="30" value="${w.tables}" data-tables></label></div>
+            ${warns.map((x) => `<div class="dp-card dp-warn">${ic('fa-triangle-exclamation')} ${x.table ? `<b>Table ${x.table}:</b> ` : ''}${esc(x.why)}</div>`).join('')}
+            ${Array.from({ length: w.tables }, (_, i) => { const at = yes.filter((g) => g.table === i + 1); return `<div class="dp-card dp-table"><b>${ic('fa-circle')} Table ${i + 1} <small class="dp-meta">${at.length} seats</small></b>${at.map((g) => `<div class="dp-seat"><span>${esc(g.name)}${g.plusOne ? ` <small>+ ${esc(g.plusOne)}</small>` : ''}</span>${sel(g)}</div>`).join('') || '<small class="dp-meta">Empty</small>'}</div>`; }).join('')}
+            <div class="dp-sub">Not seated yet</div>${yes.filter((g) => !g.table).map((g) => `<div class="dp-seat dp-card"><span>${esc(g.name)}</span>${sel(g)}</div>`).join('') || '<p class="dp-meta dp-center">Everyone has a seat.</p>'}
+            ${btn(`${spin('seat') || ic('fa-user-shield')} Check for drama`, 'chk', '', 'dp-primary dp-wide')}`;
+        h.do.chk = () => busy(api, 'seat', () => L.checkSeating(), (k) => (k ? `${k} seating problem${k > 1 ? 's' : ''} found` : 'No drama spotted'), 'fa-user-shield');
+        const root = shell(screen, 'wedding', body, { title: 'Seating chart', back: 'seat' });
+        root.querySelectorAll('[data-seat]').forEach((el) => el.addEventListener('change', () => { L.setTable(el.dataset.seat, el.value); api.render(); }));
+        root.querySelector('[data-tables]')?.addEventListener('change', (e) => { L.setTables(e.target.value); api.render(); });
+        return root;
+    }
+    let body = '';
+    if (cur === 'plan') {
+        const sp = L.spent(); const cm = L.committed(); const tasks = [...w.tasks].sort((a, b) => a.before === b.before ? 0 : b.before - a.before);
+        body = `<div class="dp-wed-hero"><small>${esc(D.storyName())} & ${esc(w.partner)}</small><b>${n > 0 ? n : n === 0 ? 'Today!' : 'Married'}</b><span>${n > 0 ? `days to go · ${O.fmtLong(O.isoToDay(w.date))}` : O.fmtLong(O.isoToDay(w.date))}</span></div>
+            <div class="dp-card">${meter('Budget', Math.min(100, (cm / w.budget) * 100), cm > w.budget ? '#f87171' : '#e8b4c8')}<small class="dp-meta">${D.money(cm)} booked of ${D.money(w.budget)} · ${D.money(sp)} paid so far</small></div>
+            <div class="dp-sub">Checklist <span>${w.tasks.filter((t) => t.done).length}/${w.tasks.length}</span></div>
+            ${tasks.map((t) => { const due = L.taskDue(t); const late = !t.done && due !== null && due < O.today(); return `<label class="dp-check dp-bucket ${t.done ? 'done' : ''}"><input type="checkbox" data-task="${t.id}" ${t.done ? 'checked' : ''}> <span>${esc(t.t)} <small class="dp-meta ${late ? 'dp-late' : ''}">${due === null ? '' : late ? `overdue · was ${O.fmtDay(due)}` : `by ${O.fmtDay(due)}`}</small></span></label>`; }).join('')}
+            <form class="dp-form dp-row-form" data-form="task"><input name="t" placeholder="Add a task…" required><button class="dp-btn dp-small">${ic('fa-plus')}</button></form>
+            ${btn(`${ic('fa-pen')} Edit date, partner or budget`, 'setup', '', 'dp-wide')}`;
+        h.form.task = (d) => act(api, () => L.addTask(d.t));
+        h.do.setup = () => { ui.view.wedding = 'setup'; api.render(); };
+    } else if (cur === 'guests') {
+        const c = { yes: 0, no: 0, pending: 0 }; let heads = 0; for (const g of w.guests) { c[g.rsvp]++; if (g.rsvp === 'yes') heads += g.plusOne ? 2 : 1; }
+        body = `<div class="dp-grid3"><div class="dp-card dp-center"><b>${c.yes}</b><small class="dp-meta">coming (${heads})</small></div><div class="dp-card dp-center"><b>${c.no}</b><small class="dp-meta">can’t come</small></div><div class="dp-card dp-center"><b>${c.pending}</b><small class="dp-meta">waiting</small></div></div>
+            <form class="dp-form dp-row-form" data-form="guest"><input name="name" list="dp-people" placeholder="Guest name" required><select name="side"><option value="both">Both</option><option value="mine">Yours</option><option value="theirs">${esc(w.partner)}’s</option></select><button class="dp-btn dp-small">${ic('fa-plus')}</button></form>${peopleList()}
+            <div class="dp-grid2">${btn(`${spin('inv') || ic('fa-envelope')} Send invites`, 'invite', '', 'dp-primary')}${btn(`${ic('fa-chair')} Seating chart`, 'seat')}</div>
+            ${w.guests.map((g) => row(g.rsvp === 'yes' ? 'fa-circle-check' : g.rsvp === 'no' ? 'fa-circle-xmark' : 'fa-clock', `${esc(g.name)}${g.plusOne ? ` <small>+ ${esc(g.plusOne)}</small>` : ''}`, g.note ? `“${esc(g.note)}”` : g.invited ? 'Invited · waiting' : 'Not invited yet', btn(ic('fa-xmark'), 'rmg', g.id, 'dp-small'), `data-rsvp="${g.rsvp}"`)).join('') || '<p class="dp-meta dp-center">Add people from your story.</p>'}`;
+        h.form.guest = (d) => act(api, () => L.addGuest(d.name, d.side));
+        h.do.invite = () => busy(api, 'inv', () => L.sendInvites(), (k) => `${k} RSVP${k === 1 ? '' : 's'} came back`, 'fa-envelope-open');
+        h.do.seat = () => { ui.view.wedding = 'seat'; api.render(); };
+        h.do.rmg = (id) => act(api, () => L.removeGuest(id));
+    } else if (cur === 'vendors') {
+        body = `<div class="dp-card">${row('fa-wallet', `${D.money(L.committed())} booked`, `Budget ${D.money(w.budget)}`, balanceChip())}</div>` + L.VENDORS.map(([k, name, icon]) => {
+            const b = w.vendors[k]; const opts = w.options[k] || [];
+            if (b) return `<div class="dp-card">${row(icon, `${esc(name)}: ${esc(b.name)}`, `${D.money(b.price)} · paid ${D.money(b.paid || 0)}${b.paid >= b.price ? ' ✓' : ''}`)}<div class="dp-chips">${b.paid < b.price ? btn(`Pay the rest · ${D.money(b.price - b.paid)}`, 'rest', k, 'dp-small dp-primary') : ''}${btn('Cancel', 'cancel', k, 'dp-small dp-danger')}</div></div>`;
+            return `<div class="dp-card"><b>${ic(icon)} ${esc(name)}</b>${opts.map((o, i) => `<div class="dp-wed-opt"><span><b>${esc(o.name)}</b><small class="dp-meta">${esc(o.pitch)}</small></span><span><b>${D.money(o.price)}</b>${btn(`Book · ${D.money(Math.round(o.price * 0.25))} deposit`, 'book', `${k}|${i}`, 'dp-small')}</span></div>`).join('')}
+                ${btn(`${spin('v' + k) || ic('fa-magnifying-glass')} ${opts.length ? 'More options' : 'Find options'}`, 'shop', k, 'dp-small dp-wide')}</div>`;
+        }).join('');
+        h.do.shop = (k) => busy(api, 'v' + k, () => L.shopVendor(k), null);
+        h.do.book = (arg) => act(api, () => { const [k, i] = arg.split('|'); return L.bookVendor(k, i); }, 'Booked! Deposit paid', 'fa-calendar-check');
+        h.do.rest = (k) => act(api, () => L.payRest(k), 'Paid in full', 'fa-check');
+        h.do.cancel = (k) => act(api, () => L.cancelVendor(k), 'Cancelled (deposit not refunded)', 'fa-xmark');
+    } else if (cur === 'party') {
+        if (!w.party.length || ui.view.wedding === 'pickparty') {
+            const opts = [...new Set([...D.people(), ...w.guests.map((g) => g.name), ...w.party])];
+            body = `<form class="dp-form dp-card" data-form="party"><b>Who’s in your wedding party?</b>${opts.map((p) => `<label class="dp-check"><input type="checkbox" name="m" value="${esc(p)}" ${w.party.includes(p) ? 'checked' : ''}> ${esc(p)}</label>`).join('')}
+                <label>Someone else<input name="other" placeholder="A name"></label><button class="dp-btn dp-primary">${ic('fa-people-group')} Save</button></form>`;
+            h.form.party = (d, f) => act(api, () => { const m = [...f.querySelectorAll('input[name="m"]:checked')].map((x) => x.value); L.setParty([...m, d.other].filter((x) => typeof x === 'string' && x)); ui.view.wedding = null; });
+        } else {
+            body = `<div class="dp-card">${row('fa-people-group', 'Wedding party', esc(w.party.join(', ')), btn(ic('fa-pen'), 'pick', '', 'dp-small'))}</div>
+                <div class="dp-card"><b>${ic('fa-champagne-glasses')} Bachelorette / bachelor party</b>${w.bach ? `<p><b>${esc(w.bach.title)}</b>${w.bach.where ? ` · ${esc(w.bach.where)}` : ''}<br><small class="dp-meta">${esc(w.bach.vibe)}</small></p>` : ''}
+                ${!w.bach && w.bachOptions.length ? w.bachOptions.map((p, i) => `<div class="dp-wed-opt"><span><b>${esc(p.title)}</b><small class="dp-meta">${esc(p.where)} · ${esc(p.vibe)}</small></span>${btn('Pick', 'bach', i, 'dp-small')}</div>`).join('') : ''}
+                ${btn(`${spin('bach') || ic('fa-wand-sparkles')} ${w.bach ? 'Plan something else' : 'Plan it'}`, 'plan', '', 'dp-small dp-wide')}</div>
+                <div class="dp-sub">Group chat</div><div class="dp-bubbles">${w.partyChat.map((m) => `<div class="dp-bubble ${m.from === 'me' ? 'mine' : ''}">${m.from === 'me' ? '' : `<small>${esc(m.from)}</small>`}${esc(m.text)}</div>`).join('') || '<p class="dp-meta dp-center">Say hi to your crew.</p>'}${ui.busy === 'pc' ? '<div class="dp-bubble dp-typing"><i></i><i></i><i></i></div>' : ''}</div>
+                <form class="dp-compose" data-form="pc"><input name="text" placeholder="Message the wedding party…" autocomplete="off"><button class="dp-iconbtn dp-primary" ${ui.busy ? 'disabled' : ''}>${ic('fa-arrow-up')}</button></form>`;
+            h.do.pick = () => { ui.view.wedding = 'pickparty'; api.render(); };
+            h.do.plan = () => { w.bach = null; busy(api, 'bach', () => L.planBach(), null); };
+            h.do.bach = (i) => act(api, () => L.chooseBach(i), 'It’s decided! 🎉', 'fa-champagne-glasses');
+            h.form.pc = (d) => busy(api, 'pc', () => L.partyChat(d.text), null);
+        }
+    } else if (cur === 'vows') {
+        body = `<form class="dp-form dp-card" data-form="vows"><label>Your vows to ${esc(w.partner)}<textarea name="text" rows="8" placeholder="From the day I met you…">${esc(ui.vowsText || '')}</textarea></label>
+            <label>Tone<select name="tone">${['Heartfelt', 'Funny', 'Poetic', 'Short and sweet', 'Dramatic'].map((t) => `<option ${t === ui.vowsTone ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+            <div class="dp-grid2"><button type="submit" name="act" value="help" class="dp-btn" ${ui.busy ? 'disabled' : ''}>${spin('vows') || ic('fa-wand-sparkles')} Help me write</button><button type="submit" name="act" value="save" class="dp-btn dp-primary">${ic('fa-floppy-disk')} Save draft</button></div></form>
+            ${w.vows.final ? `<div class="dp-sub">Final vows</div><div class="dp-card dp-vows"><p>${esc(w.vows.final)}</p>${n !== null && n <= 0 ? btn(`${ic('fa-microphone')} Read them out loud`, 'readv', '', 'dp-primary dp-wide') : ''}</div>` : ''}
+            ${w.vows.drafts.length ? `<div class="dp-sub">Drafts</div>${w.vows.drafts.map((d) => `<div class="dp-card"><p>${esc(d.text.slice(0, 220))}${d.text.length > 220 ? '…' : ''}</p><div class="dp-chips">${btn('Edit', 'editv', d.id, 'dp-small')}${w.vows.final === d.text ? '<span class="dp-pill">Final</span>' : btn('Use as final', 'finalv', d.id, 'dp-small')}</div></div>`).join('')}` : ''}`;
+        h.do.editv = (id) => { ui.vowsText = w.vows.drafts.find((x) => x.id === id)?.text || ''; api.render(); };
+        h.do.finalv = (id) => act(api, () => L.finalVows(id), 'These are your vows 💍', 'fa-ring');
+        h.do.readv = () => act(api, () => L.readVows(), 'You read your vows', 'fa-microphone');
+    } else if (cur === 'registry') {
+        body = `<form class="dp-form dp-row-form" data-form="reg"><input name="item" placeholder="Stand mixer, honeymoon fund…" required><input name="price" type="number" min="0" placeholder="$" style="max-width:80px"><button class="dp-btn dp-small">${ic('fa-plus')}</button></form>
+            <div class="dp-grid2">${btn(`${spin('sug') || ic('fa-lightbulb')} Suggest items`, 'sug')}${btn(`${spin('gifts') || ic('fa-gift')} Check for gifts`, 'gifts', '', 'dp-primary')}</div>
+            ${w.registry.map((r) => row(r.from ? 'fa-gift' : 'fa-tag', `${esc(r.item)}${r.price ? ` <small>${D.money(r.price)}</small>` : ''}`, r.from ? `From ${esc(r.from)}${r.note ? `: “${esc(r.note)}”` : ''}` : 'Still on the list', r.from ? '🎁' : btn(ic('fa-xmark'), 'rmr', r.id, 'dp-small'))).join('') || '<p class="dp-meta dp-center">Add what you’d love to get.</p>'}`;
+        h.form.reg = (d) => act(api, () => L.addRegistry(d.item, d.price));
+        h.do.sug = () => busy(api, 'sug', () => L.suggestRegistry(), (k) => `${k} ideas added`, 'fa-lightbulb');
+        h.do.gifts = () => busy(api, 'gifts', () => L.checkRegistry(), (k) => (k ? `${k} new gift${k > 1 ? 's' : ''}! 🎁` : 'No new gifts yet'), 'fa-gift');
+        h.do.rmr = (id) => act(api, () => L.removeRegistry(id));
+    } else {
+        const live = w.dayStarted || (n !== null && n <= 0);
+        body = live ? `<div class="dp-wed-feed">${w.feed.map((f) => `<div class="dp-card dp-wed-up ${f.kind}"><small class="dp-meta">${esc(f.time)}</small><p>${esc(f.text)}</p>${f.chose ? `<small>${ic('fa-reply')} ${esc(f.chose)}</small>` : f.choices.length ? `<div class="dp-chips">${f.choices.map((c, i) => `<button type="button" class="dp-chipbtn" data-do="react" data-arg="${f.id}|${i}">${esc(c)}</button>`).join('')}</div>` : ''}</div>`).join('') || '<p class="dp-meta dp-center">The big day is here. Let’s see how it goes…</p>'}</div>
+            ${btn(`${spin('up') || ic('fa-forward')} ${w.feed.length ? 'What happens next?' : 'Start the day'}`, 'next', '', 'dp-primary dp-wide')}`
+            : `${empty('fa-champagne-glasses', `${n} days to go`, 'On the wedding day this turns into live updates: the good, the sweet and the drama.', btn('Start the big day now', 'start', '', 'dp-small'))}`;
+        h.do.start = () => act(api, () => L.startDay(), 'It’s the big day! 💍', 'fa-ring');
+        h.do.next = () => { if (!w.dayStarted) L.startDay(); busy(api, 'up', () => L.nextUpdate(), null); };
+        h.do.react = (arg) => act(api, () => { const [id, i] = arg.split('|'); L.reactUpdate(id, i); });
+    }
+    const root = shell(screen, 'wedding', body, { title: 'Wedding', tabList: [['plan', 'Plan'], ['guests', 'Guests'], ['vendors', 'Vendors'], ['party', 'Party'], ['vows', 'Vows'], ['registry', 'Registry'], ['day', 'Big day']], cur });
+    root.querySelectorAll('[data-task]').forEach((el) => el.addEventListener('change', () => act(api, () => L.toggleTask(el.dataset.task))));
+    const vf = root.querySelector('form[data-form="vows"]');
+    if (vf) {
+        let which = 'save';
+        vf.querySelectorAll('button[name="act"]').forEach((b) => b.addEventListener('click', () => { which = b.value; }));
+        h.form.vows = (d) => {
+            ui.vowsText = d.text; ui.vowsTone = d.tone;
+            if (which === 'help') busy(api, 'vows', async () => { ui.vowsText = await L.helpVows(d.text, d.tone); }, 'Here’s a draft: change anything', 'fa-wand-sparkles');
+            else act(api, () => L.saveVows(d.text), 'Draft saved', 'fa-floppy-disk');
+        };
+    }
+    if (cur === 'party') root.querySelector('.dp-bubbles')?.lastElementChild?.scrollIntoView?.({ block: 'end' });
+    return root;
 }
