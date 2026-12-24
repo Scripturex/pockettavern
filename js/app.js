@@ -5400,6 +5400,20 @@ function connectStBridge() {
       const text = (list) => list.map((e) => evaluateMacros(e.content || '', { char: char.name, user: activePersona().name || 'User' }).trim()).filter(Boolean).join('\n');
       return { worldInfoBefore: text(wi.before), worldInfoAfter: text([...wi.after, ...wi.anTop, ...wi.anBottom, ...wi.depth]), worldInfoDepth: [] };
     },
+    // Photos the phone asks for (e.g. a photo to text someone): uses Settings → Extensions → Image generation.
+    generateImage: async (description, { aspect = '1:1', signal } = {}) => {
+      const cfg = S.settings.ext.image;
+      if (!cfg.enabled) throw new Error('Turn on Image generation in Settings → Extensions first.');
+      const subject = `a casual smartphone photo that {{user}} is about to text to someone. "Me", "I" and "my" mean {{user}}: if {{user}} is in the photo, describe them from their persona and how they look right now in the story. The photo: ${description}`;
+      let prompt = normalizeGeneratedText(await quietGenerate(X.imagePromptInstruction('free', subject), { maxTokens: 400, signal }));
+      prompt = prompt.replace(/^(prompt|image prompt)\s*:\s*/i, '').replace(/^["']|["']$/g, '').trim();
+      if (!prompt) throw new Error('No image prompt was written.');
+      const [w, h] = X.aspectSize(aspect);
+      let src = await generateImage(cfg, activeConn(), prompt, { width: w, height: h, signal });
+      if (src.startsWith('data:')) src = await blobToAvatar(await (await fetch(src)).blob(), 1280);
+      if (!X.isSafeImageSrc(src)) throw new Error('The image service returned something that is not an image.');
+      return src;
+    },
     sendUserMessage: async (text) => {
       const chat = S.chat;
       if (!chat) throw new Error('Open a chat first.');

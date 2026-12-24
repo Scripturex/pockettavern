@@ -328,6 +328,8 @@ export function getContext() {
     substituteParams: (text) => host.macros(String(text ?? '')),
     substituteParamsExtended: (text, extra = {}) => host.macros(String(text ?? ''), extra),
     getCharacterCardFields: () => cardFields(),
+    // PocketTavern only: make a photo with the app's own image generator (Settings → Extensions → Image generation).
+    pocketTavernImage: host.generateImage ? (description, options) => host.generateImage(description, options) : undefined,
     getWorldInfoPrompt: (messages, maxContext, isDryRun, scanData) => host.worldInfo(messages, scanData),
     generateRaw, generateRawData, generateQuietPrompt,
     setExtensionPrompt,
