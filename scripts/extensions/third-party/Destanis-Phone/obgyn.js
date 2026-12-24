@@ -43,6 +43,7 @@ export function ob() {
     if (!o.bc.taken || typeof o.bc.taken !== 'object') o.bc.taken = {};
     if (o.pregnancy !== null && typeof o.pregnancy !== 'object') o.pregnancy = null;
     if (!o.kicks || typeof o.kicks !== 'object') o.kicks = { start: 0, count: 0, best: 0 };
+    if (!o.custom || typeof o.custom !== 'object' || Array.isArray(o.custom)) o.custom = { cycleLen: 0, periodLen: 0, luteal: 0 };
     if (!o.doctor) { const r = seeded('ob' + storyName()); const last = ['Reyes', 'Okafor', 'Lindqvist', 'Moreau', 'Castellano', 'Hart', 'Nakamura', 'Whitfield'][Math.floor(r() * 8)]; const first = ['Elena', 'Grace', 'Naomi', 'Priya', 'Simone', 'Claire', 'Imani', 'Rosa'][Math.floor(r() * 8)]; o.doctor = { name: `Dr. ${first} ${last}`, nurse: ['Nurse Kim', 'Nurse Dana', 'Nurse Alexis', 'Nurse Joy'][Math.floor(r() * 4)], office: `${last} Women's Health` }; }
     return o;
 }
@@ -53,22 +54,24 @@ export function cycleInfo() {
     const starts = o.periods.map((p) => p.start).sort((a, b) => a - b);
     if (!starts.length) return { known: false };
     const gaps = []; for (let i = 1; i < starts.length; i++) { const g = starts[i] - starts[i - 1]; if (g >= 18 && g <= 50) gaps.push(g); }
-    const len = gaps.length ? Math.round(gaps.slice(-3).reduce((a, b) => a + b, 0) / gaps.slice(-3).length) : 28;
+    const cu = o.custom;
+    const len = cu.cycleLen || (gaps.length ? Math.round(gaps.slice(-3).reduce((a, b) => a + b, 0) / gaps.slice(-3).length) : 28);
     const last = o.periods.reduce((a, b) => (b.start > a.start ? b : a));
-    const plen = Math.max(2, Math.min(9, last.end ? last.end - last.start + 1 : 5));
-    const onPeriod = t >= last.start && (last.end ? t <= last.end : t - last.start < 8);
+    const plen = cu.periodLen || Math.max(2, Math.min(9, last.end ? last.end - last.start + 1 : 5));
+    const onPeriod = t >= last.start && (last.end ? t <= last.end : t - last.start < (cu.periodLen || 8));
     const next = last.start + len;
-    const ov = next - 14;
-    return { known: true, len, plen, last, onPeriod, periodDay: t - last.start + 1, cycleDay: t - last.start + 1, next, ov, fertileFrom: ov - 5, fertileTo: ov + 1,
+    const luteal = cu.luteal || 14;
+    const ov = next - luteal;
+    return { known: true, len, plen, luteal, custom: !!(cu.cycleLen || cu.periodLen || cu.luteal), last, onPeriod, periodDay: t - last.start + 1, cycleDay: t - last.start + 1, next, ov, fertileFrom: ov - 5, fertileTo: ov + 1,
         dueIn: next - t, late: !o.pregnancy && !onPeriod && t > next + 1 ? t - next : 0, fertile: t >= ov - 5 && t <= ov + 1 };
 }
 /** What a calendar day is: 'period' | 'predicted' | 'ovulation' | 'fertile' | ''. */
 export function dayKind(d) {
     const o = ob(); const c = cycleInfo();
-    if (o.periods.some((p) => d >= p.start && d <= (p.end ?? (p.start + 4)))) return 'period';
+    if (o.periods.some((p) => d >= p.start && d <= (p.end ?? (p.start + (o.custom.periodLen || 5) - 1)))) return 'period';
     if (!c.known || o.pregnancy) return '';
     for (let k = 0; k < 3; k++) {
-        const s = c.next + k * c.len; const ov = s - 14;
+        const s = c.next + k * c.len; const ov = s - c.luteal;
         if (d >= s && d < s + c.plen && d > today()) return 'predicted';
         if (d === ov) return 'ovulation';
         if (d >= ov - 5 && d <= ov + 1) return 'fertile';
@@ -126,7 +129,9 @@ export function pregnancy() {
     const p = ob().pregnancy; if (!p) return null;
     const days = today() - p.lmp; const week = Math.max(0, Math.floor(days / 7)); const day = days % 7;
     const due = p.lmp + 280;
-    return { ...p, week, day: Math.max(0, day), due, dueIn: due - today(), trimester: week < 14 ? 1 : week < 28 ? 2 : 3, fruit: FRUITS[Math.min(40, Math.max(4, week))], pct: Math.max(0, Math.min(100, days / 280 * 100)) };
+    const babies = Math.max(1, Math.min(3, Number(p.babies) || 1));
+    const who = p.babyName ? p.babyName : babies === 2 ? 'Each twin' : babies === 3 ? 'Each baby' : 'Baby';
+    return { ...p, babies, who, week, day: Math.max(0, day), due, dueIn: due - today(), trimester: week < 14 ? 1 : week < 28 ? 2 : 3, fruit: FRUITS[Math.min(40, Math.max(4, week))], pct: Math.max(0, Math.min(100, days / 280 * 100)) };
 }
 export function startPregnancy(weeks = null, source = 'you') {
     const o = ob(); const c = cycleInfo();
@@ -135,6 +140,58 @@ export function startPregnancy(weeks = null, source = 'you') {
     saveMeta();
     return pregnancy();
 }
+// ---------- your own settings (Customize) ----------
+const clampN = (v, lo, hi) => { const n = Math.round(num(v, 0)); return n ? Math.max(lo, Math.min(hi, n)) : 0; };
+export function saveCycleSettings({ cycleLen, periodLen, luteal, lastStart, lastEnd } = {}) {
+    const o = ob();
+    o.custom = { ...o.custom, cycleLen: clampN(cycleLen, 18, 60), periodLen: clampN(periodLen, 1, 12), luteal: clampN(luteal, 8, 18) };
+    const start = isoToDay(lastStart);
+    if (start !== null) {
+        if (start > today()) throw new Error('The last period can’t start in the future.');
+        const end = isoToDay(lastEnd);
+        if (end !== null && end < start) throw new Error('The period can’t end before it starts.');
+        const latest = o.periods.length ? o.periods.reduce((a, b) => (b.start > a.start ? b : a)) : null;
+        if (latest && Math.abs(latest.start - start) < 12) { latest.start = start; latest.end = end; }
+        else o.periods.push({ start, end });
+        o.periods = o.periods.sort((a, b) => a.start - b.start).slice(-24);
+    }
+    saveMeta();
+}
+export function addPastPeriod(startIso, endIso) {
+    const start = isoToDay(startIso); if (start === null) throw new Error('Pick the day it started.');
+    if (start > today()) throw new Error('That day hasn’t happened yet.');
+    const end = isoToDay(endIso); if (end !== null && end < start) throw new Error('The period can’t end before it starts.');
+    const o = ob(); if (o.periods.some((p) => Math.abs(p.start - start) < 10)) throw new Error('There’s already a period logged around then.');
+    o.periods.push({ start, end: end ?? start + (o.custom.periodLen || 5) - 1 }); o.periods = o.periods.sort((a, b) => a.start - b.start).slice(-24); saveMeta();
+}
+export const SEXES = [['', 'Don’t know yet'], ['surprise', 'Keeping it a surprise'], ['girl', 'Girl'], ['boy', 'Boy'], ['girls', 'Girls'], ['boys', 'Boys'], ['mixed', 'Girl and boy']];
+/** mode: 'weeks' (weeks + days along), 'due' (due date), 'lmp' (first day of last period), 'conceived' (conception date). */
+export function savePregnancySettings({ pregnant, mode, weeks, days, date, babies, sex, babyName, nickname, parent } = {}) {
+    const o = ob();
+    if (!pregnant) { o.pregnancy = null; saveMeta(); return null; }
+    let lmp = o.pregnancy?.lmp ?? null;
+    if (mode === 'weeks' && (weeks !== '' || days !== '')) lmp = today() - (Math.max(0, Math.min(42, num(weeks))) * 7 + Math.max(0, Math.min(6, num(days))));
+    else if (mode === 'due') { const d = isoToDay(date); if (d === null) throw new Error('Pick the due date.'); lmp = d - 280; }
+    else if (mode === 'lmp') { const d = isoToDay(date); if (d === null) throw new Error('Pick the first day of your last period.'); lmp = d; }
+    else if (mode === 'conceived') { const d = isoToDay(date); if (d === null) throw new Error('Pick the conception date.'); lmp = d - 14; }
+    if (lmp === null) { const c = cycleInfo(); lmp = c.known ? c.last.start : today() - 28; }
+    if (today() - lmp > 44 * 7) throw new Error('That would be more than 44 weeks along. Check the date.');
+    if (lmp > today()) throw new Error('That date makes the pregnancy start in the future.');
+    const was = !o.pregnancy;
+    o.pregnancy = { ...(o.pregnancy || { source: 'you', at: Date.now() }), lmp, babies: Math.max(1, Math.min(3, Math.round(num(babies, 1)))), sex: SEXES.some(([k]) => k === sex) ? sex : '',
+        babyName: str(babyName, 40), nickname: str(nickname, 40), parent: str(parent, 60) };
+    saveMeta();
+    const p = pregnancy();
+    if (was) logAction('obgyn', `set up their pregnancy tracker: ${p.week} weeks${p.babies > 1 ? ` with ${p.babies === 2 ? 'twins' : 'triplets'}` : ''}.`);
+    return p;
+}
+export function saveDoctor({ name, nurse, office } = {}) {
+    const o = ob();
+    o.doctor = { ...o.doctor, name: str(name, 60) || o.doctor.name, nurse: str(nurse, 60) || o.doctor.nurse, office: str(office, 80) || o.doctor.office };
+    saveMeta();
+}
+export function resetCycleSettings() { ob().custom = { cycleLen: 0, periodLen: 0, luteal: 0 }; saveMeta(); }
+
 export function endPregnancy() { ob().pregnancy = null; saveMeta(); }
 export function kick() { const k = ob().kicks; if (!k.start || Date.now() - k.start > 2 * 3600e3) { k.start = Date.now(); k.count = 0; } k.count++; if (k.count === 10) k.best = Math.round((Date.now() - k.start) / 60000); saveMeta(); return k; }
 export function resetKicks() { ob().kicks = { ...ob().kicks, start: 0, count: 0 }; saveMeta(); }
@@ -321,7 +378,10 @@ export function newObToasts(silent) {
 // ---------- what the model is told ----------
 export function obInjectState() {
     const o = ob(); const s = []; const c = cycleInfo(); const p = pregnancy(); const b = bcStatus();
-    if (p) s.push(`{{user}} is ${p.week} weeks pregnant (trimester ${p.trimester}, due ${fmtDay(p.due)}).`);
+    if (p) {
+        const sexTxt = { girl: 'a girl', boy: 'a boy', girls: 'girls', boys: 'boys', mixed: 'a girl and a boy', surprise: 'keeping the sex a surprise' }[p.sex] || '';
+        s.push(`{{user}} is ${p.week} weeks pregnant (trimester ${p.trimester}, due ${fmtDay(p.due)})${p.babies > 1 ? ` with ${p.babies === 2 ? 'twins' : 'triplets'}` : ''}.${sexTxt ? ` ${p.sex === 'surprise' ? 'They are' : 'It’s'} ${sexTxt}.` : ''}${p.babyName ? ` Baby name: ${p.babyName}.` : ''}${p.nickname ? ` They call the ${p.babies > 1 ? 'babies' : 'baby'} “${p.nickname}”.` : ''}${p.parent ? ` The other parent is ${p.parent}.` : ''}`);
+    }
     else if (c.known) {
         if (c.onPeriod) s.push(`{{user}} is on their period (day ${c.periodDay}).`);
         else if (c.late) s.push(`{{user}}'s period is ${c.late} days late.`);

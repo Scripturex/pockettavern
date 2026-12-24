@@ -800,3 +800,4 @@
 #gp-phone .dp-wed-up.drama { border-left: 3px solid #f87171; } #gp-phone .dp-wed-up.sweet { border-left: 3px solid #f472b6; } #gp-phone .dp-wed-up.good { border-left: 3px solid #34d399; }
 #gp-phone .dp-wed-up p { margin: 4px 0 6px; }
 #gp-phone :is(.dp-app-door, .dp-app-couple, .dp-app-wedding, .dp-app-snap) .dp-compose { position: static; margin-top: 10px; }
+#gp-phone [data-pf][hidden] { display: none !important; }
