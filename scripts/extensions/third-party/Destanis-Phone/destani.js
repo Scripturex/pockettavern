@@ -11,10 +11,12 @@ import { getMeta, saveMeta, getPhoneMessageText, stripThink, isPhoneAppInstalled
 import { generateRaw } from '../../../../script.js';
 import { getBank, addTransaction, fmtMoney } from './bank.js';
 import { nfInjectState } from './netflix.js';
+import { obInjectState, absorbObTags, newObToasts } from './obgyn.js';
+import { makeImage } from './photo-gen.js';
 
 export const DP_APPS = ['stores', 'food', 'music', 'findmy', 'camera', 'weather', 'health', 'burner', 'snoop', 'cash', 'stocks', 'bets',
-    'gigs', 'horoscope', 'tod', 'pet', 'voicemail', 'cryptids', 'dreams', 'exfiles', 'closet', 'scratch', 'netflix'];
-const KINDS = 'vm|burner|cash|ex|cryptid|wx|loc|delivery|gig|health|song|stock|pet|nf';
+    'gigs', 'horoscope', 'tod', 'pet', 'voicemail', 'cryptids', 'dreams', 'exfiles', 'closet', 'scratch', 'netflix', 'obgyn'];
+const KINDS = 'vm|burner|cash|ex|cryptid|wx|loc|delivery|gig|health|song|stock|pet|nf|ob';
 const TAG_RE = new RegExp(`<!--\\s*tel:(${KINDS}):(\\{[\\s\\S]*?\\})\\s*-->`, 'gi');
 const FRESH = 6;
 
@@ -145,13 +147,13 @@ export function logAction(app, text) {
 
 // ---------- what the story established (rebuilt from the chat) ----------
 export function dpState() {
-    const s = { vm: [], burnerIn: [], cash: [], exNews: [], cryptids: [], wx: null, loc: new Map(), deliveries: new Map(), gigNews: [], health: [], songs: [], shocks: [], petNews: [], nf: [], keys: [] };
+    const s = { vm: [], burnerIn: [], cash: [], exNews: [], cryptids: [], wx: null, loc: new Map(), deliveries: new Map(), gigNews: [], health: [], songs: [], shocks: [], petNews: [], nf: [], ob: [], keys: [] };
     const chat = chatMessages();
     for (let i = 0; i < chat.length; i++) {
         const msg = chat[i];
         if (!msg || msg.is_user) continue;
         const raw = getPhoneMessageText(msg, i);
-        if (!raw || !/tel:(vm|burner|cash|ex|cryptid|wx|loc|delivery|gig|health|song|stock|pet|nf):/i.test(raw)) continue;
+        if (!raw || !/tel:(vm|burner|cash|ex|cryptid|wx|loc|delivery|gig|health|song|stock|pet|nf|ob):/i.test(raw)) continue;
         const text = stripThink(raw);
         const occ = {};
         TAG_RE.lastIndex = 0;
@@ -177,6 +179,7 @@ export function dpState() {
             else if (kind === 'health') { const ev = str(j.event || j.condition, 60); if (ev) s.health.push({ ...row, event: ev, note: str(j.note, 240), status: norm(j.status) }); }
             else if (kind === 'song') { const t = str(j.title, 80); if (t) s.songs.push({ ...row, from: str(j.from, 60), title: t, artist: str(j.artist, 60), note: str(j.note, 160) }); }
             else if (kind === 'stock') { const sym = str(j.symbol, 8).toUpperCase().replace(/^\$/, ''); const mv = num(j.move); if (sym && mv) s.shocks.push({ ...row, symbol: sym, move: Math.max(-80, Math.min(300, mv)), note: str(j.note, 160) }); }
+            else if (kind === 'ob') s.ob.push({ ...row, j });
             else if (kind === 'nf') { const show = str(j.show || j.title, 60); if (show) s.nf.push({ ...row, from: str(j.from, 60), show, note: str(j.note, 200), type: norm(j.type) === 'ahead' ? 'ahead' : 'rec' }); }
             else if (kind === 'pet') s.petNews.push({ ...row, note: str(j.note || j.event, 240) });
         }
@@ -288,12 +291,18 @@ export function setSharing(name, on) {
 
 // ---------- Camera ----------
 export const FILTERS = [['none', 'Natural'], ['noir', 'Noir'], ['vintage', 'Vintage'], ['dream', 'Dreamy'], ['night', 'Night vision'], ['ghost', 'Ghost cam']];
-export async function snapPhoto(subject, filter) {
-    subject = str(subject, 200) || 'whatever is in front of me right now';
+export async function snapPhoto(subject, filter, { real = false, aspect = '1:1', onStatus = () => {} } = {}) {
+    subject = str(subject, 300) || 'whatever is in front of me right now';
     const obj = await ask(`${storyName()} takes a photo with their phone camera in an ongoing roleplay. Subject: ${subject}. Filter: ${filter}. Describe exactly what the photo shows, as a vivid two-sentence image description based on the current scene. ${filter === 'ghost' ? 'Ghost cam may catch one faint, eerie detail that is not visible to the eye.' : ''} ${storyBlock()}
 Return JSON only: {"caption":"short title for the photo","description":"what the photo shows"}`, 400);
     const g = dpStore();
     const p = { id: 'ph' + id8(), subject, filter, caption: str(obj.caption, 60) || 'Photo', description: str(obj.description, 500), hue: hash32(subject + Date.now()) % 360, ...stamp() };
+    if (real) {
+        onStatus('Developing the photo…');
+        const look = { noir: 'black and white film', vintage: 'faded vintage film photo', dream: 'soft dreamy glow', night: 'green night-vision camera', ghost: 'grainy low-light photo with one faint eerie detail' }[filter];
+        p.image = await makeImage(`${subject}. ${p.description}${look ? ` Style: ${look}.` : ''}`, { aspect, onStatus });
+        p.aspect = aspect;
+    }
     g.photos.unshift(p); g.photos = g.photos.slice(0, 60);
     logAction('camera', `took a photo of ${subject}.`);
     saveMeta();
@@ -834,6 +843,7 @@ export function dpSync(silent = false) {
             if (n && isPhoneAppInstalled(n[0])) out.push({ app: n[0], icon: n[1], text: n[2] });
         }
         if (Object.keys(g.seen).length > 600) g.seen = Object.fromEntries(Object.entries(g.seen).slice(-400));
+        if (isPhoneAppInstalled('obgyn')) { absorbObTags(s.ob); out.push(...newObToasts(silent)); }
         const bets = settleBets(); if (!silent) out.push(...bets.filter(() => isPhoneAppInstalled('bets')));
         if (changed) saveMeta();
     } catch (e) { console.warn("[Destani's Phone] sync", e); }
@@ -855,6 +865,7 @@ export function dpInjectBlock() {
     tag('music', 'MUSIC: a character sending {{user}} a song: <!--tel:song:{"from":"name","title":"","artist":"","note":""}-->');
     tag('stocks', 'MARKETS: big market news in the story: <!--tel:stock:{"symbol":"TSLA","move":-12,"note":"why"}--> (move is a percent).');
     tag('netflix', 'NETFLIX: a character recommending a show to {{user}}: <!--tel:nf:{"from":"name","show":"made-up title","note":""}-->; someone on {{user}}\'s account watching ahead without them: <!--tel:nf:{"from":"name","show":"","type":"ahead","note":""}-->');
+    tag('obgyn', 'OBGYN (only when it really happens): period starts/ends: <!--tel:ob:{"type":"period","status":"started|ended"}-->; pregnancy confirmed: <!--tel:ob:{"type":"pregnant","weeks":6}-->; the doctor\'s office messages {{user}}: <!--tel:ob:{"type":"msg","from":"","text":""}-->; a test result: <!--tel:ob:{"type":"result","test":"","result":"","note":""}-->; after a visit: <!--tel:ob:{"type":"visit","note":""}-->; ultrasound photo: <!--tel:ob:{"type":"ultrasound","week":12,"caption":""}-->; prescription ready: <!--tel:ob:{"type":"rx","name":"","status":"ready"}-->; someone suggests a baby name: <!--tel:ob:{"type":"name","from":"","name":""}-->');
     tag('burner', 'BURNER: someone texting {{user}}\'s anonymous burner number: <!--tel:burner:{"from":"name or unknown","text":""}-->');
     if (lines.length) lines.unshift('EXTRA PHONE APP TAGS (hidden, optional, only when the story really does this):');
     const state = [];
@@ -868,6 +879,7 @@ export function dpInjectBlock() {
     if (on('dreams')) { const d = g.dreams.filter((x) => x.haunt).slice(0, 2); if (d.length) state.push(`Dreams {{user}} had that may echo subtly as omens: ${d.map((x) => `"${x.text.slice(0, 160)}"`).join(' / ')}.`); }
     if (on('stores') || on('food')) { const s = dpState(); const open = g.orders.filter((o) => orderStatus(o, s) !== 'delivered' && o.chatLength > chatLen() - 12).slice(0, 3); if (open.length) state.push(`Deliveries on the way to {{user}}: ${open.map((o) => `${o.items} from ${o.store}`).join('; ')}.`); }
     if (on('netflix')) { const t = nfInjectState(); if (t) state.push(t); }
+    if (on('obgyn')) { const t = obInjectState(); if (t) state.push(t); }
     const acts = g.log.filter((x) => fresh(x) && on(x.app)).slice(-8).map((x) => `- {{user}} ${x.text}`);
     if (!lines.length && !state.length && !acts.length) return '';
     const out = [...lines];
@@ -875,3 +887,4 @@ export function dpInjectBlock() {
     if (acts.length) out.push("JUST DONE ON {{user}}'S PHONE (the story may react; never undo it):", ...acts);
     return out.join('\n');
 }
+export const saveMetaNow = () => saveMeta();
