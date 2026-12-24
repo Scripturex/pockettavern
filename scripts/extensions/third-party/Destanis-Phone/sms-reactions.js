@@ -1,10 +1,10 @@
 export const SMS_REACTIONS = [
-    ['heart','❤️','сердечко'],['like','👍','лайк'],['laugh','😂','смех'],['wow','😮','вау'],
-    ['sad','😢','грусть'],['angry','😡','злость'],['fire','🔥','огонь'],['love','🥰','любовь'],
-    ['cry','😭','слёзы'],['skull','💀','умер со смеху'],['clap','👏','аплодисменты'],['party','🎉','ура'],
-    ['eyes','👀','любопытство'],['think','🤔','думаю'],['kiss','💋','поцелуй'],['hug','🫂','обнимаю'],
-    ['dislike','👎','не нравится'],['sick','🤢','фу'],['shrug','🤷','не знаю'],['sparkles','✨','красота'],
-    ['poop','💩','какашка'],
+    ['heart','❤️','heart'],['like','👍','like'],['laugh','😂','laughing'],['wow','😮','wow'],
+    ['sad','😢','sad'],['angry','😡','angry'],['fire','🔥','fire'],['love','🥰','love'],
+    ['cry','😭','crying'],['skull','💀','dead from laughing'],['clap','👏','applause'],['party','🎉','hooray'],
+    ['eyes','👀','curious'],['think','🤔','thinking'],['kiss','💋','kiss'],['hug','🫂','hug'],
+    ['dislike','👎','dislike'],['sick','🤢','ew'],['shrug','🤷','no idea'],['sparkles','✨','красота'],
+    ['poop','💩','poop'],
 ].map(([id,emoji,ru])=>({id,emoji,ru}));
 
 const appleCodes=['2764-fe0f','1f44d','1f602','1f62e','1f622','1f621','1f525','1f970','1f62d','1f480','1f44f','1f389','1f440','1f914','1f48b','1fac2','1f44e','1f922','1f937','2728','1f4a9'];

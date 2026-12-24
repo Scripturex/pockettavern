@@ -37,7 +37,7 @@ import { logReq, logOk, logFail } from './debug-log.js';
 import { addIgActivity } from './instagram-state.js';
 
 function requirePhoneApp(app) {
-    if (!isPhoneAppInstalled(app)) throw Object.assign(new Error('Приложение удалено. Его можно установить в App Store.'), { name: 'AbortError' });
+    if (!isPhoneAppInstalled(app)) throw Object.assign(new Error('The app was removed. You can install it from App Store.'), { name: 'AbortError' });
 }
 
 // App-generated text follows the interface language. Main-roleplay SMS follows
@@ -79,14 +79,14 @@ export async function generateUserValues(current) {
     const older=(ctx.chat||[]).filter(m=>m&&!m.is_system&&clues.test(m.mes||'')).slice(-30).map(m=>privateRoleplayText(m).slice(0,2000)).join('\n');
     const prompt=`${header}\nOLDER RELEVANT STORY EXCERPTS:\n${older}\nSETUP TASK: propose current values for the HUMAN PERSONA ${JSON.stringify(ctx.name1)} only. Return a proposal, do not create events, payments, posts, channels or messages. Current values (random defaults may not fit the story): ${JSON.stringify(current)}. Use exact established amounts where known; otherwise estimate plausible values from the persona, story, fame, profession and activated lorebook. Keep separate audiences for Twitter, Instagram, OnlyFans and the existing Telegram channel. A millionaire blogger should have a plausible large audience on the established platform; do not automatically give every platform the same audience. Only propose keys supplied above; telegram must stay null when no own channel exists. Balance is CURRENT available money in ${current.currency}; never change currency or confuse net worth, someone else's money or monthly salary with available balance. Counts are nonnegative integers; balance may be negative. Each number must be finite with magnitude at most 1000000000000. Add a short reason explaining what was established and what was estimated. ${uiLangLine()}\nReturn JSON: {"values":{"balance":0,"twitter":0,"instagram":0,"onlyfans":0,"telegram":null},"reason":"..."}`;
     const result=parseJsonObject(await socialGen(prompt,{setupTask:true,maxTokens:1600}));
-    if(getMeta()!==owner||getSettings().phoneActivityVersion!==version)throw new Error('Чат или настройки изменились');
-    if(!result?.values||typeof result.values!=='object')throw new Error('Не удалось прочитать значения');
+    if(getMeta()!==owner||getSettings().phoneActivityVersion!==version)throw new Error('The chat or settings changed');
+    if(!result?.values||typeof result.values!=='object')throw new Error('Could not read the values');
     return {values:result.values,reason:String(result.reason||'').slice(0,2000)};
 }
 
 export async function generateStoryQuestions(story) {
     requirePhoneApp('ig');
-    if(getSettings().storyQuestionsEnabled===false||!story.questionsEnabled)throw new Error('Анонимные вопросы выключены');
+    if(getSettings().storyQuestionsEnabled===false||!story.questionsEnabled)throw new Error('Anonymous questions are disabled');
     const header=await taskHeaderPub('Write anonymous audience questions for the human\u2019s Instagram story.');
     const result=parseJsonObject(await socialGen(`${header}\nStory: ${JSON.stringify({caption:story.caption,photo:story.imgDesc,sticker:story.questionPrompt})}. Already received: ${JSON.stringify((story.questions||[]).map(q=>q.text))}. Generate 3-5 NEW short questions matching the sticker and publicly visible story. Questions are anonymous: no author names, no hidden private knowledge, no answers or user actions. ${uiLangLine()} Return {"questions":["question text"]}.`,{app:'ig',maxTokens:1000}));
     return Array.isArray(result?.questions)?result.questions.filter(q=>typeof q==='string'&&q.trim()).slice(0,5).map(q=>q.trim().slice(0,400)):[];
@@ -160,11 +160,11 @@ React to the Instagram story posted by ${JSON.stringify(ownerName)}. The story o
 Story: ${story.imgDesc || 'photo'}${story.caption ? ` — text on it: «${story.caption}»` : ''}${story.image ? ' (the ACTUAL image is attached — LOOK at it and react to what you actually SEE, details included)' : ''}
 Contacts who could have seen it: ${names.join(', ') || 'random followers'}.
 Return:
-${wantDesc ? '"photo" — one sentence describing what is ACTUALLY on the attached image (who/what, setting, clothes, mood).\n' : ''}"reactions" — 2-6 quick story reactions [{"author":"Имя","icon":"fire|heart|laugh|wow|sad"}] — authors from their contacts (or 1-2 invented followers); icon matches how THAT person would react in-character.
+${wantDesc ? '"photo" — one sentence describing what is ACTUALLY on the attached image (who/what, setting, clothes, mood).\n' : ''}"reactions" — 2-6 quick story reactions [{"author":"Name","icon":"fire|heart|laugh|wow|sad"}] — authors from their contacts (or 1-2 invented followers); icon matches how THAT person would react in-character.
 "dms" — 0-2 private Instagram Direct replies [{"from":"canonical name from the contacts","to":${JSON.stringify(ownerName)},"text":"short in-character reply referencing what's ON the story"}]. Keep them inside Instagram; never send an SMS. Only if this person would actually reply (close, flirty, worried, provoked); otherwise [].
 ${uiLangLine()}
 ${JSON_RULES}
-Format: [{${wantDesc ? '"photo":"...",' : ''}"reactions":[{"author":"Имя","icon":"fire"}],"dms":[{"from":"Имя","to":${JSON.stringify(ownerName)},"text":"..."}]}]`;
+Format: [{${wantDesc ? '"photo":"...",' : ''}"reactions":[{"author":"Name","icon":"fire"}],"dms":[{"from":"Name","to":${JSON.stringify(ownerName)},"text":"..."}]}]`;
     const arr = await socialGenArray(prompt, { app: 'ig',
         maxTokens: wantDesc ? 900 : 700,
         image: story.image || null,
@@ -207,7 +207,7 @@ ${existing.length ? `These people ALREADY have an active story (skip them): ${ex
 Invent 2-4 stories: slice-of-life moments fitting the current story timeline and each person's character. For each: "author" — name from the list (or the celebrity), "photo" — ONE vivid sentence of what the story shows, "caption" — short overlay text or empty string.
 ${uiLangLine()}
 ${JSON_RULES}
-Format: [{"author":"Имя","photo":"...","caption":"..."}]`;
+Format: [{"author":"Name","photo":"...","caption":"..."}]`;
     const arr = await socialGenArray(prompt, { app: 'ig', maxTokens: 900, prefill: '[{"author":"' });
     if(getMeta()!==m)return 0;
     const s = getSocial();
@@ -247,8 +247,8 @@ export function toggleStoryLike(story) {
     if (story.liked && !story.likeLogged) {
         story.likeLogged = true;
         try {
-            const what = story.caption || story.imgDesc || 'сторис';
-            logSocialToChat(`${getUserName()} лайкает сторис ${story.author} («${String(what).slice(0, 60)}»)`);
+            const what = story.caption || story.imgDesc || 'story';
+            logSocialToChat(`${getUserName()} likes the story of ${story.author} («${String(what).slice(0, 60)}»)`);
         } catch (e) { /* ignore */ }
     }
     saveMeta();
@@ -289,7 +289,7 @@ function safeJson(raw) {
 }
 
 export function getUserName() {
-    try { return SillyTavern.getContext()?.name1 || 'Ты'; } catch (e) { return 'Ты'; }
+    try { return SillyTavern.getContext()?.name1 || 'You'; } catch (e) { return 'You'; }
 }
 
 // Транслитерация RU→EN: авто-ники всегда английские («Вадим» → @vadim),
@@ -344,11 +344,11 @@ export function timeAgo(ts, rpAt) {
     if (!ts) return '';
     const date = Number.isFinite(rpAt) ? new Date(rpAt) : realToRpDate(new Date(ts));
     const mins = Math.floor((getRpNow() - date) / 60000);
-    if (mins < 1) return 'сейчас';
-    if (mins < 60) return `${mins}м`;
+    if (mins < 1) return 'now';
+    if (mins < 60) return `${mins}m`;
     const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}ч`;
-    return `${Math.floor(hrs / 24)}д`;
+    if (hrs < 24) return `${hrs}h`;
+    return `${Math.floor(hrs / 24)}d`;
 }
 
 // Имя главного персонажа чата (name2) — он ВСЕГДА известное лицо для соцсетей,
@@ -569,9 +569,9 @@ function igMarker(id) { return `ig:${id}`; }
 export function logIgPost(post) {
     if (!post) return;
     removeJournalEntry(igMarker(post.id));
-    const what = post.imgDesc ? ` (на фото: ${String(post.imgDesc).slice(0, 200)})` : '';
-    const cap = post.caption ? `, подпись: «${String(post.caption).slice(0, 200)}»` : '';
-    logSocialToChat(`${getUserName()} публикует фото в Instagram${what}${cap}`, { marker: igMarker(post.id) });
+    const what = post.imgDesc ? ` (in the photo: ${String(post.imgDesc).slice(0, 200)})` : '';
+    const cap = post.caption ? `, caption: “${String(post.caption).slice(0, 200)}»` : '';
+    logSocialToChat(`${getUserName()} posts a photo on Instagram${what}${cap}`, { marker: igMarker(post.id) });
 }
 
 export function postIg({ image = null, imgDesc = '', caption = '' }) {
@@ -640,13 +640,13 @@ export function ofIsText(post) { return !post?.image && !post?.imgDesc; }
 function ofPostLine(post) {
     if (ofIsText(post)) {
         const t = String(post.caption || '').trim();
-        return `${t ? `текстовая запись: «${t.slice(0, 220)}»` : 'пустая запись'}${post.price ? `, доступ за $${post.price}` : ''}`;
+        return `${t ? `text post: “${t.slice(0, 220)}»` : 'empty post'}${post.price ? `, access for $${post.price}` : ''}`;
     }
     const parts = [];
-    if (post.imgDesc) parts.push(`на фото: ${String(post.imgDesc).slice(0, 160)}`);
-    if (post.caption) parts.push(`подпись: «${String(post.caption).slice(0, 200)}»`);
-    if (post.price) parts.push(`доступ за $${post.price}`);
-    return parts.join(', ') || 'фото без подписи';
+    if (post.imgDesc) parts.push(`in the photo: ${String(post.imgDesc).slice(0, 160)}`);
+    if (post.caption) parts.push(`caption: “${String(post.caption).slice(0, 200)}»`);
+    if (post.price) parts.push(`access for $${post.price}`);
+    return parts.join(', ') || 'photo without a caption';
 }
 
 export function postOf({ image = null, imgDesc = '', caption = '', price = 0 }) {
@@ -665,8 +665,8 @@ export function postOf({ image = null, imgDesc = '', caption = '', price = 0 }) 
     // прочитать ни одного поста. Приватность держится формулировкой строки,
     // а не тем, что модель о постах вообще не знает.
     logSocialToChat(
-        `${getUserName()} ${ofIsText(post) ? 'пишет' : 'выкладывает'} пост на своей закрытой странице по подписке (OnlyFans, подписчиков: ${s.ofSubs || 0}) — ${ofPostLine(post)}. `
-        + `Страница анонимная и платная: её содержимое видят только подписчики. Персонаж знает про неё ТОЛЬКО если в ролевой прямо сказано, что он подписан или как-то узнал; сам по себе никто об этом не догадывается и в разговоре не упоминает.`,
+        `${getUserName()} ${ofIsText(post) ? 'writes' : 'posts'} a post on their private subscription page (OnlyFans, subscribers: ${s.ofSubs || 0}) — ${ofPostLine(post)}. `
+        + `The page is anonymous and paid: only subscribers can see it. A character knows about it ONLY if the roleplay clearly says they subscribed or found out somehow; nobody guesses it on their own or brings it up in conversation.`,
         { marker: ofMarker(post.id), priv: true },
     );
     return post;
@@ -715,7 +715,7 @@ export function migrateOfWallet() {
     s.ofWallet = 0;
     if (amount > 0) {
         try {
-            addTransaction({ amount, label: 'Остаток с прежней карты', category: 'подписки', silent: true });
+            addTransaction({ amount, label: 'Balance from the old card', category: 'subscriptions', silent: true });
         } catch (e) { console.warn('[GlassPhone] of wallet migration failed:', e); }
     }
     saveMeta();
@@ -758,8 +758,8 @@ Max 200 chars each. NO emojis. Match the explicitness of the roleplay excerpt �
 ${uiLangLine()}
 ${JSON_RULES}
 ${wantDesc
-        ? `Format — STRICT JSON OBJECT: {"photo_description":"visible subjects and details, one concise paragraph","comments":[{"author":"ник","text":"...","type":"random","tip":0},...]}`
-        : `Format: [{"author":"ник","text":"...","type":"random","tip":0},...]`}`;
+        ? `Format — STRICT JSON OBJECT: {"photo_description":"visible subjects and details, one concise paragraph","comments":[{"author":"handle","text":"...","type":"random","tip":0},...]}`
+        : `Format: [{"author":"handle","text":"...","type":"random","tip":0},...]`}`;
 
     const rawOf = await socialGen(prompt, { app: 'of',
         maxTokens: wantDesc ? 2048 : 1536,
@@ -804,7 +804,7 @@ ${wantDesc
     if (income > 0) {
         s.ofEarned += income;
         try {
-            addTransaction({ amount: income, label: 'Страница по подписке', category: 'подписки', silent: true });
+            addTransaction({ amount: income, label: 'Subscription page', category: 'subscriptions', silent: true });
         } catch (e) { console.warn('[GlassPhone] of payout failed:', e); }
     }
     s.ofSubs += Math.floor(Math.random() * 5);
@@ -1035,7 +1035,7 @@ export function rpContextBlock(count = 12, { publicOnly = false } = {}) {
 // Любой источник картинки → dataURL (бэкенды вижна не умеют относительные пути
 // вроде /user/images/... — картинки картинко-расширения хранятся файлами)
 async function toDataUrl(src) {
-    if(Array.isArray(src)){const data=[];for(const image of src){const result=await toDataUrl(image);if(!result)throw new Error('Не удалось прочитать одно из вложений');data.push(result);}return data.length?phoneMediaVisionBatch(data):null;}
+    if(Array.isArray(src)){const data=[];for(const image of src){const result=await toDataUrl(image);if(!result)throw new Error('Could not read one of the attachments');data.push(result);}return data.length?phoneMediaVisionBatch(data):null;}
     if(!src)return null;
     try{const response=await fetch(String(src));if(!response.ok)return null;return await phoneMediaVisionData(src,await response.blob());}
     catch(error){console.warn('[GlassPhone] Media vision:',error);return null;}
@@ -1226,10 +1226,10 @@ async function profileRequest(profileId, messages, maxTokens, requireComplete = 
     const ctx = SillyTavern.getContext();
     const cm = ctx?.ConnectionManagerRequestService;
     if (!cm?.sendRequest) {
-        throw new Error('ConnectionManagerRequestService недоступен. Обновите SillyTavern: выбранный профиль не будет заменён текущим API.');
+        throw new Error('ConnectionManagerRequestService is unavailable. Update SillyTavern: the selected profile will not be replaced with the current API.');
     }
     const built = profileInfo(profileId);
-    if (!built) throw new Error(`Профиль подключения не найден: ${profileId}`);
+    if (!built) throw new Error(`Connection profile not found: ${profileId}`);
     const res = await cm.sendRequest(profileId, messages, maxTokens, {
         stream: false, extractData: !requireComplete, includePreset: false, includeInstruct: false,
     });
@@ -1257,7 +1257,7 @@ async function socialGen(prompt, { maxTokens = 1024, image = null, prefill = '',
     const checkActivity = () => {
         const tracking=(calendarTask&&app==='calendar'||setupTask)&&getSettings().isEnabled!==false&&activityVersion===getSettings().phoneActivityVersion;
         if ((tracking || phoneActivityAllowed(activityVersion)) && (!app || isPhoneAppInstalled(app))) return;
-        const error = new Error('Активность телефона отменена или приложение удалено.');
+        const error = new Error('Phone activity was cancelled or the app was removed.');
         error.name = 'AbortError';
         throw error;
     };
@@ -1287,15 +1287,15 @@ async function socialGen(prompt, { maxTokens = 1024, image = null, prefill = '',
             if (dataUrl) {
                 requestMessages = attachImageToMessages(messages, dataUrl);
             } else {
-                throw new Error('Не удалось прочитать медиа для вижна. Проверь формат файла или добавь текстовое описание.');
+                throw new Error('Could not read the media for vision. Check the file format or add a text description.');
             }
         }
         try {
             const built = profileInfo(profileId);
-            logReq('запрос (профиль)', `${built?.info || profileId} · ${String(prompt).length} симв.${image ? ' + фото' : ''}${usePrefill ? ' · assistant-prefill' : ''}${useFigureSpaces ? ' · U+2007' : ''} · max ${maxTokens}`);
+            logReq('request (profile)', `${built?.info || profileId} · ${String(prompt).length} chars${image ? ' + photo' : ''}${usePrefill ? ' · assistant-prefill' : ''}${useFigureSpaces ? ' · U+2007' : ''} · max ${maxTokens}`);
             checkActivity();
             const res = await profileRequest(profileId, requestMessages, maxTokens, requireComplete);
-            logOk('ответ (профиль)', `${String(res.content || '').length} симв.`);
+            logOk('reply (profile)', `${String(res.content || '').length} chars`);
             return finish(res.content);
         } catch (e) {
             if (e.name === 'ImagePromptIncomplete') throw e;
@@ -1303,7 +1303,7 @@ async function socialGen(prompt, { maxTokens = 1024, image = null, prefill = '',
             const rescued = await recoverGeneratedText(e, finish, usePrefill ? prefill : '');
             if (rescued !== null) {
                 console.warn(`[GlassPhone] профиль вернул ошибку «${root}», но candidate пригоден — используем его.`);
-                logOk('ответ восстановлен из candidate', `${rescued.length} симв. · ${root}`);
+                logOk('reply recovered from candidate', `${rescued.length} chars · ${root}`);
                 return rescued;
             }
             // Некоторые text-completion/прокси-профили не принимают финальную роль
@@ -1317,10 +1317,10 @@ async function socialGen(prompt, { maxTokens = 1024, image = null, prefill = '',
                         if (dataUrl) content = [{ type: 'text', text: fallbackPrompt }, { type: 'image_url', image_url: { url: dataUrl, detail: 'auto' } }];
                     }
                     console.warn('[GlassPhone] профиль не принял assistant-prefill; fallback к текстовой эмуляции:', root);
-                    logReq('повтор (эмуляция префилла)', `${profileId} · max ${maxTokens}`);
+                    logReq('retry (prefill emulation)', `${profileId} · max ${maxTokens}`);
                     checkActivity();
                     const retry = await profileRequest(profileId, [{ role: 'user', content }], maxTokens, requireComplete);
-                    logOk('ответ (эмуляция префилла)', `${String(retry.content || '').length} симв.`);
+                    logOk('reply (prefill emulation)', `${String(retry.content || '').length} chars`);
                     return finish(retry.content);
                 } catch (retryError) {
                     if (retryError.name === 'ImagePromptIncomplete') throw retryError;
@@ -1328,18 +1328,18 @@ async function socialGen(prompt, { maxTokens = 1024, image = null, prefill = '',
                     const rescuedRetry = await recoverGeneratedText(retryError, finish, usePrefill ? prefill : '');
                     if (rescuedRetry !== null) {
                         console.warn(`[GlassPhone] fallback вернул ошибку «${retryRoot}», но candidate пригоден — используем его.`);
-                        logOk('ответ восстановлен из candidate', `${rescuedRetry.length} симв. · ${retryRoot}`);
+                        logOk('reply recovered from candidate', `${rescuedRetry.length} chars · ${retryRoot}`);
                         return rescuedRetry;
                     }
                     console.error(`[GlassPhone] профиль подключения: fallback упал — ${retryRoot}`, retryError);
-                    logFail('повтор (эмуляция префилла)', retryRoot);
-                    throw new Error(`Профиль: ${retryRoot}`, { cause: retryError });
+                    logFail('retry (prefill emulation)', retryRoot);
+                    throw new Error(`Profile: ${retryRoot}`, { cause: retryError });
                 }
             }
             // Разворачиваем cause-цепочку: «API request failed» сам по себе бесполезен
             console.error(`[GlassPhone] профиль подключения: запрос упал — ${root}`, e);
-            logFail('запрос (профиль)', root);
-            throw new Error(`Профиль: ${root}`, { cause: e });
+            logFail('request (profile)', root);
+            throw new Error(`Profile: ${root}`, { cause: e });
         }
     }
 
@@ -1348,17 +1348,17 @@ async function socialGen(prompt, { maxTokens = 1024, image = null, prefill = '',
         checkActivity();
         const vis = await currentApiVision(messages, image, maxTokens, checkActivity);
         if (vis !== null) return finish(vis);
-        throw new Error('Вижн-запрос не прошёл. Проверь, поддерживает ли выбранная модель картинки, или добавь описание медиа.');
+        throw new Error('The vision request failed. Check whether the selected model supports images or add a media description.');
     }
 
     // Путь 3: текущий chat-completion API. При включённом префилле сначала
     // пробуем настоящий массив user + assistant, без пресета и истории ST.
     if (usePrefill || requireComplete) {
-        logReq('запрос (текущий API)', `${usePrefill ? 'assistant-prefill' : 'полный ответ для картинки'} · max ${maxTokens}${useFigureSpaces ? ' · U+2007' : ''}`);
+        logReq('request (current API)', `${usePrefill ? 'assistant-prefill' : 'full reply for the image'} · max ${maxTokens}${useFigureSpaces ? ' · U+2007' : ''}`);
         checkActivity();
         const direct = await currentApiRequest(messages, maxTokens, requireComplete);
         if (direct !== null) {
-            logOk('ответ (текущий API)', `${String(direct || '').length} симв.`);
+            logOk('reply (current API)', `${String(direct || '').length} chars`);
             return finish(direct);
         }
         if (usePrefill) _noPrefill.add(profileId || '(current)');
@@ -1366,7 +1366,7 @@ async function socialGen(prompt, { maxTokens = 1024, image = null, prefill = '',
     }
 
     // Путь 4: text-completion/несовместимый API через generateRaw.
-    logReq('запрос (текущий API)', `max ${maxTokens}${image ? ' · фото не приложено' : ''}${usePrefill ? ' · эмуляция префилла' : ''}${useFigureSpaces ? ' · U+2007' : ''}`);
+    logReq('request (current API)', `max ${maxTokens}${image ? ' · no photo attached' : ''}${usePrefill ? ' · prefill emulation' : ''}${useFigureSpaces ? ' · U+2007' : ''}`);
     try {
         checkActivity();
         let res;
@@ -1375,7 +1375,7 @@ async function socialGen(prompt, { maxTokens = 1024, image = null, prefill = '',
             requireCompleteImagePrompt(data);
             res = await extractGeneratedText(data);
         } else res = await generateRaw({ prompt: fallbackPrompt, responseLength: maxTokens });
-        logOk('ответ (текущий API)', `${String(res || '').length} симв.`);
+        logOk('reply (current API)', `${String(res || '').length} chars`);
         return finish(res);
     } catch (e) {
         if (e.name === 'ImagePromptIncomplete') throw e;
@@ -1383,10 +1383,10 @@ async function socialGen(prompt, { maxTokens = 1024, image = null, prefill = '',
         const rescued = await recoverGeneratedText(e, finish, usePrefill ? prefill : '');
         if (rescued !== null) {
             console.warn(`[GlassPhone] generateRaw вернул ошибку «${root}», но candidate пригоден — используем его.`);
-            logOk('ответ восстановлен из candidate', `${rescued.length} симв. · ${root}`);
+            logOk('reply recovered from candidate', `${rescued.length} chars · ${root}`);
             return rescued;
         }
-        logFail('запрос (текущий API)', root);
+        logFail('request (current API)', root);
         throw e;
     }
 }
@@ -1394,14 +1394,14 @@ async function socialGen(prompt, { maxTokens = 1024, image = null, prefill = '',
 // ── Проверка профиля из настроек: маленький запрос, наружу — реальная причина ──
 export async function testSocialProfile() {
     const st = getSettings();
-    if (!st.socialProfileId) throw new Error('Профиль не выбран (стоит «Текущий API»)');
+    if (!st.socialProfileId) throw new Error('No profile selected ("Current API" is set)');
     const built = profileInfo(st.socialProfileId);
     try {
         const res = await profileRequest(st.socialProfileId, [{ role: 'user', content: 'Reply with exactly: ok' }], 200);
         const out = String(res.content || '').trim();
         // Наружу — куда РЕАЛЬНО ушёл запрос (видно, что не основное подключение)
         const where = res.info || built?.info || '?';
-        if (!out) throw new Error(`Пустой ответ. Запрос уходил: ${where}`);
+        if (!out) throw new Error(`Empty reply. The request sent was: ${where}`);
         return `${out.slice(0, 60)} ← ${where}`;
     } catch (e) {
         throw new Error(rootErrorMessage(e), { cause: e });
@@ -1487,7 +1487,7 @@ export async function generateGroupPhotoReplies(thread, event, image) {
     }
     if (getMeta() !== owner || !phoneActivityAllowed(version)) return { replies: [] };
     const result = parseJsonObject(raw);
-    if (!Array.isArray(result?.replies)) throw new Error('Не удалось прочитать реакцию на фото группы');
+    if (!Array.isArray(result?.replies)) throw new Error('Couldn\'t read the reaction to the group photo');
     return { replies: result.replies.flatMap(reply => {
         const text = typeof reply?.text === 'string' ? reply.text.trim().slice(0, 500) : '';
         const from = text && members.find(member => resolveContactKey(member) === resolveContactKey(reply.from));
@@ -1497,7 +1497,7 @@ export async function generateGroupPhotoReplies(thread, event, image) {
 
 export async function generatePrivateSmsReply({ threadKey, contactName, isGroup = false, members = [], messages, image = null, regenerate = false }) {
     requirePhoneApp(phoneAppForThread(threadKey || contactName));
-    if (!phoneActivityAllowed()) throw Object.assign(new Error('Входящие отключены'), { name: 'AbortError' });
+    if (!phoneActivityAllowed()) throw Object.assign(new Error('Incoming activity is disabled'), { name: 'AbortError' });
     const owner = getMeta();
     const activityVersion = getSettings().phoneActivityVersion;
     const thread = getThread(threadKey || contactName);
@@ -1505,7 +1505,7 @@ export async function generatePrivateSmsReply({ threadKey, contactName, isGroup 
     const turns = smsConversationHistory(messages || thread?.messages, { user: getUserName(), peer: contactName });
     const header = await buildPhoneConversationContext({key:threadKey || contactName,name:thread?.name || contactName,originalName:contactName},
         {medium:'sms',includeSms:false,members:isGroup?members:[],utterance:JSON.stringify(turns.at(-1) || {})});
-    if (getMeta() !== owner || !phoneActivityAllowed(activityVersion)) throw Object.assign(new Error('Запрос отменён'), { name: 'AbortError' });
+    if (getMeta() !== owner || !phoneActivityAllowed(activityVersion)) throw Object.assign(new Error('Request cancelled'), { name: 'AbortError' });
     const prompt = `${header}
 OWN SMS HISTORY (chronological; this is the only private conversation available): ${JSON.stringify(turns)}
 If a record has accountActor, that person physically sent it using the user's account. Do not attribute their choices to the persona. The recipient knows this only if disclosed or observable.
@@ -1519,9 +1519,9 @@ ${uiLangLine()}
 Return JSON only: {"photo_description":"","replies":[{"from":"canonical sender","text":"message"${isPhoneAppInstalled('bank')?',"bank":[]':''}${isPhoneAppInstalled('calendar')?',"plans":[]':''}}]}.`;
     const stickerIds=(owner.stickers||[]).slice(0,12).map(item=>({id:item.id,description:item.description,caption:item.caption}));
     const raw = await socialGen(prompt+'\nOptional reaction on the latest USER SMS: each reply may include reaction with one of '+SMS_REACTIONS.map(r=>r.emoji).join(' ') +'. Use it only when emotionally appropriate to that specific user message, not automatically; omit otherwise. Never react to your own messages.\n'+CHAT_MEDIA_DIRECTIVE+'\nSaved stickers: '+JSON.stringify(stickerIds), { app: phoneAppForThread(threadKey || contactName), maxTokens: 2200, image, prefill: '{"photo_description":"' });
-    if (getMeta() !== owner || !phoneActivityAllowed(activityVersion)) throw Object.assign(new Error('Запрос отменён'), { name: 'AbortError' });
+    if (getMeta() !== owner || !phoneActivityAllowed(activityVersion)) throw Object.assign(new Error('Request cancelled'), { name: 'AbortError' });
     const obj = parseJsonObject(raw);
-    if (!obj || !Array.isArray(obj.replies)) throw new Error('Не удалось прочитать ответ SMS');
+    if (!obj || !Array.isArray(obj.replies)) throw new Error('Could not read the SMS reply');
     const replies = obj.replies.filter(reply => reply && typeof reply === 'object').map(reply => {
         const from = isGroup ? members.find(member => resolveContactKey(member) === resolveContactKey(reply.from)) : contactName;
         return {
@@ -1536,7 +1536,7 @@ Return JSON only: {"photo_description":"","replies":[{"from":"canonical sender",
     if(!regenerate)await applyBotSmsReactions(reactionTarget,replies,owner);
     for(const mediaReply of replies.filter(reply=>reply.media)){
         try{Object.assign(mediaReply,await generateChatAttachment(mediaReply.media,{speaker:mediaReply.from,phoneApp:phoneAppForThread(threadKey||contactName)}));}
-        catch(error){if(getMeta()!==owner)throw error;console.warn('[GlassPhone] Reply attachment:',error);mediaReply.text+='\n['+(mediaReply.media.kind==='sticker'?'Стикер':'Мем')+' не удалось создать. Проверь подключение для картинок.]';}
+        catch(error){if(getMeta()!==owner)throw error;console.warn('[GlassPhone] Reply attachment:',error);mediaReply.text+='\n['+(mediaReply.media.kind==='sticker'?'Sticker':'Meme')+' couldn\'t be created. Check the image connection.]';}
     }
     for(const reply of replies)delete reply.media;
     for(let i=replies.length-1;i>=0;i--)if(!replies[i].text&&!replies[i].img&&!replies[i].photo&&!replies[i].forward)replies.splice(i,1);
@@ -1566,7 +1566,7 @@ async function socialGenArray(prompt, opts = {}) {
     if (Array.isArray(array)) return array;
     const previous = socialTokenLimit(opts.maxTokens || 1024);
     const bigger = socialTokenLimit(Math.min(8192, previous * 2));
-    logReq('повтор (не удалось прочитать JSON)', `max ${bigger}`);
+    logReq('retry (couldn\'t read the JSON)', `max ${bigger}`);
     return parseJsonArray(await socialGen(prompt, { ...opts, maxTokens: bigger }));
 }
 
@@ -1614,7 +1614,7 @@ function contactsBlock() {
 async function taskHeader(what, { publicOnly = false, contactNames = [], brief = false, focus = '' } = {}) {
     const activityVersion = getSettings().phoneActivityVersion;
     const checkActivity = () => {
-        if (!phoneActivityAllowed(activityVersion)) throw Object.assign(new Error('Запрос телефона отменён'), {name:'AbortError'});
+        if (!phoneActivityAllowed(activityVersion)) throw Object.assign(new Error('Phone request cancelled'), {name:'AbortError'});
     };
     checkActivity();
     const rich = !brief && getSettings().socialContextMode !== 'lite';
@@ -1690,9 +1690,9 @@ async function generateSocialReply(prompt,{app,speaker,image=null,maxTokens=650}
         if(getMeta()!==owner)return null;
         error=directReplyRoleError(result,{speaker,user});
         if(!error)return result.text.trim();
-        logFail('роль комментария',error);
+        logFail('comment role',error);
     }
-    throw new Error('Соцсеть перепутала участников. Ответ не сохранён — повтори генерацию.');
+    throw new Error('The social app mixed up the participants. The reply was not saved — generate it again.');
 }
 
 // Перегенерация ОДНОГО чужого поста: тот же автор, новая запись. Свои посты
@@ -1777,7 +1777,7 @@ Generate 8-12 tweets for ${getUserName()}'s timeline:
 Rules: max 280 chars each, SHORT like real tweets; mix of tones (news, shitpost, life update, ad, hot take). NO emojis.
 ${uiLangLine()}
 ${JSON_RULES}
-Format: [{"author":"Имя","handle":"@handle","text":"...","type":"contact|random"},...]  
+Format: [{"author":"Name","handle":"@handle","text":"...","type":"contact|random"},...]  
 For quote-retweets: {"author":"...","handle":"...","text":"their commentary","type":"contact|random","quote":{"author":"${getUserName()}","text":"original tweet text"}}`;
 
     const parsed = await socialGenArray(prompt, { app: 'tw', maxTokens: 2048, prefill: '[{"author":"' });
@@ -1825,7 +1825,7 @@ ${contactsBlock()}
 Generate 4-7 replies: known characters in-character when relevant + random accounts (fans, haters, reply guys, bots). Realistic engagement — some agree, some argue, some joke. Max 280 chars each. NO emojis. Add sentiment="positive|neutral|negative" to every reply.
 ${uiLangLine()}
 ${JSON_RULES}
-Format: [{"author":"Имя","handle":"@handle","text":"...","type":"contact|random","sentiment":"positive|neutral|negative"},...]`;
+Format: [{"author":"Name","handle":"@handle","text":"...","type":"contact|random","sentiment":"positive|neutral|negative"},...]`;
 
     const parsed = await socialGenArray(prompt, { app: 'tw', maxTokens: 1536, prefill: '[{"author":"' });
     if (!Array.isArray(parsed)||getMeta()!==owner) return 0;
@@ -1903,7 +1903,7 @@ Generate 5-8 Instagram posts:
 Each post: "photo" = short visual description of the photo (what's in the frame, 5-15 words), "caption" = post caption (may include hashtags), max 200 chars. NO emojis.
 ${uiLangLine()}
 ${JSON_RULES}
-Format: [{"author":"Имя","photo":"описание кадра","caption":"...","type":"contact|random"},...]`;
+Format: [{"author":"Name","photo":"what the shot shows","caption":"...","type":"contact|random"},...]`;
 
     const parsed = await socialGenArray(prompt, { app: 'ig', maxTokens: 2048, prefill: '[{"author":"' });
     if (!Array.isArray(parsed) || parsed.length === 0) return 0;
@@ -1940,7 +1940,7 @@ ${catHint}
 Generate 2-4 realistic stores/vendors, each with 4-7 items. "price" is a plain integer number in ${currency} (no sign, no text). Short vivid item descriptions (5-12 words). NO emojis.
 ${uiLangLine()}
 ${JSON_RULES}
-Format: [{"store":"Store name","items":[{"name":"Товар","price":1234,"desc":"краткое описание"}]}]`;
+Format: [{"store":"Store name","items":[{"name":"Item","price":1234,"desc":"short description"}]}]`;
     return await socialGenArray(prompt, { app: 'shop', maxTokens: 2048, prefill: '[{"store":"' });
 }
 
@@ -2012,10 +2012,10 @@ Write 4-6 new submissions. MOST OF THEM MUST BE ABOUT OTHER PEOPLE — this is a
 - people named in the WORLD/LOREBOOK and in the main character's card — their colleagues, family, neighbours, rivals, exes, the staff of the places they frequent. Use those exact names;
 - ordinary locals you invent yourself and can reuse later: a shop, a stairwell, a school, a clinic, a bus route, a building site, a dog, a scandal at a wedding.
 At most ONE post may be about ${getUserName()} and at most ONE about the main character — and even those are optional. If a post IS aimed at ${getUserName()}, set "to" to "${handle}" and speak TO them. Everything else is the town talking about itself: name names, be petty and concrete.
-"from" — who REALLY sent each one, ALWAYS AS A NAME: an exact name from the contacts above when it plausibly is them, otherwise INVENT a full name for the stranger (first name + surname) and add who they are after a comma («Алина Ковалёва, продавщица из ТЦ», «Пётр Гринько, сосед сверху»). NEVER a description without a name — ${getUserName()} can pay to learn it, and a nameless answer is worthless. This field is secret from ${getUserName()}.
+"from" — who REALLY sent each one, ALWAYS AS A NAME: an exact name from the contacts above when it plausibly is them, otherwise INVENT a full name for the stranger (first name + surname) and add who they are after a comma («Alina Kowalski, cashier at the mall», «Pete Grant, upstairs neighbor»). NEVER a description without a name — ${getUserName()} can pay to learn it, and a nameless answer is worthless. This field is secret from ${getUserName()}.
 ${uiLangLine()}
 ${JSON_RULES}
-Format: [{"text":"...","to":"","from":"кто на самом деле"}]`;
+Format: [{"text":"...","to":"","from":"who really sent it"}]`;
     return await socialGenArray(prompt, { app: 'chans', maxTokens: 1400, prefill: '[{"text":"' });
 }
 
@@ -2070,7 +2070,7 @@ Known characters may join only when plausible; usually zero or one. Keep their c
 Write ${userComment ? '2-4' : '4-6'} comments. Short and spoken, the way people write in such channels: unpunctuated, mean, funny, nosy. Each comment must answer the person's LATEST line, not something they said much earlier. Set "reply_to" ONLY when the comment really is a reply to one specific person, and then to their exact name; leave it empty for a general remark — a thread where everyone quotes the same person reads like noise. NO emojis.
 ${uiLangLine()}
 ${JSON_RULES}
-Format: [{"author":"Имя или ник","handle":"","text":"...","reply_to":""}]`;
+Format: [{"author":"Name or handle","handle":"","text":"...","reply_to":""}]`;
     const result=await socialGenArray(prompt, { app: 'chans', maxTokens: 1300, prefill: '[{"author":"',image:post.image&&(getSettings().visionInComments||!post.imgDesc)?post.image:null });
     return getMeta()===owner?filterGeneratedSocialEntries(result):[];
 }
@@ -2090,7 +2090,7 @@ Answer with ONE person. If it plausibly is one of the known characters above, us
 "name" — the name, nothing else. "who" — one sentence: who they are, and how they crossed paths with ${getUserName()} or with what the post is about. "why" — one short sentence: why they sent it anonymously.
 ${uiLangLine()}
 ${JSON_RULES}
-Format: [{"name":"Имя Фамилия","who":"...","why":"..."}]`;
+Format: [{"name":"First Last","who":"...","why":"..."}]`;
     const arr = await socialGenArray(prompt, { app: 'chans', maxTokens: 500, prefill: '[{"name":"' });
     return Array.isArray(arr) ? arr[0] : null;
 }
@@ -2113,7 +2113,7 @@ ${contactsBlock()}
 Write ${userComment ? '2-3' : '3-5'} comments from subscribers: known characters in character (only those who would really be here), plus strangers under nicknames. Short, spoken, sometimes arguing with each other — use "reply_to" with the exact name of the person being answered. NO emojis.
 ${uiLangLine()}
 ${JSON_RULES}
-Format: [{"author":"Имя","handle":"@nick","text":"...","reply_to":""}]`;
+Format: [{"author":"Name","handle":"@nick","text":"...","reply_to":""}]`;
     const result=await socialGenArray(prompt, { app: 'chans', maxTokens: 1200, prefill: '[{"author":"',image:post.image&&(getSettings().visionInComments||!post.imgDesc)?post.image:null });
     return getMeta()===owner?filterGeneratedSocialEntries(result):[];
 }
@@ -2131,11 +2131,11 @@ ${contactsBlock()}
 Return:
 ${wantDesc ? '"photo" — one sentence describing what is ACTUALLY on the attached image.\n' : ''}"reactions" — 1-3 of ${CHAN_REACT_LINE}, with a plausible count each: [{"emoji":"🔥","n":24}]
 ${post.commentsOn ? '"comments" — 2-4 comments under the post (known characters in character + strangers under nicknames); use "reply_to" when answering another commenter.' : '"comments" — [] (the discussion is closed for this post)'}
-"dms" — 0-2 people who would rather write PRIVATELY than comment (someone close, jealous, worried, or with something to hide): [{"from":"Имя СТРОГО из её контактов","text":"short in-character message about this exact post"}]. Otherwise [].
+"dms" — 0-2 people who would rather write PRIVATELY than comment (someone close, jealous, worried, or with something to hide): [{"from":"Name STRICTLY from their contacts","text":"short in-character message about this exact post"}]. Otherwise [].
 "new_subs" — how many subscribers this post brings, a small realistic NUMBER (can be 0 or negative if it would push people away).
 ${uiLangLine()}
 ${JSON_RULES}
-Format: [{${wantDesc ? '"photo":"...",' : ''}"reactions":[{"emoji":"🔥","n":24}],"comments":[{"author":"Имя","handle":"@nick","text":"...","reply_to":""}],"dms":[{"from":"Имя","text":"..."}],"new_subs":12}]`;
+Format: [{${wantDesc ? '"photo":"...",' : ''}"reactions":[{"emoji":"🔥","n":24}],"comments":[{"author":"Name","handle":"@nick","text":"...","reply_to":""}],"dms":[{"from":"Name","text":"..."}],"new_subs":12}]`;
     const arr = await socialGenArray(prompt, { app: 'chans',
         maxTokens: 1800,
         image: post.image || null,
@@ -2180,12 +2180,12 @@ export async function generateGroupChats(existing = []) {
     const m = getMeta();
     const contactNames = [...new Set((m.contacts || []).map(c => c.name))].slice(0, 14);
     const prompt = `${await taskHeader(`invent group chats on ${getUserName()}'s phone messenger (like Telegram/WhatsApp groups).`)}
-Their known contacts (реальные участники, use their EXACT names): ${contactNames.join(', ') || '—'}.
+Their known contacts (real participants, use their EXACT names): ${contactNames.join(', ') || '—'}.
 Invent 2-3 group chats that fit their life and the roleplay: e.g. family chat, work team, close friends, neighbours, a hobby/fandom group. Each chat MUST include 2-5 members — prefer their real contacts by exact name, you may add 1-2 fitting new people per chat. Give each a short lively opening exchange (3-6 messages) between the members (NOT ${getUserName()} themselves), in their voices, fitting the current story moment.
 ${existing.length ? `Chats they already have (do NOT duplicate): ${existing.join('; ')}` : ''}
 ${uiLangLine()}
 ${JSON_RULES}
-Format: [{"name":"Название чата","members":["Имя1","Имя2"],"messages":[{"author":"Имя1","text":"..."}]}]`;
+Format: [{"name":"Chat name","members":["Name1","Name2"],"messages":[{"author":"Name1","text":"..."}]}]`;
     return await socialGenArray(prompt, { app: 'list', maxTokens: 1800, prefill: '[{"name":"' });
 }
 
@@ -2245,7 +2245,7 @@ Fields:
 "likes_back" — true if this person would swipe right on ${getUserName()} too, false if not. Decide it honestly from both profiles; roughly half should be false.
 ${uiLangLine()}
 ${JSON_RULES}
-Format: [{"name":"Имя Фамилия","age":34,"job":"...","bio":"...","dist":3,"who":"...","build":"...","face":"...","voice":"...","temper":"...","life":"...","writes":"...","crush":"...","bed":"...","secret":"...","look":"...","likes_back":true}]`;
+Format: [{"name":"First Last","age":34,"job":"...","bio":"...","dist":3,"who":"...","build":"...","face":"...","voice":"...","temper":"...","life":"...","writes":"...","crush":"...","bed":"...","secret":"...","look":"...","likes_back":true}]`;
     return await socialGenArray(prompt, { app: 'tinder', maxTokens: 4200, prefill: '[{"name":"' });
 }
 
@@ -2299,7 +2299,7 @@ ${ex ? `Recent chat:\n${ex}\n` : ''}${userLine ? `They just said/did on stream: 
 Return: "chat" — 4-8 viewer messages (short, twitch-style; regulars, fans, maybe a troll; story characters MAY appear under recognizable nicks if they'd plausibly watch them); "viewers" — updated count (drifts, grows if the stream is interesting); "scene" — one-sentence description of what their frame shows now${userLine ? ' (reflecting what they just did)' : ''}; "donations" — OPTIONAL 0-2 viewer donations {from, amount, text} in the story's ordinary money scale — include one only when it feels EARNED by the moment (a highlight, a milestone, a viewer moved by them), NOT every time.
 ${uiLangLine()}
 ${JSON_RULES}
-Format: [{"chat":[{"author":"nick","text":"..."}],"viewers":47,"scene":"...","donations":[{"from":"nick","amount":150,"text":"хайп!"}]}]`;
+Format: [{"chat":[{"author":"nick","text":"..."}],"viewers":47,"scene":"...","donations":[{"from":"nick","amount":150,"text":"hype!"}]}]`;
     const arr = await socialGenArray(prompt, { app: 'twitch', maxTokens: 1400, prefill: '[{"chat":' });
     return Array.isArray(arr) ? arr[0] : null;
 }
@@ -2330,7 +2330,7 @@ export async function generateRepLabel(platform, reputation, followers, fallback
     requirePhoneApp(phonePlatformApp(platform));
     const prompt = `${await taskHeader(`invent a short vivid "audience status" label for ${getUserName()}'s ${platform} profile screen.`, { brief: true, publicOnly: true })}
 Their ${platform}: ${followers} followers, reputation score ${reputation}/100 (roughly: "${fallback}").
-Write ONE punchy status label, 2-5 words. Make it flavorful and specific to their vibe/roleplay (like «тихий омут ленты» / "menace of the comment section") and matching the score tone (${reputation}/100). ${uiLangLine()} NO quotes, NO emojis. Output ONLY the label.`;
+Write ONE punchy status label, 2-5 words. Make it flavorful and specific to their vibe/roleplay (like «quiet storm of the feed» / "menace of the comment section") and matching the score tone (${reputation}/100). ${uiLangLine()} NO quotes, NO emojis. Output ONLY the label.`;
     const raw = await socialGen(prompt, { app: phonePlatformApp(platform), maxTokens: 60 });
     return String(raw || '').replace(/<!--[\s\S]*?-->/g, '').replace(/["'«»]/g, '').trim().split('\n')[0].slice(0, 42);
 }
@@ -2349,7 +2349,7 @@ Write the same account's complete comment, 1–2 concise sentences, in character
     const text=await generateSocialReply(prompt,{app:'ig',speaker:comment.author,maxTokens:650,
         image:post.image&&(getSettings().visionInComments||!post.imgDesc)?post.image:null});
     if(getMeta()!==owner)return null;
-    if(!text)throw new Error('Не удалось переписать комментарий. Исходный текст сохранён.');
+    if(!text)throw new Error('Could not rewrite the comment. The original text was kept.');
     const current=post.comments.find(item=>item.id===comment.id);if(!current)return null;
     current.text=text.slice(0,4000);saveMeta();return current;
 }
@@ -2367,8 +2367,8 @@ export async function generateIgComments(post) {
         : `Photo (description): ${post.imgDesc || (post.image ? 'their photo, no text description available' : '(no description)')}`;
     const existing = (post.comments || []).slice(-16).map(c => `${c.author}: ${String(c.text).slice(0,450)}`).join('\n');
     const formatLine = wantDesc
-        ? `Format — STRICT JSON OBJECT: {"photo_description":"visible subjects and details, one concise paragraph (who/what, pose, clothes, setting, lighting, mood, details)","comments":[{"author":"Имя","text":"...","type":"contact|random","sentiment":"positive|neutral|negative"},...]}`
-        : `Format: [{"author":"Имя","text":"...","type":"contact|random","sentiment":"positive|neutral|negative"},...]`;
+        ? `Format — STRICT JSON OBJECT: {"photo_description":"visible subjects and details, one concise paragraph (who/what, pose, clothes, setting, lighting, mood, details)","comments":[{"author":"Name","text":"...","type":"contact|random","sentiment":"positive|neutral|negative"},...]}`
+        : `Format: [{"author":"Name","text":"...","type":"contact|random","sentiment":"positive|neutral|negative"},...]`;
     const discussion=socialDiscussion('ig',post);
     const prompt = `${await taskHeader('generate comments under an Instagram post.',discussion)}
 ${post.advertisement ? `This is a PAID AD for ${post.advertisement.brand} (${post.advertisement.product}). Brief: ${post.advertisement.brief}. Risk level: ${post.advertisement.risk}. The audience MUST recognize the sponsorship and react naturally; include both fans and skeptical/critical accounts, especially for controversial products.` : ''}
@@ -2402,7 +2402,7 @@ ${formatLine}`;
     } else {
         parsed = parseJsonArray(raw);
     }
-    if (!Array.isArray(parsed)) throw new Error('Не удалось прочитать комментарии. Можно повторить генерацию.');
+    if (!Array.isArray(parsed)) throw new Error('Could not read the comments. You can retry generation.');
     let added = 0;
     if (!Array.isArray(post.comments)) post.comments = [];
     for (const it of filterGeneratedSocialEntries(parsed)) {
@@ -2462,9 +2462,9 @@ export async function resolveStoryEvent(choice) {
     requirePhoneApp('events');
     const s = getSocial();
     const event = s.storyEvents.active;
-    if (!event) throw new Error('Нет активного события');
+    if (!event) throw new Error('No active event');
     const exactText = String(choice?.text || '').trim();
-    if (!exactText) throw new Error('Пустой ответ');
+    if (!exactText) throw new Error('Empty response');
     let classification = { intent: choice.intent || 'custom', tone: 'calm', publicness: event.visibility === 'public' ? 'public' : 'private', risk: 0.5 };
     if (choice.custom) {
         const classifyPrompt = `Classify this story-event response literally; do not rewrite it or infer additional actions.
@@ -2651,9 +2651,9 @@ export async function generateContactAvatar(contact,{onStatus=null,cancelKey=nul
     const owner=getMeta(),key=resolveContactKey(contact.key||contact.name),name=contact.originalName||contactOriginalName(key,contact.name);
     const current=()=>getMeta()===owner&&isCurrent();
     if(!name||!current())throw new ImageGenCancelled();
-    if(!await isImageGenAvailable())throw new Error('Картинко-расширение не настроено. Выбери подключение в настройках телефона.');
+    if(!await isImageGenAvailable())throw new Error('The image extension is not configured. Choose a connection in phone settings.');
     if(!current())throw new ImageGenCancelled();
-    onStatus?.('Составляю внешность…');
+    onStatus?.('Working out their looks…');
     const appearanceContext=buildPhoneImageContext(name,imgBucket(),null).hints;
     const prior=getMeta().avatarProfiles?.[key];
     const prompt=`${await taskHeader('prepare the appearance for ONE contact profile avatar: '+JSON.stringify(name)+'.',{contactNames:[name]})}
@@ -2666,7 +2666,7 @@ Return JSON only, both fields in English: {"appearance":"stable visible appearan
     const result=parseJsonObject(await socialGen(prompt,{maxTokens:1000,prefill:'{"appearance":"'}));
     if(!current())throw new ImageGenCancelled();
     const appearance=String(result?.appearance||'').trim().slice(0,1800),tagList=String(result?.tags||'').split(',').map(value=>value.trim().toLowerCase()).filter(value=>value&&/^[a-z0-9_ ().:+\-/]+$/i.test(value)),tags=[...new Set(tagList)].join(', ').slice(0,1800);
-    if(!appearance||tagList.length<3)throw new Error('Не удалось составить внешность и теги контакта. Можно повторить.');
+    if(!appearance||tagList.length<3)throw new Error('Could not build the contact’s appearance and tags. You can retry.');
     const image=await generatePostImage({kind:'avatar',ak:'contact:'+key,author:name,contactAvatarKey:key,contactAppearance:{appearance,tags},preparedImageTags:tags,imgDesc:name+': '+appearance,framing:'portrait, head and shoulders, one person, looking at viewer, simple background, no text, no watermark',aspect:'1:1'},onStatus,cancelKey);
     if(!current())throw new ImageGenCancelled();
     return {image,appearance,tags};
@@ -2774,7 +2774,7 @@ async function loadImageExt() {
     if (!mod) {
         const imgCfg = imgBucket();
         if (cfgReady(imgCfg)) {
-            mod = { builtin: true, folder: '(встроенный драйвер по настройкам расширения)' };
+            mod = { builtin: true, folder: '(built-in driver from the extension settings)' };
         }
     }
     _imgExt = { key, mod };
@@ -2793,7 +2793,7 @@ export async function isImageGenAvailable() {
 // endpoint/провайдера, через который телефон реально будет рисовать.
 export async function fetchImageModels() {
     const mod = await loadImageExt();
-    if (!mod) throw new Error('картинко-расширение не найдено');
+    if (!mod) throw new Error('image extension not found');
     const prof = _imgProfile(getSettings().imageGenProfileId);
     const profFields = prof
         ? Object.fromEntries(Object.entries(prof).filter(([k, v]) => k !== 'id' && k !== 'name' && v !== undefined && v !== ''))
@@ -2807,7 +2807,7 @@ export async function fetchImageModels() {
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const j = await resp.json();
         const models = (j.data || j.models || []).map(m => m.id || m.name || m).filter(Boolean);
-        if (!models.length) throw new Error('список пуст');
+        if (!models.length) throw new Error('the list is empty');
         return models;
     }
     const base = `/scripts/extensions/third-party/${mod.folder}`;
@@ -2815,9 +2815,9 @@ export async function fetchImageModels() {
     const setMod = (typeof mod.settings?.getSettings === 'function') ? mod.settings : await import(`${base}/src/settings.js`);
     const s = { ...setMod.getSettings(), ...(profFields || {}) };
     const provider = provMod.resolveActiveProvider(s);
-    if (!provider) throw new Error('провайдер расширения не настроен');
+    if (!provider) throw new Error('the extension provider is not configured');
     const models = await provider.fetchModels(s);
-    if (!Array.isArray(models) || !models.length) throw new Error('список пуст');
+    if (!Array.isArray(models) || !models.length) throw new Error('the list is empty');
     return models;
 }
 
@@ -2952,7 +2952,7 @@ Output ONLY the comma-separated tags.`;
             .replace(/\s*,\s*/g, ', ')
             .replace(/(,\s*)+/g, ', ')
             .trim().replace(/^,|,$/g, '').trim();
-        if (!tags) throw new Error('Модель вернула пустое описание картинки.');
+        if (!tags) throw new Error('The model returned an empty image description.');
         return tags;
     } catch (e) {
         console.warn('[GlassPhone] sceneToBooruTags failed:', e);
@@ -3008,7 +3008,7 @@ export function cancelImageGen(key) {
 export function isImageGenCancelled(key) { return !_imgAborts.has(key); }
 
 export class ImageGenCancelled extends Error {
-    constructor() { super('Генерация отменена'); this.name = 'ImageGenCancelled'; }
+    constructor() { super('Generation cancelled'); this.name = 'ImageGenCancelled'; }
 }
 
 const phoneImageControllers = new Set();
@@ -3018,8 +3018,8 @@ export function cancelPhoneImageGenerations() {
 
 export async function generateChatAttachment(descriptor,{speaker=getUserName(),phoneApp='list',onStatus=null,cancelKey=null}={}){
     const owner=getMeta();
-    if(descriptor.id){const saved=owner.stickers?.find(item=>item.id===descriptor.id);if(!saved)throw new Error('Стикер не найден');return {img:saved.image,photo:saved.description,mediaKind:'sticker',stickerId:saved.id,stickerCaption:saved.caption||''};}
-    if(!await isImageGenAvailable())throw new Error('Настрой подключение для картинок');
+    if(descriptor.id){const saved=owner.stickers?.find(item=>item.id===descriptor.id);if(!saved)throw new Error('Sticker not found');return {img:saved.image,photo:saved.description,mediaKind:'sticker',stickerId:saved.id,stickerCaption:saved.caption||''};}
+    if(!await isImageGenAvailable())throw new Error('Configure an image connection');
     if(getMeta()!==owner)throw new ImageGenCancelled();
     const sticker=descriptor.kind==='sticker',description=descriptor.description;
     const caption=descriptor.caption?` Include only this exact short text: ${JSON.stringify(descriptor.caption)}.`:' No lettering.';
@@ -3068,7 +3068,7 @@ async function _generatePostImage(post, onStatus = null, signal = null, cancelKe
     const owner=getMeta();
     const mod = await loadImageExt();
     if(getMeta()!==owner)throw new ImageGenCancelled();
-    if (!mod) throw new Error('Картинко-расширение не найдено и картинко-API не настроен. Установи расширение генерации картинок или пропиши endpoint/key/model в его настройках.');
+    if (!mod) throw new Error('No image extension was found and the image API is not configured. Install an image generation extension or set its endpoint/key/model.');
 
     const nvSettings = (typeof mod.settings?.getSettings === 'function') ? mod.settings.getSettings() : null;
 
@@ -3097,7 +3097,7 @@ async function _generatePostImage(post, onStatus = null, signal = null, cancelKe
     const personaAvatarId=String(post.personaAvatarId||user_avatar||'');
     const personaTags=isShop&&post.tryOn?personaImageTags(sourceSettings,personaAvatarId,post.author||getUserName()):'';
     const tryOnAvatar=isShop&&post.tryOn&&!!personaAvatarId&&await imageProviderSupportsReferences(mod,sourceSettings);
-    if(isShop&&post.tryOn&&!tryOnAvatar&&!personaTags)throw new Error('Для примерки нужны теги внешности персоны в картинкорасширении или её аватарка и модель с поддержкой референсов.');
+    if(isShop&&post.tryOn&&!tryOnAvatar&&!personaTags)throw new Error('Try-on requires persona appearance tags in the image extension, or a persona avatar and a model that supports references.');
     const isUserPost = post.ak === 'user';
     const isContactPost = typeof post.ak === 'string' && post.ak.startsWith('contact:');
     const contactSubjects=isShop?[]:contactImageSubjects({...post,imgDesc:imageSubjects.matchText},getContactAvatar);
@@ -3188,7 +3188,7 @@ async function _generatePostImage(post, onStatus = null, signal = null, cancelKe
     if (cached) {
         prompt = cached.prompt;
         externalInstruction = cached.instruction ? { ...cached.instruction } : null;
-        onStatus?.('Рисую с сохранённым промптом…');
+        onStatus?.('Drawing with the saved prompt…');
     } else {
     if (blockKey) {
         const framing = post.framing || (post.kind === 'of' ? st.imgPromptOf : st.imgPromptIg) || '';
@@ -3198,10 +3198,10 @@ async function _generatePostImage(post, onStatus = null, signal = null, cancelKe
         prompt = externalInstruction.prompt;
     } else if (st.imgTagMode || shopBooru || contactBooru) {
         // Booru-режим: стиль/кадр из настроек (может быть тег-строкой) + сцена в теги
-        if (onStatus) onStatus('Составляю теги...');
+        if (onStatus) onStatus('Composing tags...');
         const tags = post.kind==='avatar'&&post.preparedImageTags?post.preparedImageTags:await sceneToBooruTags(scenePost, { anonymous, imageContext: imageContext.hints });
         const framing = isShop?'':(post.framing || (post.kind === 'of' ? (st.imgPromptOf || '') : (st.imgPromptIg || ''))).trim();
-        if(shopBooru&&!tags)throw new Error('Не удалось собрать Danbooru-теги товара. Нажми перерисовку, чтобы повторить; запрос картинки не отправлен.');
+        if(shopBooru&&!tags)throw new Error('Could not build the product’s Danbooru tags. Tap Redraw to retry; no image request was sent.');
         prompt = tags
             ? [framing, tags].filter(Boolean).join(', ')
             : buildImagePrompt(scenePost, { anonymous, allowChar: wantChar });
@@ -3222,7 +3222,7 @@ async function _generatePostImage(post, onStatus = null, signal = null, cancelKe
     if (details.length&&!shopBooru) prompt += '\n\n' + details.join('\n');
     if(shopBooru){
         if(externalInstruction){const tags=await sceneToBooruTags({...post,imgDesc:post.imgDesc+'\nImage instructions: '+prompt},{anonymous,imageContext:imageContext.hints});prompt=tags;}
-        prompt=shopBooruPrompt(prompt,post,personaTags);logOk('Danbooru товара',prompt);
+        prompt=shopBooruPrompt(prompt,post,personaTags);logOk('Item Danbooru',prompt);
     }else if(isShop)prompt+='\n\n'+(post.tryOn?'CLOTHING FITTING: only the specified persona wears the exact catalog garment; preserve face/hair/body traits, replace the previous outfit, and show the garment clearly. No isolated face portrait.':'CATALOG ITEM ONLY: no humans, no faces, no portraits, no body parts. Depict the exact product and its material, color and shape.');
     if(getMeta()!==owner)throw new ImageGenCancelled();
     if (signal?.aborted) throw new ImageGenCancelled();
@@ -3287,7 +3287,7 @@ async function _generatePostImage(post, onStatus = null, signal = null, cancelKe
         const dataUrl = await generateIsolatedImage(mod, prompt, post.mediaKind==='sticker'?'chibi sticker illustration, cute expressive character, clean bold outline, flat colors, no photorealism':post.mediaKind==='meme'&&post.mediaStyle?post.mediaStyle:externalInstruction?.style || null, onStatus, genOptions, imageContext.references);
         if(getMeta()!==owner)throw new ImageGenCancelled();
         if (signal?.aborted) throw new ImageGenCancelled();
-        if (!dataUrl || typeof dataUrl !== 'string') throw new Error('Пустой результат генерации');
+        if (!dataUrl || typeof dataUrl !== 'string') throw new Error('Empty generation result');
         let src = dataUrl;
         if (typeof mod.utils?.saveImageToFile === 'function') {
             try { src = await mod.utils.saveImageToFile(dataUrl, { mode: 'glassphone-ig' }); }
@@ -3413,7 +3413,7 @@ async function _generateViaBuiltin(post, { prompt, wantChar, isUserPost, scene =
     const prof = _imgProfile(st.imageGenProfileId);
     const imgCfg = prof ? { ...cfgBase, ...Object.fromEntries(Object.entries(prof).filter(([k, v]) => k !== 'id' && k !== 'name' && v !== undefined && v !== '')) } : cfgBase;
     const endpoint = String(imgCfg.endpoint || '').trim().replace(/\/$/, '');
-    if (!cfgReady(imgCfg)) throw new Error('Картинко-API не настроен (endpoint/key/model в настройках картинко-расширения)');
+    if (!cfgReady(imgCfg)) throw new Error('Image API is not configured (endpoint/key/model in image extension settings)');
 
     const model = effectiveModel(imgCfg);
     // post.aspect (сторис 9:16, стрим 16:9) важнее глобального квадрата
@@ -3462,7 +3462,7 @@ async function _generateViaBuiltin(post, { prompt, wantChar, isUserPost, scene =
         const image=(slot?await _fetchB64(slot.src):null)||await _fetchB64(reference.src);check();
         if(push(image,reference.name)&&slot?.outfit)contactOutfits.push([slot.outfit,reference.name,slot.member]);
     }
-    if(contactReferences.length&&!refs.length)throw new Error('Не удалось загрузить аватарку контакта для референса.');
+    if(contactReferences.length&&!refs.length)throw new Error('Could not load the contact’s avatar as a reference.');
     try {
         const ctx = SillyTavern.getContext();
         for (const [who, name, member] of contactOutfits) {
@@ -3512,7 +3512,7 @@ async function _generateViaBuiltin(post, { prompt, wantChar, isUserPost, scene =
         fullPrompt = (post.kind==='avatar'?'[References show this person’s identity. Preserve their face while applying the requested appearance preferences.]':'[The reference image(s) show the EXACT appearance of the character(s) — copy face, hair, body precisely.'+(hasOutfit?' Images marked "outfit" show the clothing that person wears.':'')+']')+'\n'+(isSlay?'Reference order: '+labels.map((label,index)=>(index+1)+' = '+label).join('; ')+'.\n':contactReferences.length?'Contact reference order: '+contactReferences.map((item,index)=>(index+1)+' = '+item.name).join('; ')+'.\n':'')+'\n'+fullPrompt;
     }
 
-    onStatus?.('Генерация...');
+    onStatus?.('Generating...');
 
     // Naistera: свой простой протокол — POST /api/generate, ответ с data_url.
     // Рефы уходят готовыми data-URL, а не голым base64.
@@ -3537,7 +3537,7 @@ async function _generateViaBuiltin(post, { prompt, wantChar, isUserPost, scene =
         if (!resp.ok && body.reference_images) {
             const text = await resp.text();
             if (/reference image/i.test(text)) {
-                logReq('повтор без референсов', String(model || ''));
+                logReq('retry without references', String(model || ''));
                 delete body.reference_images;
                 resp = await send(body);
             } else {
@@ -3546,7 +3546,7 @@ async function _generateViaBuiltin(post, { prompt, wantChar, isUserPost, scene =
         }
         if (!resp.ok) throw new Error(`Naistera ${resp.status}: ${(await resp.text()).slice(0, 150)}`);
         const j = await resp.json();
-        if (!j?.data_url) throw new Error('Naistera не вернула картинку');
+        if (!j?.data_url) throw new Error('Naistera did not return an image');
         // Ответ приходит готовым data-URL — раскладываем в файл тем же путём,
         // что и остальные ветки драйвера
         const nurl = String(j.data_url);
@@ -3581,7 +3581,7 @@ async function _generateViaBuiltin(post, { prompt, wantChar, isUserPost, scene =
         const j = await resp.json();
         const ps = j?.candidates?.[0]?.content?.parts || [];
         const img = ps.find(p => p.inlineData?.data);
-        if (!img) throw new Error('Gemini не вернул картинку' + (ps.find(p => p.text) ? `: ${ps.find(p => p.text).text.slice(0, 100)}` : ''));
+        if (!img) throw new Error('Gemini didn\'t return an image' + (ps.find(p => p.text) ? `: ${ps.find(p => p.text).text.slice(0, 100)}` : ''));
         b64 = img.inlineData.data; mime = img.inlineData.mimeType || 'image/png';
     } else {
         // OpenAI-совместимый путь: аспект → ближайший поддерживаемый размер
@@ -3626,7 +3626,7 @@ async function _generateViaBuiltin(post, { prompt, wantChar, isUserPost, scene =
             b64 = await _fetchB64(d.url);
             if (!b64) { check();post.image = d.url; saveMeta(); return d.url; }
         }
-        if (!b64) throw new Error('API не вернул картинку');
+        if (!b64) throw new Error('The API did not return an image');
     }
 
     let src = `data:${mime};base64,${b64}`;
@@ -3668,7 +3668,8 @@ export async function logSocialToChat(text, { marker = '', priv = false, context
             // tel:priv — то, что произошло в телефоне наедине: переписка,
             // Тиндер, закрытая страница, заметки. Ролевая это видит, а вот
             // генераторы «что говорит город» такие строки не получают.
-            mes: `<!--tel:log-->${priv ? '<!--tel:priv-->' : ''}${marker ? `<!--tel:mark:${String(marker).slice(0, 40)}-->` : ''}${context ? `<!--tel:context:${JSON.stringify(context).replace(/</g, '\\u003c')}-->` : ''}\n[Событие мира — соцсети/телефон] ${maxLength===null?String(text):String(text).slice(0, maxLength)}\n${clock.text.trim()}`,
+            mes: `<!--tel:log-->${priv ? '<!--tel:priv-->' : ''}${marker ? `<!--tel:mark:${String(marker).slice(0, 40)}-->` : ''}${context ? `<!--tel:context:${JSON.stringify(context).replace(/</g, '\\u003c')}-->` : ''}
+[World event — social/phone] ${maxLength===null?String(text):String(text).slice(0, maxLength)}\n${clock.text.trim()}`,
             extra: {
                 phoneRpTime:clock.at,
                 type: 'comment',
@@ -3711,7 +3712,7 @@ export async function removeJournalEntry(marker) {
 // Модель иногда копирует формат журнальной строки в свой прозаический
 // ответ — тогда телефон прятал весь пост, а в журнале появлялась подделка.
 // Вырезаем такие вставки из сообщений, которые писал НЕ телефон.
-const FAKE_LOG_RE = /<!--\s*tel:log\s*-->[^\n]*(?:\n\[Событие мира[^\n]*)?/gi;
+const FAKE_LOG_RE = /<!--\s*tel:log\s*-->[^\n]*(?:\n\[(?:Событие мира|World event)[^\n]*)?/gi;
 
 export function stripFakeJournal() {
     let chat = [];
@@ -3732,11 +3733,11 @@ export function logFeedDigest(where, items) {
     const arr = (Array.isArray(items) ? items : []).filter(Boolean).slice(0, 4);
     if (!arr.length) return;
     const parts = arr.map((x) => {
-        const who = x.author || 'Аккаунт';
+        const who = x.author || 'Account';
         const what = String(x.text || x.caption || x.imgDesc || '').slice(0, 140);
         return what ? `${who}: «${what}»` : who;
     });
-    logSocialToChat(`В ${where} на телефоне ${getUserName()} появились новые посты — ${parts.join(' | ')}`);
+    logSocialToChat(`In ${where} on the phone of ${getUserName()} new posts appeared — ${parts.join(' | ')}`);
 }
 
 // Читаемая копия скрытого журнала, который реально лежит в истории чата и
@@ -3752,7 +3753,7 @@ export function getSocialJournalEntries() {
                 time: msg?.send_date || '',
                 text: String(msg?.mes || '')
                     .replace(/<!--\s*tel:[\s\S]*?-->/g, '')
-                    .replace(/^\s*\[Событие мира — соцсети\/телефон\]\s*/i, '')
+                    .replace(/^\s*\[(?:Событие мира — соцсети\/телефон|World event — social\/phone)\]\s*/i, '')
                     .trim(),
                 image: msg?.extra?.image || null,
             }))
@@ -3847,10 +3848,10 @@ export async function generateCalendarBirthdays(existing = []) {
         excerpts.push({index:i,speaker:chat[i].is_user?ctx.name1:chat[i].name||ctx.name2,text:piece});
     }
     excerpts.sort((a,b)=>a.index-b.index);
-    const task='Complete birthdays / dates of birth / дни рождения / даты рождения for '+names.join(', ')+'. Preserve established facts; calculate missing birth years from age, and invent missing birthday details consistently with the story.';
+    const task='Complete birthdays / dates of birth for '+names.join(', ')+'. Preserve established facts; calculate missing birth years from age, and invent missing birthday details consistently with the story.';
     const header=await buildPhoneConversationContext({name:ctx.name2||ctx.name1||'Calendar'},
         {medium:'calendar',includeSms:false,participants:names,utterance:task});
-    if(getMeta()!==owner)throw new Error('Чат изменился');
+    if(getMeta()!==owner)throw new Error('The chat changed');
     const sources=header+'\n=== OLDER BIRTHDAY MENTIONS IN THIS CHAT ===\n'+excerpts.map(x=>x.speaker+': '+x.text).join('\n\n');
     const prompt=`${sources}
 TASK: ${task}
@@ -3863,7 +3864,7 @@ Include only new dates or a missing birth year for the same saved day/month. Do 
 ${JSON_RULES}
 Return ONE object: {"birthdays":[{"name":"canonical full name","day":21,"month":4,"year":null,"age":25,"ageAsOf":"${today}","ageEvidence":"exact source quote for age, or empty","dateBasis":"explicit|invented","yearBasis":"explicit|age|invented","who":"user|char","evidence":"exact source quote containing the birthday date, or empty"}]}`;
     const result=parseJsonObject(await socialGen(prompt,{app:'calendar',calendarTask:true,maxTokens:4000}));
-    if(getMeta()!==owner)throw new Error('Чат изменился');
+    if(getMeta()!==owner)throw new Error('The chat changed');
     if(!result||!Array.isArray(result.birthdays))throw new Error(lang()==='en'?'Could not read birthday dates. Try again.':'Не удалось прочитать дни рождения. Повтори сбор.');
     const normalize=value=>normalizePhoneSpaces(value).replace(/\s+/g,' ').trim().toLocaleLowerCase();
     const source=normalize(sources),birthdays=[];let skipped=0;
@@ -3897,7 +3898,7 @@ ${uiLangLine()}
 ${JSON_RULES}
 Return ONE JSON object: {"city":"city / district","pages":[{"title":"title","url":"https://example.test","summary":"one sentence","paragraphs":["paragraph"],"kind":"article|forum|listing|site"}],"places":[{"name":"venue","category":"museum","description":"what to do here","address":"address","hours":"hours","price":"price","phone":"","x":25,"y":40,"travel":"","event":"event title","date":"","time":""}]}`;
     const result = parseJsonObject(await socialGen(prompt, { app: mode === 'map' ? 'maps' : 'browser', maxTokens: 3600 }));
-    if (!result || (!Array.isArray(result.pages) && !Array.isArray(result.places))) throw new Error('Не удалось прочитать результаты поиска. Попробуй ещё раз.');
+    if (!result || (!Array.isArray(result.pages) && !Array.isArray(result.places))) throw new Error('Could not read the search results. Try again.');
     return result;
 }
 
@@ -3907,7 +3908,7 @@ export async function generateInstagramDmReply(thread) {
     const media=directConversationMedia(thread,owner,{user,peer:original}),turns=media.turns;
     const header=await buildPhoneConversationContext({key:thread.contactKey||original,name:displayName(thread.contactKey||'',original),originalName:original},
         {medium:'direct',includeSms:false,utterance:JSON.stringify({recent:turns.slice(-6),sharedImage:media.imageContext})});
-    if(getMeta()!==owner)throw new Error('Чат изменился');
+    if(getMeta()!==owner)throw new Error('The chat changed');
     const prompt=`${header}
 DIRECT PARTICIPANTS: YOU WRITE AS ${JSON.stringify(original)}. The human user is ${JSON.stringify(user)}. Incoming role="contact" messages below are YOUR OWN previous words. Outgoing role="user" messages are the human's words to you. Keep that direction fixed.
 DIRECT HISTORY (chronological, private to these participants): ${JSON.stringify(turns)}
@@ -3922,23 +3923,23 @@ Return JSON only: {"from":${JSON.stringify(original)},"to":${JSON.stringify(user
     for(let attempt=0;attempt<2;attempt++){
         const correction=attempt?'\nROLE CORRECTION: '+directReplyRoleError(result,{speaker:original,user})+' Repeat only the required JSON as '+JSON.stringify(original)+' to '+JSON.stringify(user)+'.':'';
         result=parseJsonObject(await socialGen(prompt+correction+'\n'+DIRECT_MEDIA_DIRECTIVE,{app:'ig',maxTokens:1400,image:media.image,prefill}));
-        if(getMeta()!==owner)throw new Error('Чат изменился');
+        if(getMeta()!==owner)throw new Error('The chat changed');
         const error=directReplyRoleError(result,{speaker:original,user});
         if(!error){
             let share=messageForward(result.forward);const descriptor=chatMedia({meme:result.meme});
-            if(descriptor)try{const attachment=await generateChatAttachment(descriptor,{speaker:original,phoneApp:'ig'});share={app:attachment.mediaKind,id:attachment.stickerId||'',author:original,text:attachment.photo,image:attachment.img};}catch(error){if(getMeta()!==owner)throw error;console.warn('[GlassPhone] Direct attachment:',error);result.text+='\n['+(descriptor.kind==='sticker'?'Стикер':'Мем')+' не удалось создать. Проверь подключение для картинок.]';}
+            if(descriptor)try{const attachment=await generateChatAttachment(descriptor,{speaker:original,phoneApp:'ig'});share={app:attachment.mediaKind,id:attachment.stickerId||'',author:original,text:attachment.photo,image:attachment.img};}catch(error){if(getMeta()!==owner)throw error;console.warn('[GlassPhone] Direct attachment:',error);result.text+='\n['+(descriptor.kind==='sticker'?'Sticker':'Meme')+' couldn\'t be created. Check the image connection.]';}
             return {from:original,to:user,text:result.text.trim().slice(0,1000),share,bank:isPhoneAppInstalled('bank')&&Array.isArray(result.bank)?result.bank.slice(0,5):[]};
         }
-        logFail('роль Direct',error);
+        logFail('Direct role',error);
     }
-    throw new Error('Direct перепутал участников. Ответ не сохранён — нажми «Повторить».');
+    throw new Error('Direct mixed up the participants. The reply was not saved — tap Retry.');
 }
 
 export async function generatePhoneCallReply(contact, transcript = [], utterance = '') {
     requirePhoneApp('phone');
     const root=getMeta(),original=contactOriginalName(contact.key||contact.name,contact.originalName||contact.name);
     const context=await buildPhoneCallContext(contact,transcript,utterance);
-    if(getMeta()!==root)throw new Error('Чат изменился во время подготовки звонка.');
+    if(getMeta()!==root)throw new Error('The chat changed while preparing the call.');
     const previous=transcript.filter(t=>t&&['user','contact'].includes(t.role));
     if(previous.at(-1)?.role==='user'&&String(previous.at(-1).text||'')===String(utterance))previous.pop();
     const turns=previous.slice(-20).map(t=>({speaker:t.role==='user'?getUserName():original,text:String(t.text||'').slice(0,1800)}));
@@ -3953,7 +3954,7 @@ export async function generatePhoneCallReply(contact, transcript = [], utterance
         privateBankPrompt(original)+'\n'+
         'Return one JSON object: {"answered":true,"text":"spoken words","reason":""'+(isPhoneAppInstalled('bank')?',"bank":[]':'')+'}. If unanswered, use answered:false, text:"", reason:"brief explanation". No narration, tags or commentary.';
     const reply=parseJsonObject(await socialGen(prompt,{ app: 'phone',maxTokens:1000}));
-    if(!reply||typeof reply.answered!=='boolean')throw new Error('Не удалось получить ответ на звонок. Попробуй ещё раз.');
+    if(!reply||typeof reply.answered!=='boolean')throw new Error('Could not get a call response. Try again.');
     return {answered:reply.answered,text:String(reply.text||'').trim().slice(0,1800),reason:String(reply.reason||'').trim().slice(0,250),bank:isPhoneAppInstalled('bank') && Array.isArray(reply.bank) ? reply.bank.slice(0,5) : []};
 }
 
@@ -3965,7 +3966,7 @@ export async function generatePhoneQuiz(topic){
         uiLangLine()+'\n'+JSON_RULES+
         '\nReturn {"title":"quiz title","summary":"brief introduction","results":[{"id":"a","title":"result","text":"2 sentences"},{"id":"b","title":"result","text":"2 sentences"},{"id":"c","title":"result","text":"2 sentences"}],"questions":[{"id":"q1","text":"question","choices":[{"id":"a","text":"choice","result":"a"},{"id":"b","text":"choice","result":"b"},{"id":"c","text":"choice","result":"c"}]}]}.';
     const result=parseJsonObject(await socialGen(prompt,{ app: 'browser',maxTokens:2600}));
-    if(!result)throw new Error('Не удалось создать тест. Попробуй ещё раз.');
+    if(!result)throw new Error('Could not create the quiz. Try again.');
     return result;
 }
 export async function generatePhoneQuizPartner(contact,quiz){
@@ -3977,6 +3978,6 @@ export async function generatePhoneQuizPartner(contact,quiz){
         '\nQUIZ: '+JSON.stringify({title:quiz.title,questions:quiz.questions})+
         '\n'+uiLangLine()+'\n'+JSON_RULES+'\nReturn {"answers":[{"questionId":"q1","choiceId":"a","text":"brief in-character comment"}]}.';
     const result=parseJsonObject(await socialGen(prompt,{ app: 'browser',maxTokens:1500}));
-    if(!Array.isArray(result?.answers))throw new Error('Не удалось получить ответы персонажа. Попробуй ещё раз.');
+    if(!Array.isArray(result?.answers))throw new Error('Could not get the character’s answers. Try again.');
     return result.answers;
 }

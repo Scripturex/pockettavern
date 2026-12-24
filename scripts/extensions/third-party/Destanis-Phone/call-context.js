@@ -98,9 +98,9 @@ export async function buildPhoneConversationContext(contact,{medium='call',trans
     const setup=medium==='setup',calendar=medium==='calendar'||setup;
     const activityVersion=getSettings().phoneActivityVersion;
     const check=()=>{
-        if(getMeta()!==root)throw new Error('Чат изменился во время подготовки контекста.');
+        if(getMeta()!==root)throw new Error('The chat changed while preparing context.');
         const allowed=calendar ? getSettings().isEnabled!==false&&(setup||isPhoneAppInstalled('calendar'))&&activityVersion===getSettings().phoneActivityVersion : phoneActivityAllowed(activityVersion);
-        if(!allowed)throw Object.assign(new Error('Запрос телефона отменён'),{name:'AbortError'});
+        if(!allowed)throw Object.assign(new Error('Phone request cancelled'),{name:'AbortError'});
     };
     check();
     const original=contactOriginalName(key,contact.originalName||contact.name),label=thread?.name||contact.name||original;
@@ -157,7 +157,7 @@ export async function buildPhoneConversationContext(contact,{medium='call',trans
             // character cutoff erased parts of activated lore and memory dossiers.
             lore=sub(loreText(result)).trim();
         }
-    }catch(e){console.warn('[GlassPhone] private conversation lorebook context:',e);throw new Error('Не удалось загрузить лорбук для телефона. Повтори ответ.',{cause:e});}
+    }catch(e){console.warn('[GlassPhone] private conversation lorebook context:',e);throw new Error('Could not load the phone lorebook context. Retry the reply.',{cause:e});}
     check();
     if(lore)blocks.push('=== WORLD / LOREBOOK — relevant activated entries ===\n'+lore);
     const time=getRpDateTime();
@@ -168,7 +168,7 @@ export async function buildPhoneConversationContext(contact,{medium='call',trans
     }
     if(!calendar)blocks.push('KNOWLEDGE AND CONTINUITY: The story history is author context, not a public news feed. Remember scenes this participant personally lived through, including private conversations, established relationships, commitments and recent shared events. Do not treat the recipient as an outsider to their own story. Facts about absent people, private thoughts and other phone threads are not automatically known. Own app history is supplied separately; forwarded excerpts reveal only the attached lines. When another character’s card supplies background, do not adopt that character’s identity. Never invent a past event to fill missing context.');
     if(publicOnly)blocks.push('PUBLIC KNOWLEDGE: outsiders know only published information and events with a plausible witness. Private scenes, thoughts, messages, contacts, notes, calendar and finances are unknown unless explicitly disclosed. Never derive gossip from private author context.');
-    logReq('контекст '+channel,'карточки: '+cards.length+' / '+cards.reduce((n,c)=>n+c.fields.description.length+c.fields.personality.length+c.fields.scenario.length,0)+' симв. · персона: '+persona.length+' симв. · история: '+history.count+' сообщ. · лорбук: '+lore.length+' симв.');
+    logReq('context '+channel,'card: '+cards.length+' / '+cards.reduce((n,c)=>n+c.fields.description.length+c.fields.personality.length+c.fields.scenario.length,0)+' chars · persona: '+persona.length+' chars · history: '+history.count+' msgs · lorebook: '+lore.length+' chars');
     return blocks.filter(Boolean).join('\n\n');
 }
 

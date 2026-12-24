@@ -9,7 +9,7 @@ const forwardIcon='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path
 export function smsReactionChips(message,avatar,initial,avatarForBot=()=>''){
     const selected=smsReactions(message);
     const bot=(message.botReactions||[]).map(r=>{const image=avatarForBot(r.from);return '<span title="'+esc(r.from)+'">'+appleReaction(r.emoji)+(image?'<img class="gp-reaction-avatar" src="'+esc(image)+'" alt="'+esc(r.from)+'">':'<small class="gp-reaction-avatar">'+esc(r.from.slice(0,1))+'</small>')+'</span>';}).join('');
-    return (selected.length||bot)?'<span class="gp-react-chip">'+selected.map(id=>'<span>'+appleReaction(id)+(avatar?'<img class="gp-reaction-avatar" src="'+esc(avatar)+'" alt="'+esc(tr('Вы'))+'">':'<small class="gp-reaction-avatar">'+esc(initial)+'</small>')+'</span>').join('')+bot+'</span>':'';
+    return (selected.length||bot)?'<span class="gp-react-chip">'+selected.map(id=>'<span>'+appleReaction(id)+(avatar?'<img class="gp-reaction-avatar" src="'+esc(avatar)+'" alt="'+esc(tr('You'))+'">':'<small class="gp-reaction-avatar">'+esc(initial)+'</small>')+'</span>').join('')+bot+'</span>':'';
 }
 
 export function rememberSmsScroll(list){
@@ -50,7 +50,7 @@ export function bindSmsReactions(screen,thread,{avatar,initial,avatarForBot=()=>
         if(!panel)return;
         const message=thread.messages[index],selected=smsReactions(message);
         panel.innerHTML=(expanded?SMS_REACTIONS:SMS_REACTIONS.slice(0,5)).map(r=>'<button type="button" data-react="'+r.id+'" data-react-mi="'+index+'" aria-pressed="'+selected.includes(r.id)+'" class="'+(selected.includes(r.id)?'gp-selected':'')+'" aria-label="'+esc(tr(r.ru))+'" title="'+esc(tr(r.ru))+'">'+appleReaction(r)+'</button>').join('')+
-            '<button type="button" data-react-more aria-expanded="'+expanded+'" aria-label="'+esc(tr(expanded?'Свернуть реакции':'Все реакции'))+'">'+(expanded?'⌃':'⌄')+'</button><button type="button" data-forward-message class="gp-react-forward" title="'+esc(tr('Переслать'))+'" aria-label="'+esc(tr('Переслать'))+'">'+forwardIcon+'</button>';
+            '<button type="button" data-react-more aria-expanded="'+expanded+'" aria-label="'+esc(tr(expanded?'Collapse reactions':'All reactions'))+'">'+(expanded?'⌃':'⌄')+'</button><button type="button" data-forward-message class="gp-react-forward" title="'+esc(tr('Forward'))+'" aria-label="'+esc(tr('Forward'))+'">'+forwardIcon+'</button>';
         position();
     }
     function chips(message,mi){
@@ -81,7 +81,7 @@ export function bindSmsReactions(screen,thread,{avatar,initial,avatarForBot=()=>
         const target=event.target.closest('[data-bmi]');if(!target)return;
         const mi=Number(target.dataset.bmi);if(panel&&index===mi){close();return;}
         close();index=mi;bubble=target;expanded=false;
-        panel=document.createElement('div');panel.className='gp-react-picker gp-reaction-popover';panel.setAttribute('role','group');panel.setAttribute('aria-label',tr('Все реакции'));
+        panel=document.createElement('div');panel.className='gp-react-picker gp-reaction-popover';panel.setAttribute('role','group');panel.setAttribute('aria-label',tr('All reactions'));
         panel.onclick=event=>{
             event.stopPropagation();const button=event.target.closest('button');if(!button)return;
             if(button.hasAttribute('data-react-more')){expanded=!expanded;paint();}

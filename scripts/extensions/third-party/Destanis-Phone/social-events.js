@@ -72,11 +72,11 @@ export function ensureSocialSystems(social = null) {
 
 function reputationTier(value) {
     const n = Number(value) || 0;
-    if (n >= 82) return 'любимец аудитории';
-    if (n >= 65) return 'хорошая репутация';
-    if (n >= 45) return 'нейтральная репутация';
-    if (n >= 25) return 'спорная репутация';
-    return 'плохая репутация';
+    if (n >= 82) return 'audience darling';
+    if (n >= 65) return 'good reputation';
+    if (n >= 45) return 'neutral reputation';
+    if (n >= 25) return 'contested reputation';
+    return 'bad reputation';
 }
 
 export function getReputationStatus(value) { return reputationTier(value); }
@@ -97,13 +97,13 @@ export function replaceAdOffers(generated) {
         const suggested = Number(raw?.payment);
         const baseline = (220 + Math.sqrt(Math.max(1, followers)) * 45) * riskMul;
         const payment = Math.max(250, Math.round((Number.isFinite(suggested) ? suggested : baseline) / 50) * 50);
-        const brand = String(raw?.brand || `Бренд ${index + 1}`).slice(0, 80);
+        const brand = String(raw?.brand || `Brand ${index + 1}`).slice(0, 80);
         return {
             id: id('ad'), brand,
-            product: String(raw?.product || 'рекламная интеграция').slice(0, 160),
-            brief: String(raw?.brief || 'Создать органичную рекламную публикацию.').slice(0, 400),
+            product: String(raw?.product || 'sponsored integration').slice(0, 160),
+            brief: String(raw?.brief || 'Create an organic sponsored post.').slice(0, 400),
             risk, platform: raw?.platform === 'instagram' ? 'instagram' : 'twitter', payment,
-            title: String(raw?.title || `${brand}: рекламная интеграция`).slice(0, 120), createdAt: Date.now(),
+            title: String(raw?.title || `${brand}: sponsored integration`).slice(0, 120), createdAt: Date.now(),
         };
     });
     root.advertising.offers = offers;
@@ -152,7 +152,7 @@ function settleAdvertisement(root, post) {
     const penalty = ad.risk === 'controversial' && perf.negative >= 35 ? 0.8 : 1;
     const bonus = perf.positive >= 65 ? 1.15 : 1;
     const paid = Math.max(1, Math.round(ad.payment * penalty * bonus));
-    addTransaction({ amount: paid, label: `Реклама ${ad.brand}`, category: 'реклама', silent: true });
+    addTransaction({ amount: paid, label: `Ad ${ad.brand}`, category: 'ads', silent: true });
     ad.state = 'paid'; ad.paid = paid; ad.finishedAt = Date.now();
     post.performance.adPayment = paid;
     root.advertising.history.unshift({ ...ad });
@@ -220,7 +220,7 @@ export function settlePost(platform, post, options = {}) {
     const gainCap = Math.max(15, Math.round(profile.followers * 0.05)) * (viral ? 2 : 1);
     const lossCap = Math.max(3, Math.round(profile.followers * 0.01)) * (viral ? 2 : 1);
     growth = clamp(growth, -lossCap, gainCap);
-    const label = negative >= 45 ? 'Негативная волна' : negative >= 28 ? 'Споры' : positive >= 65 ? 'Тёплый приём' : 'Смешанная реакция';
+    const label = negative >= 45 ? 'Backlash' : negative >= 28 ? 'Controversy' : positive >= 65 ? 'Warm reception' : 'Mixed reaction';
     post.performance = {
         settled: true, settledAt: Date.now(), label, positive, neutral, negative,
         reach, followerDelta: growth, followersBefore: profile.followers,
@@ -250,7 +250,7 @@ function advanceTasks(root, platform, post, commentCount) {
         else if (task.type === 'positive' && perf.positive >= task.threshold) task.progress++;
         else if (task.type === 'comments') task.progress = Math.max(task.progress, commentCount);
         else if (task.type === 'followers') task.progress += Math.max(0, perf.followerDelta);
-        else if (task.type === 'debate' && perf.label === 'Споры') task.progress++;
+        else if (task.type === 'debate' && (perf.label === 'Controversy' || perf.label === 'Споры')) task.progress++;
         else if (task.type === 'crosspost') {
             if (!task.platforms.includes(platform)) task.platforms.push(platform);
             task.progress = task.platforms.length;
@@ -271,7 +271,7 @@ export function eventChance(post) {
     const root = ensureSocialSystems();
     if (root.storyEvents.active || root.storyEvents.cooldownPosts > 0 || !post?.performance?.settled) return 0;
     const known = [...(post.replies || []), ...(post.comments || [])].some(c => String(c.ak || '').startsWith('contact:'));
-    return post.performance.viral || ['Споры', 'Негативная волна'].includes(post.performance.label) ? 0.55 : known ? 0.35 : 0.20;
+    return post.performance.viral || ['Controversy', 'Споры', 'Backlash'].includes(post.performance.label) ? 0.55 : known ? 0.35 : 0.20;
 }
 
 export function shouldOfferEvent(post) {
@@ -348,7 +348,7 @@ export function applyEventResolution(choice, classification, result) {
     const root = ensureSocialSystems();
     const e = root.storyEvents.active;
     if (!e || e.appliedAt) return null;
-    const cleanChoice = { text: String(choice?.text || '').slice(0, 1000), label: String(choice?.label || 'Свой ответ'), intent: String(classification?.intent || choice?.intent || 'custom'), tone: String(classification?.tone || 'calm'), publicness: String(classification?.publicness || 'private') };
+    const cleanChoice = { text: String(choice?.text || '').slice(0, 1000), label: String(choice?.label || 'Custom reply'), intent: String(classification?.intent || choice?.intent || 'custom'), tone: String(classification?.tone || 'calm'), publicness: String(classification?.publicness || 'private') };
     const consequence = result?.rp_consequence?.summary ? {
         id: id('consequence'), source: 'story_event', visibility: e.visibility,
         actors: (result.rp_consequence.actors || e.involvedActors).map(String).slice(0, 5),
@@ -357,7 +357,7 @@ export function applyEventResolution(choice, classification, result) {
         status: 'pending', createdAt: Date.now(), eventId: e.id,
     } : null;
     e.decisions.push(cleanChoice); e.appliedAt = Date.now();
-    e.immediateResult = String(result?.immediate_result || 'Решение принято. Последствия ещё разворачиваются.').slice(0, 900);
+    e.immediateResult = String(result?.immediate_result || 'Decision made. The consequences are still unfolding.').slice(0, 900);
     e.botReactions = (result?.bot_reactions || []).slice(0, 3).map(r => ({ author: String(r.author || ''), channel: String(r.channel || 'comment'), text: String(r.text || '').slice(0, 300), sentiment: String(r.sentiment || 'neutral') }));
     e.audienceShift = {
         positive: Number(result?.audience_shift?.positive) || 0,
@@ -372,7 +372,7 @@ export function applyEventResolution(choice, classification, result) {
     })).filter(r => r.actor || r.reason);
     e.rpConsequence = consequence ? { summary: consequence.summary, urgency: consequence.urgency, actors: [...consequence.actors] } : null;
     e.nextHook = String(result?.next_hook || '').slice(0, 900);
-    e.recap = `${e.hook} Пользователь: ${cleanChoice.text}. Результат: ${e.immediateResult}`.slice(0, 1200);
+    e.recap = `${e.hook} User: ${cleanChoice.text}. Result: ${e.immediateResult}`.slice(0, 1200);
     e.state = ['resolved', 'failed'].includes(result?.arc_state) ? result.arc_state : consequence ? 'waiting_rp' : 'active';
     if (consequence) { root.rpConsequences.push(consequence); e.pendingConsequenceId = consequence.id; }
     // Ивент с решением уходит в архив в любом случае. Раньше он оставался

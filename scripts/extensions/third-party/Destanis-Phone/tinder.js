@@ -139,10 +139,10 @@ export function swipeTinder(id, dir) {
             if (p.image) setContactAvatar(keyOf(p.name), p.image);
         } catch (e) { /* ignore */ }
         logSocialToChat(
-            `У ${getUserName()} мэтч в Тиндере: ${p.name}, ${p.age}${p.job ? `, ${p.job}` : ''}. `
-            + `Они понравились друг другу и теперь могут переписываться. ${p.name} видел${/[аяь]$/i.test(p.name) ? 'а' : ''} только анкету ${getUserName()} в приложении — `
-            + `где ${getUserName()} работает, с кем живёт и что было в прошлом, ${p.name} не знает, пока не расскажут. `
-            + `Переписка идёт внутри приложения — телефонами они пока не обменивались.`, { priv: true });
+            `${getUserName()} matched on Tinder with ${p.name}, ${p.age}${p.job ? `, ${p.job}` : ''}. `
+            + `They liked each other and can now message. ${p.name} has seen${/[аяь]$/i.test(p.name) ? '' : ''} only the profile of ${getUserName()} in the app — `
+            + `where ${getUserName()} works, who they live with and their past, ${p.name} doesn't know until told. `
+            + `They're chatting inside the app; they haven't swapped numbers yet.`, { priv: true });
     }
     saveMeta();
     return { matched, profile: p };
@@ -188,7 +188,7 @@ export function setMatchIrl(id, v) {
     m.irl = !!v;
     saveMeta();
     if (m.irl) {
-        logSocialToChat(`${getUserName()} и ${m.name} (знакомство из Тиндера) встретились вживую — дальше ${m.name} знает ${getUserName()} как обычного человека, а не по анкете.`, { priv: true });
+        logSocialToChat(`${getUserName()} and ${m.name} (a Tinder match) met in person — from now on ${m.name} knows ${getUserName()} as a real person, not a profile.`, { priv: true });
     }
     return m.irl;
 }
@@ -204,7 +204,7 @@ export function giveNumberTo(id) {
         addManualContact(m.name, '');
         if (m.image) setContactAvatar(keyOf(m.name), m.image);
     } catch (e) { /* ignore */ }
-    logSocialToChat(`${getUserName()} даёт ${m.name} свой номер — дальше они пишут уже не в приложении, а в обычной переписке.`, { priv: true });
+    logSocialToChat(`${getUserName()} gives ${m.name} their number — from now on they text normally instead of in the app.`, { priv: true });
     return true;
 }
 

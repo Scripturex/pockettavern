@@ -45,7 +45,7 @@ function position(){
 export function refreshPhoneNotificationPosition(){position();}
 export function notificationHost(){
     let host=document.getElementById('gp-notifications');
-    if(!host){host=document.createElement('div');host.id='gp-notifications';host.setAttribute('aria-label',L('Уведомления телефона','Phone notifications'));document.body.append(host);}
+    if(!host){host=document.createElement('div');host.id='gp-notifications';host.setAttribute('aria-label',L('Phone notifications','Phone notifications'));document.body.append(host);}
     const theme=getComputedStyle(document.getElementById('gp-phone')||document.documentElement);
     for(const property of ['--gp-accent-a','--gp-accent-b','--gp-text','--gp-text-dim','--gp-border','--gp-border-soft','--gp-home-sheet-bg','--gp-glass','--gp-glass-strong']){
         const value=theme.getPropertyValue(property).trim();if(value)host.style.setProperty(property,value);
@@ -63,9 +63,9 @@ export function showIncomingCallNotice(call,api){
     if([...host.querySelectorAll('[data-phone-call]')].some(el=>el.dataset.phoneCall===call.id))return;
     const owner=getMeta(), card=document.createElement('section'), image=getContactAvatar(call.key);
     card.className='gp-call-notification';card.dataset.phoneCall=call.id;
-    card.setAttribute('role','dialog');card.setAttribute('aria-label',L('Входящий звонок','Incoming call'));card.setAttribute('aria-live','polite');
-    card.innerHTML=`<div class="gp-call-notice-top"><span class="gp-call-notice-avatar">${image?`<img src="${esc(image)}" alt="">`:esc(call.name.slice(0,1).toUpperCase())}</span><span class="gp-call-notice-person"><small>${icon('PhoneIncoming')}${L('Входящий звонок','Incoming call')}</small><b data-caller-name>${esc(getThread(call.key)?.name||call.name)}</b>${call.reason?`<span>${esc(call.reason)}</span>`:''}</span><span class="gp-call-notice-pulse" aria-hidden="true"></span></div>
-        <p class="gp-call-notice-error" role="alert" hidden></p><div class="gp-call-notice-actions"><button type="button" data-call-decline>${icon('PhoneOff')}<span>${L('Отклонить','Decline')}</span></button><button type="button" data-call-accept>${icon('PhoneIncoming')}<span>${L('Принять','Accept')}</span></button></div>`;
+    card.setAttribute('role','dialog');card.setAttribute('aria-label',L('Incoming call','Incoming call'));card.setAttribute('aria-live','polite');
+    card.innerHTML=`<div class="gp-call-notice-top"><span class="gp-call-notice-avatar">${image?`<img src="${esc(image)}" alt="">`:esc(call.name.slice(0,1).toUpperCase())}</span><span class="gp-call-notice-person"><small>${icon('PhoneIncoming')}${L('Incoming call','Incoming call')}</small><b data-caller-name>${esc(getThread(call.key)?.name||call.name)}</b>${call.reason?`<span>${esc(call.reason)}</span>`:''}</span><span class="gp-call-notice-pulse" aria-hidden="true"></span></div>
+        <p class="gp-call-notice-error" role="alert" hidden></p><div class="gp-call-notice-actions"><button type="button" data-call-decline>${icon('PhoneOff')}<span>${L('Decline','Decline')}</span></button><button type="button" data-call-accept>${icon('PhoneIncoming')}<span>${L('Accept','Accept')}</span></button></div>`;
     const remove=()=>{clearInterval(timer);card.remove();};
     const current=()=>isPhoneAppInstalled('phone')&&getMeta()===owner&&getCalls().history.some(item=>item.id===call.id&&item.status==='ringing');
     const buttons=[...card.querySelectorAll('button')];

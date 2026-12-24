@@ -20,9 +20,9 @@ export function casinoStats() { return getCasino(); }
 function settle(bet, win, label) {
     const c = getCasino();
     c.spins++;
-    addTransaction({ amount: -bet, label, category: 'казино', silent: true });
+    addTransaction({ amount: -bet, label, category: 'casino', silent: true });
     if (win > 0) {
-        addTransaction({ amount: win, label: `Выигрыш: ${label}`, category: 'казино', silent: true });
+        addTransaction({ amount: win, label: `Winnings: ${label}`, category: 'casino', silent: true });
         c.won += win;
         if (win > c.bestWin) c.bestWin = win;
     }
@@ -67,7 +67,7 @@ export function spinSlots(bet) {
         mult = dup.two;
     }
     const win = Math.round(bet * mult);
-    settle(bet, win, 'Слоты');
+    settle(bet, win, 'Slots');
     return { reels: reels.map(r => r.icon), mult, win, bet };
 }
 
@@ -83,6 +83,6 @@ export function spinRoulette(bet, betType, betNumber = null) {
     if (betType === 'red' && color === 'red') win = bet * 2;
     else if (betType === 'black' && color === 'black') win = bet * 2;
     else if (betType === 'num' && Number(betNumber) === result) win = bet * 36;
-    settle(bet, win, 'Рулетка');
+    settle(bet, win, 'Roulette');
     return { result, color, win, bet };
 }

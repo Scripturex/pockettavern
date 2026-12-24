@@ -62,7 +62,7 @@ export function formatBirthdayDate(value) {
 
 function event(birthday, date, english) {
     return {id:birthday.id, kind:'birthday', name:birthday.name, date, time:'', who:birthday.who || 'char',
-        text:(english ? 'Birthday · ' : 'День рождения · ') + birthday.name, source:birthday.source,
+        text:(english ? 'Birthday · ' : 'Birthday · ') + birthday.name, source:birthday.source,
         done:false, status:'open', birthday};
 }
 

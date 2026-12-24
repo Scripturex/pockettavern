@@ -14,10 +14,10 @@ function sheet(host,title,body) {
     shade.querySelector('[data-sheet-close]').innerHTML=icon('X');return shade;
 }
 function create(host,api) {
-    const owner=getMeta(), shade=sheet(host,L('Новый канал','New channel'),`<form class="gp-tg-form">
-        <label>${L('Название','Name')}<input name="name" maxlength="60" required autocomplete="off"></label>
-        <label>${L('Описание','Description')}<textarea name="description" rows="3" maxlength="300"></textarea></label>
-        <p class="gp-tg-form-error" role="alert" hidden></p><button type="submit">${L('Создать канал','Create channel')}</button></form>`);
+    const owner=getMeta(), shade=sheet(host,L('New channel','New channel'),`<form class="gp-tg-form">
+        <label>${L('Title','Name')}<input name="name" maxlength="60" required autocomplete="off"></label>
+        <label>${L('Description','Description')}<textarea name="description" rows="3" maxlength="300"></textarea></label>
+        <p class="gp-tg-form-error" role="alert" hidden></p><button type="submit">${L('Create channel','Create channel')}</button></form>`);
     const form=shade.querySelector('form');
     form.onsubmit=event=>{
         event.preventDefault();if(owner!==getMeta()){closePhoneSheet(shade);return;}
@@ -28,10 +28,10 @@ function create(host,api) {
 }
 function friends(host,api) {
     const owner=getMeta(), contacts=getThreadList().filter(t=>!t.isGroup);
-    const shade=sheet(host,L('Канал знакомого','A contact’s channel'),`<div class="gp-tg-contacts">${contacts.map((t,index)=>{
+    const shade=sheet(host,L('A channel of someone you know','A contact’s channel'),`<div class="gp-tg-contacts">${contacts.map((t,index)=>{
         const avatar=getContactAvatar(t.key);
         return `<button type="button" data-tg-person="${index}"><span class="gp-tg-contact-avatar">${avatar ? `<img src="${esc(avatar)}" alt="">` : esc(t.name.slice(0,1).toUpperCase())}</span><span><b>${esc(t.name)}</b><small>${esc(t.originalName)}</small></span></button>`;
-    }).join('') || `<p>${L('Сначала добавь контакт в телефон','Add a phone contact first')}</p>`}</div>`);
+    }).join('') || `<p>${L('Add a contact to your phone first','Add a phone contact first')}</p>`}</div>`);
     shade.querySelectorAll('[data-tg-person]').forEach(button=>button.onclick=()=>{
         if(owner!==getMeta()){closePhoneSheet(shade);return;}
         const contact=contacts[Number(button.dataset.tgPerson)];closePhoneSheet(shade);
@@ -40,8 +40,8 @@ function friends(host,api) {
 }
 function menu(host,api) {
     const owner=getMeta(), mine=getChannels().mine;
-    const options=[['SquarePen',mine ? L('Мой канал','My channel') : L('Создать канал','Create channel'),'own'],['UserPlus',L('Канал знакомого','A contact’s channel'),'person'],['Compass',L('Найти каналы','Discover channels'),'discover']];
-    const shade=sheet(host,L('Каналы','Channels'),`<div class="gp-tg-menu">${options.map(([i,label,key])=>`<button type="button" data-tg-action="${key}">${icon(i)}<span>${label}</span></button>`).join('')}</div>`);
+    const options=[['SquarePen',mine ? L('My channel','My channel') : L('Create channel','Create channel'),'own'],['UserPlus',L('A channel of someone you know','A contact’s channel'),'person'],['Compass',L('Find channels','Discover channels'),'discover']];
+    const shade=sheet(host,L('Channels','Channels'),`<div class="gp-tg-menu">${options.map(([i,label,key])=>`<button type="button" data-tg-action="${key}">${icon(i)}<span>${label}</span></button>`).join('')}</div>`);
     shade.querySelectorAll('[data-tg-action]').forEach(button=>button.onclick=()=>{
         if(owner!==getMeta()){closePhoneSheet(shade);return;}
         const action=button.dataset.tgAction;closePhoneSheet(shade);
@@ -57,21 +57,21 @@ export function renderChannelList(host,api) {
     const top=host.querySelector('.gp-tg-scroll')?.scrollTop||0;
     if(anonEnabled())markAnonOpened();
     const sections=[
-        [L('Мой канал','My channel'),c.mine ? [c.mine] : []],
-        [L('Город','City'),anonEnabled() ? [getAnonChannel()] : []],
-        [L('Каналы знакомых','Contacts’ channels'),c.list.filter(ch=>ch.person)],
-        [L('Подписки','Subscriptions'),c.list.filter(ch=>!ch.person&&ch.subscribed)],
-        [L('Можно подписаться','Discover'),c.list.filter(ch=>!ch.person&&!ch.subscribed)],
+        [L('My channel','My channel'),c.mine ? [c.mine] : []],
+        [L('Town','City'),anonEnabled() ? [getAnonChannel()] : []],
+        [L('Channels of people you know','Contacts’ channels'),c.list.filter(ch=>ch.person)],
+        [L('Subscriptions','Subscriptions'),c.list.filter(ch=>!ch.person&&ch.subscribed)],
+        [L('You can subscribe','Discover'),c.list.filter(ch=>!ch.person&&!ch.subscribed)],
     ];
     const row=ch=>{
-        const last=ch.posts?.[0], snippet=last ? (last.text || last.imgDesc || L('Фото','Photo')) : (ch.desc || api.subscribers(ch));
+        const last=ch.posts?.[0], snippet=last ? (last.text || last.imgDesc || L('Photo','Photo')) : (ch.desc || api.subscribers(ch));
         return `<button type="button" class="gp-tg-row" data-tg-channel="${esc(ch.id)}">${api.avatar(ch,'gp-avatar')}<span class="gp-tg-row-copy"><span class="gp-tg-row-top"><b>${esc(ch.name)}</b>${last ? `<time>${esc(api.timeAgo(last.time,last.rpAt))}</time>` : ''}</span><span class="gp-tg-row-preview">${esc(snippet)}</span></span>${ch.unread ? `<span class="gp-tg-unread">${ch.unread}</span>` : ''}</button>`;
     };
-    host.innerHTML=`<div class="gp-channels-list"><header class="gp-tg-header"><button type="button" data-tg-home>${icon('ChevronLeft')}<span>${L('Назад','Back')}</span></button><h2>${L('Каналы','Channels')}</h2><button type="button" data-tg-menu aria-label="${L('Добавить канал','Add channel')}" ${api.busy ? 'disabled' : ''}>${icon(api.busy ? 'LoaderCircle' : 'SquarePen')}</button></header>
-        <label class="gp-tg-search">${icon('Search')}<input type="search" data-tg-search value="${esc(query)}" placeholder="${L('Поиск','Search')}" aria-label="${L('Поиск каналов','Search channels')}" autocomplete="off"></label>
+    host.innerHTML=`<div class="gp-channels-list"><header class="gp-tg-header"><button type="button" data-tg-home>${icon('ChevronLeft')}<span>${L('Back','Back')}</span></button><h2>${L('Channels','Channels')}</h2><button type="button" data-tg-menu aria-label="${L('Add channel','Add channel')}" ${api.busy ? 'disabled' : ''}>${icon(api.busy ? 'LoaderCircle' : 'SquarePen')}</button></header>
+        <label class="gp-tg-search">${icon('Search')}<input type="search" data-tg-search value="${esc(query)}" placeholder="${L('Search','Search')}" aria-label="${L('Search channels','Search channels')}" autocomplete="off"></label>
         <div class="gp-tg-scroll">${sections.filter(([,items])=>items.length).map(([name,items])=>`<section class="gp-tg-group"><h3>${name}</h3>${items.map(row).join('')}</section>`).join('')}
-        <div class="gp-tg-empty" ${sections.some(([,items])=>items.length) ? 'hidden' : ''}><b>${L('Пока нет каналов','No channels yet')}</b><p>${L('Найди интересные каналы<br>или создай свой.','Find interesting channels<br>or create your own.')}</p><button type="button" data-tg-discover ${api.busy ? 'disabled' : ''}>${L('Найти каналы','Discover channels')}</button></div>
-        <p class="gp-tg-no-results" aria-live="polite" hidden>${L('Ничего не найдено','Nothing found')}</p></div></div>`;
+        <div class="gp-tg-empty" ${sections.some(([,items])=>items.length) ? 'hidden' : ''}><b>${L('No channels yet','No channels yet')}</b><p>${L('Find channels you like<br>or make your own.','Find interesting channels<br>or create your own.')}</p><button type="button" data-tg-discover ${api.busy ? 'disabled' : ''}>${L('Find channels','Discover channels')}</button></div>
+        <p class="gp-tg-no-results" aria-live="polite" hidden>${L('Nothing found','Nothing found')}</p></div></div>`;
     const input=host.querySelector('[data-tg-search]');
     function filter(){
         const term=input.value.trim().toLowerCase().replace(/ё/g,'е');searches.set(owner,input.value);

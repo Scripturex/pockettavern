@@ -33,12 +33,12 @@ export function findDChannel(sid, cid) { return findDServer(sid)?.channels.find(
 let _inflight = false;
 
 export async function refreshDiscordServers() {
-    if (_inflight) throw new Error('уже генерируется');
+    if (_inflight) throw new Error('already generating');
     _inflight = true;
     try {
         const d = getDiscord();
         const arr = await generateDiscordServers(d.servers.map(s => s.name));
-        if (!Array.isArray(arr) || !arr.length) throw new Error('Серверы не сгенерировались — попробуй ещё раз');
+        if (!Array.isArray(arr) || !arr.length) throw new Error('Servers failed to generate — try again');
         const fresh = arr.filter(s => s && s.name).slice(0, 4).map(s => ({
             id: genId(),
             name: String(s.name).slice(0, 60),
@@ -63,8 +63,8 @@ export async function refreshDiscordServers() {
 // mine:true — она владелец (в UI отдельная пометка, кнопка выхода = удалить).
 export async function createOwnDServer(name, theme) {
     name = String(name || '').trim();
-    if (!name) throw new Error('Назови сервер');
-    if (_inflight) throw new Error('уже генерируется');
+    if (!name) throw new Error('Name the server');
+    if (_inflight) throw new Error('already generating');
     _inflight = true;
     try {
         const d = getDiscord();
@@ -89,7 +89,7 @@ export async function createOwnDServer(name, theme) {
         };
         d.servers = [srv, ...d.servers].slice(0, 10);
         saveMeta();
-        logSocialToChat(`${getUserName()} создаёт свой Discord-сервер «${srv.name}»${srv.desc ? ` (${srv.desc})` : ''}`);
+        logSocialToChat(`${getUserName()} creates a Discord server “${srv.name}»${srv.desc ? ` (${srv.desc})` : ''}`);
         return srv;
     } finally {
         _inflight = false;
@@ -110,7 +110,7 @@ function pushMessages(ch, arr, cap = 60) {
 
 // Оживить канал (кнопка ↻): свежий срез разговора
 export async function refreshDChannel(sid, cid) {
-    if (_inflight) throw new Error('уже генерируется');
+    if (_inflight) throw new Error('already generating');
     const srv = findDServer(sid);
     const ch = findDChannel(sid, cid);
     if (!srv || !ch) return 0;
@@ -118,13 +118,13 @@ export async function refreshDChannel(sid, cid) {
     try {
         const before = (ch.messages || []).length;
         const n = pushMessages(ch, await generateDiscordFeed(srv, ch, ch.messages));
-        if (!n) throw new Error('Канал молчит — попробуй ещё раз');
+        if (!n) throw new Error('The channel is quiet — try again');
         saveMeta();
         // Иначе переписка на сервере для ролевой не существует
         const fresh = (ch.messages || []).slice(before, before + 4);
         if (fresh.length) {
             logSocialToChat(
-                `В Discord, на сервере «${srv.name}» в канале #${ch.name}, пишут — `
+                `On Discord, in the server “${srv.name}” in channel #${ch.name}, people write — `
                 + fresh.map(m => `${m.author}: «${String(m.text || '').slice(0, 140)}»`).join(' | '),
             );
         }
@@ -147,8 +147,8 @@ export async function postToDChannel(sid, cid, text, replyTo = null) {
     ch.messages = [...ch.messages, entry].slice(-60);
     saveMeta();
     logSocialToChat(entry.replyTo
-        ? `${getUserName()} отвечает в дискорд-канале #${ch.name} («${srv.name}») на сообщение ${entry.replyTo.author} «${entry.replyTo.text}»: «${text}»`
-        : `${getUserName()} пишет в дискорд-канале #${ch.name} сервера «${srv.name}»: «${text}»`);
+        ? `${getUserName()} replies in Discord channel #${ch.name} («${srv.name}”) to a message from ${entry.replyTo.author} «${entry.replyTo.text}»: «${text}»`
+        : `${getUserName()} writes in Discord channel #${ch.name} of the server “${srv.name}»: «${text}»`);
     if (_inflight) return 0;
     _inflight = true;
     try {
@@ -171,7 +171,7 @@ export function addDMember(sid, name) {
     if (srv.members.some(m => m.toLowerCase() === n.toLowerCase())) return false;
     srv.members.push(n);
     saveMeta();
-    if (srv.mine) logSocialToChat(`${getUserName()} приглашает ${n} на свой Discord-сервер «${srv.name}»`);
+    if (srv.mine) logSocialToChat(`${getUserName()} invites ${n} to their Discord server “${srv.name}»`);
     return true;
 }
 
@@ -182,7 +182,7 @@ export function delDMember(sid, name) {
     srv.members = srv.members.filter(m => m !== name);
     if (srv.members.length === before) return false;
     saveMeta();
-    if (srv.mine) logSocialToChat(`${getUserName()} выгоняет ${name} со своего Discord-сервера «${srv.name}»`);
+    if (srv.mine) logSocialToChat(`${getUserName()} kicks ${name} from their Discord server “${srv.name}»`);
     return true;
 }
 

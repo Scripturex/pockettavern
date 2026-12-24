@@ -30,7 +30,7 @@ export function myChannel() { return getChannels().mine; }
 // Канал есть всегда и не удаляется. Туда валятся сплетни города и вопросы
 // лично ей через @ник; автор поста скрыт, но его можно пробить за деньги.
 export const ANON_ID = 'anon';
-export const ANON_NAME = 'Подслушано';
+export const ANON_NAME = 'Overheard';
 
 export function anonEnabled() { return getSettings().anonChannel !== false; }
 
@@ -43,7 +43,7 @@ export function getAnonChannel() {
             mine: false,
             subscribed: true,
             name: ANON_NAME,
-            desc: 'Городские сплетни. Присылают анонимно',
+            desc: 'Town gossip. Sent in anonymously',
             subs: 4200 + Math.floor(Math.random() * 6000),
             posts: [],
             unread: 0,
@@ -135,9 +135,9 @@ export function addAnonPosts(arr, { fromTag = false } = {}) {
     // Пишем ВСЕГДА, в том числе про посты из тега: сам тег — сырой JSON
     // посреди прозы, и в следующем ходе модель не помнит, что публиковала.
     logSocialToChat(
-        `В «${ANON_NAME}» (городская анонимка, её читает ${getUserName()}) ${fromTag ? 'появился новый пост' : 'появились новые посты'}: `
-        + fresh.map(p => `«${p.text.slice(0, 200)}»${p.to ? ` — адресовано ${p.to}` : ''}`).join('; ')
-        + `. Авторы не подписаны.`,
+        `In “${ANON_NAME}” (an anonymous town gossip channel, read by ${getUserName()}) ${fromTag ? 'there\'s a new post' : 'there are new posts'}: `
+        + fresh.map(p => `«${p.text.slice(0, 200)}»${p.to ? ` — addressed to ${p.to}` : ''}`).join('; ')
+        + `. The authors are anonymous.`,
     );
     return fresh.length;
 }
@@ -147,7 +147,7 @@ export function addAnonPosts(arr, { fromTag = false } = {}) {
 export function postAnonAsUser(text, to = '') {
     const ch = getAnonChannel();
     const t = String(text || '').trim();
-    if (!t) throw new Error('Пустая анонимка');
+    if (!t) throw new Error('Nothing to send');
     const post = {
         id: genId(),
         anon: true,
@@ -165,7 +165,7 @@ export function postAnonAsUser(text, to = '') {
     ch.posts = [post, ...ch.posts].slice(0, 40);
     ch.lastPostAt = chatLen();
     saveMeta();
-    logSocialToChat(`${getUserName()} анонимно отправляет пост в «${ANON_NAME}»${post.to ? ` и адресует его ${post.to}` : ''}: «${post.text.slice(0, 400)}». В канале её имени не видно, но админ канала продаёт авторов — при желании это можно пробить.`, { priv: true });
+    logSocialToChat(`${getUserName()} anonymously sends a post to “${ANON_NAME}»${post.to ? ` and addresses it to ${post.to}` : ''}: «${post.text.slice(0, 400)}”. Their name isn't shown in the channel, but the channel admin sells out authors, so it can be traced if someone wants to.`, { priv: true });
     return post;
 }
 
@@ -194,12 +194,12 @@ function looksLikeName(v) {
 export function chargeAnonReveal(postId) {
     const ch = getAnonChannel();
     const post = ch.posts.find(p => p.id === postId);
-    if (!post) throw new Error('Пост не найден');
+    if (!post) throw new Error('Post not found');
     if (post.revealed) return 0;
-    if (post.byUser) throw new Error('Это твой собственный пост');
+    if (post.byUser) throw new Error('This one is yours');
     const price = anonRevealPrice();
-    if (getBank().balance < price) throw new Error('Не хватает денег на карте');
-    addTransaction({ amount: -price, label: `Автор анонимки в «${ANON_NAME}»`, category: 'анонимка', silent: true });
+    if (getBank().balance < price) throw new Error('Not enough money on the card');
+    addTransaction({ amount: -price, label: `Author of the anonymous post in “${ANON_NAME}»`, category: 'anonymous post', silent: true });
     post.revealed = true;
     post.revealPrice = price;
     ch.reveals = (ch.reveals || 0) + 1;
@@ -216,9 +216,9 @@ export function setAnonAuthor(postId, { name = '', who = '', why = '' } = {}) {
     if (why) post.realWhy = String(why).trim().slice(0, 300);
     saveMeta();
     logSocialToChat(
-        `${getUserName()} платит ${fmtMoney(post.revealPrice || 0)} админу «${ANON_NAME}», чтобы узнать, кто прислал пост «${post.text.slice(0, 140)}». `
-        + `Называют имя: ${post.realAuthor || 'автора так и не нашли'}.${post.realWho ? ` ${post.realWho}` : ''}${post.realWhy ? ` ${post.realWhy}` : ''} `
-        + `Знает об этом только ${getUserName()} — сам автор не в курсе, что его вычислили.`,
+        `${getUserName()} pays ${fmtMoney(post.revealPrice || 0)} to the admin of “${ANON_NAME}” to find out who sent the post “${post.text.slice(0, 140)}». `
+        + `They name: ${post.realAuthor || 'the author was never found'}.${post.realWho ? ` ${post.realWho}` : ''}${post.realWhy ? ` ${post.realWhy}` : ''} `
+        + `Only this person knows: ${getUserName()} — the author has no idea they were found out.`,
         { priv: true },
     );
     return post;
@@ -256,7 +256,7 @@ export function markChannelRead(id) {
 export function createMyChannel(name, desc) {
     const c = getChannels();
     const n = String(name || '').trim().slice(0, 60);
-    if (!n) throw new Error('Назови канал');
+    if (!n) throw new Error('Give the channel a name');
     c.mine = {
         id: genId(),
         mine: true,
@@ -269,7 +269,7 @@ export function createMyChannel(name, desc) {
         createdAt: Date.now(),
     };
     saveMeta();
-    logSocialToChat(`${getUserName()} заводит свой канал «${c.mine.name}»${c.mine.desc ? ` (${c.mine.desc})` : ''}`);
+    logSocialToChat(`${getUserName()} starts a channel “${c.mine.name}»${c.mine.desc ? ` (${c.mine.desc})` : ''}`);
     return c.mine;
 }
 
@@ -279,7 +279,7 @@ export function deleteMyChannel() {
     const gone = c.mine;
     c.mine = null;
     saveMeta();
-    logSocialToChat(`${getUserName()} удаляет свой канал «${gone.name}»`);
+    logSocialToChat(`${getUserName()} deletes their channel “${gone.name}»`);
     return true;
 }
 
@@ -337,8 +337,8 @@ export function toggleSubscribe(id) {
     else { ch.subs = Math.max(0, ch.subs - 1); ch.unread = 0; }
     saveMeta();
     logSocialToChat(ch.subscribed
-        ? `${getUserName()} подписывается на канал «${ch.name}»`
-        : `${getUserName()} отписывается от канала «${ch.name}»`);
+        ? `${getUserName()} follows the channel “${ch.name}»`
+        : `${getUserName()} unfollows the channel “${ch.name}»`);
     return ch.subscribed;
 }
 
@@ -358,7 +358,7 @@ export function addChannelPosts(id, arr, { fromTag = false } = {}) {
     if (ch.subscribed) ch.unread = (ch.unread || 0) + fresh.length;
     saveMeta();
     logSocialToChat(
-        `В канале «${ch.name}»${ch.author ? ` (ведёт ${ch.author})` : ''} ${fromTag ? 'новый пост' : 'новые посты'}: `
+        `In the channel “${ch.name}»${ch.author ? ` (run by ${ch.author})` : ''} ${fromTag ? 'a new post' : 'new posts'}: `
         + fresh.map(p => `«${String(p.text || p.imgDesc || '').slice(0, 200)}»`).join('; '),
     );
     return fresh.length;
@@ -369,9 +369,9 @@ export function addChannelPosts(id, arr, { fromTag = false } = {}) {
 export function addPersonChannel(person, gen) {
     const c = getChannels();
     const who = String(person || '').trim();
-    if (!who) throw new Error('Выбери человека');
+    if (!who) throw new Error('Pick a person');
     if (c.list.some(x => x.person && keyOf(x.author) === keyOf(who))) {
-        throw new Error('Канал этого человека уже добавлен');
+        throw new Error('This person’s channel is already here');
     }
     const ch = {
         id: genId(),
@@ -387,7 +387,7 @@ export function addPersonChannel(person, gen) {
     };
     c.list = [ch, ...c.list].slice(0, 14);
     saveMeta();
-    logSocialToChat(`${getUserName()} находит канал ${who} — «${ch.name}» — и подписывается`);
+    logSocialToChat(`${getUserName()} finds the channel ${who} — «${ch.name}” and follows it`);
     return ch;
 }
 
@@ -412,8 +412,8 @@ export function clearChannelAvatar(id) {
 // ── Свой пост ──
 export function publishToMyChannel({ text = '', image = null, imgDesc = '', commentsOn = true }) {
     const ch = myChannel();
-    if (!ch) throw new Error('Сначала заведи канал');
-    if (!text.trim() && !image && !imgDesc.trim()) throw new Error('Пустой пост');
+    if (!ch) throw new Error('Start a channel first');
+    if (!text.trim() && !image && !imgDesc.trim()) throw new Error('Empty post');
     const post = {
         id: genId(),
         text: String(text).slice(0, 1200),
@@ -486,12 +486,12 @@ export function addReacts(post, arr) {
 function logCommentsDigest(channel, post, fresh) {
     if (!channel || !fresh.length) return;
     const where = channel.system
-        ? `под анонимкой в «${channel.name}»`
-        : `в обсуждении канала «${channel.name}»`;
-    const what = String(post.text || post.imgDesc || 'пост').slice(0, 120);
+        ? `under the anonymous post in “${channel.name}»`
+        : `in the channel's discussion “${channel.name}»`;
+    const what = String(post.text || post.imgDesc || 'post').slice(0, 120);
     const lines = fresh.slice(0, 4)
         .map(c => `${c.author}: «${String(c.text).slice(0, 140)}»`).join(' | ');
-    logSocialToChat(`${where} (пост «${what}») пишут — ${lines}`);
+    logSocialToChat(`${where} (post “${what}”) people write — ${lines}`);
 }
 
 export function addComments(post, arr, { fromUser = false, channel = null } = {}) {
@@ -719,9 +719,9 @@ export function harvestAnonBust() {
             post.bustedAt = Date.now();
             hits.push({ who, text: post.text });
             logSocialToChat(
-                `${who} заплатил${/[аяь]$/i.test(who) ? 'а' : ''} админу «${ANON_NAME}» и узнал${/[аяь]$/i.test(who) ? 'а' : ''}, `
-                + `что анонимку «${post.text.slice(0, 160)}» отправил${/[аяь]$/i.test(getUserName()) ? 'а' : ''} ${getUserName()}. `
-                + `Теперь ${who} это знает — и может прийти с этим.`,
+                `${who} paid${/[аяь]$/i.test(who) ? '' : ''} the admin of “${ANON_NAME}” and found out${/[аяь]$/i.test(who) ? '' : ''}, `
+                + `that the anonymous post “${post.text.slice(0, 160)}” was sent by${/[аяь]$/i.test(getUserName()) ? '' : ''} ${getUserName()}. `
+                + `Now ${who} knows, and may bring it up.`,
             );
         }
     }

@@ -10,14 +10,14 @@ export function chooseImageRepeat(post, cancelKey, host, view) {
     if (!getSettings().imageGenBlockKey || !preparedPrompt || !host) return Promise.resolve({});
     return new Promise((resolve, reject) => {
         let settled = false;
-        const shade = openPhoneSheet(host, L('Перегенерация', 'Regenerate'),
+        const shade = openPhoneSheet(host, L('Regenerate', 'Regenerate'),
             '<div class="gp-image-repeat-actions">' +
-            '<button type="button" data-image-repeat="image">' + bankIcon('RotateCw') + '<span><b>' + L('Только картинка', 'Image only') + '</b><small>' + L('Повторить с текущим промптом', 'Repeat using the current prompt') + '</small></span></button>' +
-            '<button type="button" data-image-repeat="block">' + bankIcon('Sparkles') + '<span><b>' + L('Блок + картинка', 'Block + image') + '</b><small>' + L('Новый промпт из внешнего блока и новое фото', 'New block prompt and a new image') + '</small></span></button></div>', view);
+            '<button type="button" data-image-repeat="image">' + bankIcon('RotateCw') + '<span><b>' + L('Image only', 'Image only') + '</b><small>' + L('Retry with the current prompt', 'Repeat using the current prompt') + '</small></span></button>' +
+            '<button type="button" data-image-repeat="block">' + bankIcon('Sparkles') + '<span><b>' + L('Block + image', 'Block + image') + '</b><small>' + L('New prompt from the external block and a new image', 'New block prompt and a new image') + '</small></span></button></div>', view);
         shade.cleanup = () => {
             if (settled) return;
             settled = true;
-            const error = new Error(L('Генерация отменена', 'Generation cancelled'));
+            const error = new Error(L('Generation cancelled', 'Generation cancelled'));
             error.name = 'ImageGenCancelled';
             reject(error);
         };

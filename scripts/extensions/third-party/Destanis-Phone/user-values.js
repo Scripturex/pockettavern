@@ -14,16 +14,16 @@ export function userValueSnapshot() {
 }
 
 export function parseUserValue(value, key) {
-    if (typeof value !== 'number' && typeof value !== 'string') throw new RangeError('Укажи число.');
+    if (typeof value !== 'number' && typeof value !== 'string') throw new RangeError('Enter a number.');
     const text=String(value).trim().replace(/[\s\u00a0\u202f]/g,'').replace(',','.');
-    if (!/^-?\d+(?:\.\d+)?$/.test(text)) throw new RangeError('Укажи число без букв; разделитель дробной части — точка или запятая.');
+    if (!/^-?\d+(?:\.\d+)?$/.test(text)) throw new RangeError('Enter a number with no letters; use a period or comma for decimals.');
     const number=Number(text);
-    if (!Number.isFinite(number) || Math.abs(number)>1e12 || key!=='balance'&&(!Number.isInteger(number)||number<0)) throw new RangeError('Подписчики — целое число от 0 до 1 000 000 000 000. Для баланса допускается минус.');
+    if (!Number.isFinite(number) || Math.abs(number)>1e12 || key!=='balance'&&(!Number.isInteger(number)||number<0)) throw new RangeError('Followers: a whole number from 0 to 1,000,000,000,000. The balance can be negative.');
     return number;
 }
 
 export function applyUserValues(values, baseline, owner) {
-    if (owner!==getMeta()) throw new Error('Чат изменился. Открой настройки заново.');
+    if (owner!==getMeta()) throw new Error('The chat changed. Reopen settings.');
     const updates={};
     for (const key of ['balance','twitter','instagram','onlyfans','telegram']) {
         if (!Object.hasOwn(values,key) || values[key]===null) continue;
@@ -34,7 +34,7 @@ export function applyUserValues(values, baseline, owner) {
     const current=userValueSnapshot();
     for (const key of Object.keys(updates)) {
         if (current[key]!==baseline[key] || key==='balance'&&current.currency!==baseline.currency
-            || key==='telegram'&&(!current.channelId||current.channelId!==baseline.channelId)) throw new Error('Данные уже изменились. Открой настройки заново, чтобы не затереть обновление.');
+            || key==='telegram'&&(!current.channelId||current.channelId!==baseline.channelId)) throw new Error('The data has changed. Reopen settings to avoid overwriting the update.');
     }
     const social=getSocial();
     if (Object.hasOwn(updates,'balance')) setUserBalance(updates.balance);

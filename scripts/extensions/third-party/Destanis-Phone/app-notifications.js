@@ -23,7 +23,7 @@ function candidates(root,{user='',date=null,english=false}={}){
     const foreign=item=>item&&item.ak!=='user'&&!item.user&&!own(item.author);
     for(const [app,items,screen]of [['tw',social.tweets,'twthread'],['ig',social.igPosts,'igview'],['of',social.ofPosts,'ofview']]){
         for(const post of rows(items)){
-            if(foreign(post))add(app,post.id,'post',post.author||L('Новая публикация','New post'),post.text||post.caption||post.imgDesc,{screen:app,postId:post.id});
+            if(foreign(post))add(app,post.id,'post',post.author||L('New post','New post'),post.text||post.caption||post.imgDesc,{screen:app,postId:post.id});
             // Instagram activity already supplies notifications for comments on
             // the user's posts and replies to their own comments.
             if(app==='ig')continue;
@@ -32,14 +32,14 @@ function candidates(root,{user='',date=null,english=false}={}){
         }
     }
     for(const story of rows(social.stories))if(foreign(story)&&rpElapsedMs(story.time)<86400000)
-        add('ig',story.id,'story',story.author,L('Новая история','New story')+(story.caption?': '+story.caption:''),{screen:'igstory',storyId:story.id,author:story.author});
+        add('ig',story.id,'story',story.author,L('New story','New story')+(story.caption?': '+story.caption:''),{screen:'igstory',storyId:story.id,author:story.author});
     for(const channel of [...rows(root.channels?.list),root.channels?.mine,root.channels?.anon].filter(Boolean)){
         if(!channel.mine&&!channel.subscribed)continue;
         for(const post of rows(channel.posts))for(const comment of rows(post.comments))if(foreign(comment))
             add('chans',channel.id+'/'+post.id+'/'+comment.id,'comment',channel.name+' · '+comment.author,comment.text,{screen:'chanpost',channelId:channel.id,postId:post.id});
     }
     for(const stream of rows(root.twitch?.streams)){
-        add('twitch',stream.id,'live',stream.streamer,L('В эфире: ','Live: ')+stream.title,{screen:'stream',streamId:stream.id});
+        add('twitch',stream.id,'live',stream.streamer,L('Live: ','Live: ')+stream.title,{screen:'stream',streamId:stream.id});
         if(stream.watched)for(const message of rows(stream.chat))if(foreign(message))
             add('twitch',stream.id+'/'+message.id,'chat',stream.streamer+' · '+message.author,message.text,{screen:'stream',streamId:stream.id});
     }
@@ -48,32 +48,32 @@ function candidates(root,{user='',date=null,english=false}={}){
         add('twitch',mine.startedAt+'/'+message.id,'chat',message.author,message.text,{screen:'mystream'});
     for(const tx of rows(root.bank?.transactions)){
         const amount=Number(tx.amount)||0,currency=root.bank?.currency||'RUB';
-        add('bank',tx.id,'transaction',amount>0?L('Поступление','Money received'):tx.external?L('Оплачено за тебя','Paid for you'):L('Списание','Payment'),
+        add('bank',tx.id,'transaction',amount>0?L('Money in','Money received'):tx.external?L('Paid for you','Paid for you'):L('Payment','Payment'),
             (tx.label||'')+' · '+(amount>0?'+':'')+formatCurrency(tx.external?Math.abs(amount):amount,currency)+(tx.external&&tx.payer?' · '+tx.payer:''),{screen:'banktx'});
     }
     for(const loan of rows(root.bank?.loans))if(loan.paidOff)
-        add('bank',loan.id,'debt-closed',L('Обязательство закрыто','Debt paid off'),loan.name,{screen:loan.kind==='mortgage'?'bankmortgage':'bankloan'});
+        add('bank',loan.id,'debt-closed',L('Debt paid off','Debt paid off'),loan.name,{screen:loan.kind==='mortgage'?'bankmortgage':'bankloan'});
     const today=date&&[date.year,String(date.month).padStart(2,'0'),String(date.day).padStart(2,'0')].join('-');
     const minutes=date?(Number(date.hours)||0)*60+(Number(date.minutes)||0):null;
     for(const plan of rows(root.plans)){
         const status=plan.cancelled?'cancelled':plan.done?'done':plan.status||'open';
         const route={screen:'calendar',date:plan.date};
         add('calendar',plan.id+'/'+fingerprint([plan.text,plan.date,plan.time,status].join('|')),'plan',
-            status==='cancelled'?L('План отменён','Plan cancelled'):status==='done'?L('План выполнен','Plan completed'):L('Календарь обновлён','Calendar updated'),
+            status==='cancelled'?L('Plan cancelled','Plan cancelled'):status==='done'?L('Plan done','Plan completed'):L('Calendar updated','Calendar updated'),
             [plan.date,plan.time,plan.text].filter(Boolean).join(' · '),route);
         const match=String(plan.time||'').match(/^(\d{1,2}):(\d{2})$/),at=match?Number(match[1])*60+Number(match[2]):null;
         if(status==='open'&&plan.date===today&&(at===null||minutes===null||at-minutes<=30))
-            add('calendar',plan.id+'/'+plan.date+'/'+plan.time,'reminder',L('Напоминание','Reminder'),[plan.time,plan.text].filter(Boolean).join(' · '),route);
+            add('calendar',plan.id+'/'+plan.date+'/'+plan.time,'reminder',L('Reminder','Reminder'),[plan.time,plan.text].filter(Boolean).join(' · '),route);
     }
     const now=new Date(),birthdayToday=today||[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
     for(const birthday of birthdaysOnDate(root,birthdayToday,english))
-        add('calendar',birthday.id+'/'+birthdayToday,'reminder',L('Сегодня день рождения','Birthday today'),birthday.name,{screen:'calendar',date:birthdayToday});
+        add('calendar',birthday.id+'/'+birthdayToday,'reminder',L('Birthday today','Birthday today'),birthday.name,{screen:'calendar',date:birthdayToday});
     for(const order of rows(root.shop?.orders))if(['way','done'].includes(order.stage))
-        add('shop',order.id+'/'+order.stage,'delivery',order.stage==='done'?L('Заказ доставлен','Order delivered'):L('Курьер в пути','Courier on the way'),order.item||order.store,{screen:'shoporders'});
+        add('shop',order.id+'/'+order.stage,'delivery',order.stage==='done'?L('Order delivered','Order delivered'):L('Courier on the way','Courier on the way'),order.item||order.store,{screen:'shoporders'});
     for(const offer of rows(social.advertising?.offers))
-        add('events',offer.id,'offer',L('Новое предложение','New offer'),offer.brand||offer.title||offer.product,{screen:'socialhub'});
+        add('events',offer.id,'offer',L('New offer','New offer'),offer.brand||offer.title||offer.product,{screen:'socialhub'});
     for(const task of rows(social.postingTasks?.completed))
-        add('events',task.id,'task',L('Задание выполнено','Task completed'),task.title||task.text,{screen:'socialhub'});
+        add('events',task.id,'task',L('Task done','Task completed'),task.title||task.text,{screen:'socialhub'});
     // Apps without incoming events (e.g. appearance or the calculator-like
     // casino) do not produce fabricated alerts merely because they are installed.
     return out;

@@ -73,7 +73,7 @@ export function addIgDm(value,{dir='in',text='',share=null,source='',actor='' }=
     if(source&&thread.messages.some(message=>canonicalIgSource(message.source,data)===sourceKey))return null;
     const message={id:uid(),dir:dir==='out'?'out':'in',text,share,at:Date.now(),rpAt:phoneEventTime().getTime(),read:dir==='out',...(actor?{actor:clean(actor,100)}:{}),...(source?{source:clean(source,200)}:{})};
     thread.messages.push(message);thread.messages=thread.messages.slice(-Math.max(200,Number(thread.historyLimit)||200));saveMeta();
-    if(message.dir==='in')addIgActivity({kind:'dm',author:thread.author,ak:thread.ak,target:'dm',targetId:thread.id,text:share?(share.replyTo?'Ответ на историю: ':'Переслано: ')+(text||share.text):text,dedupe:'dm:'+message.id,rpAt:message.rpAt});
+    if(message.dir==='in')addIgActivity({kind:'dm',author:thread.author,ak:thread.ak,target:'dm',targetId:thread.id,text:share?(share.replyTo?'Reply to story: ':'Forwarded: ')+(text||share.text):text,dedupe:'dm:'+message.id,rpAt:message.rpAt});
     return {thread,message};
 }
 export function addIgActivity({kind='comment',author='',ak='random',target='post',targetId='',text='',dedupe='',rpAt=null}={}){
@@ -89,8 +89,8 @@ export function addIgActivity({kind='comment',author='',ak='random',target='post
 export function markIgActivityRead(){let changed=false;for(const event of getInstagram().activity)if(!event.read){event.read=true;changed=true;}if(changed)saveMeta();}
 export function igActivityUnread(){return getInstagram().activity.filter(event=>!event.read).length;}
 export function igEventText(event){
-    if(event.kind==='likes')return 'У вашей публикации '+event.text+' отметок «Нравится»';
-    const name=event.author||'Аккаунт';
-    const action={like:'нравится ваша публикация',likes:'отметок «Нравится» у вашей публикации',comment:'комментирует вашу публикацию',follow:'теперь подписан(а) на вас',story_like:'реагирует на вашу историю',dm:'пишет в Direct'}[event.kind]||'новое событие';
+    if(event.kind==='likes')return 'Your post has '+event.text+' likes';
+    const name=event.author||'Account';
+    const action={like:'likes your post',likes:'likes on your post',comment:'commented on your post',follow:'started following you',story_like:'reacted to your story',dm:'sent you a message'}[event.kind]||'new activity';
     return name+': '+action+(event.text?' — '+event.text:'');
 }

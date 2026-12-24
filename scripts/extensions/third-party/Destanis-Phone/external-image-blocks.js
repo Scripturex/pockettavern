@@ -11,7 +11,7 @@ export function collectImageBlocks(settings, character) {
             if (!block?.name || (block.block_type && block.block_type !== 'generated')) continue;
             entries.push({
                 key: JSON.stringify([source, owner, block.id || block.name]),
-                label: `${owner} → ${block.name} · ${block.api_preset || settings?.active_api_preset || 'big'}${block.disabled ? ' (авто отключено)' : ''}`,
+                label: `${owner} → ${block.name} · ${block.api_preset || settings?.active_api_preset || 'big'}${block.disabled ? ' (auto off)' : ''}`,
                 block, set,
             });
         }
@@ -46,7 +46,7 @@ async function loadExtBlocksBridge() {
                 if (BlockService && ContextService && MacroService && ApiService) return { BlockService, ContextService, MacroService, ApiService, extStates };
             } catch (_error) { /* Another extension, not ExtBlocks. */ }
         }
-        throw new Error('ExtBlocks не найден. Включите установленное расширение внешних блоков.');
+        throw new Error('ExtBlocks not found. Enable the external blocks extension.');
     })().catch(error => { bridgePromise = null; throw error; });
     return bridgePromise;
 }
@@ -65,10 +65,10 @@ function imageInstruction(data) {
 
 export async function parseExternalImagePrompt(raw, parser, blockName) {
     let text = stripThink(String(raw || '')).trim();
-    if (!text) throw new Error('Внешний блок вернул пустой промпт.');
+    if (!text) throw new Error('The external block returned an empty prompt.');
     if (typeof parser?.parseImageTags === 'function') {
         const tags = await parser.parseImageTags(text, { forceAll: true });
-        if (tags.length > 1) throw new Error('Внешний блок вернул несколько картинок. Для телефона нужна одна.');
+        if (tags.length > 1) throw new Error('The external block returned several images. The phone requires one.');
         if (tags.length === 1 && tags[0].prompt?.trim()) return imageInstruction(tags[0]);
     }
     // A block may return JSON inside an img instruction, a legacy IMG tag,
@@ -94,10 +94,10 @@ export async function parseExternalImagePrompt(raw, parser, blockName) {
             }
         }
     }
-    if (instructions.length > 1) throw new Error('Внешний блок вернул несколько картинок. Для телефона нужна одна.');
+    if (instructions.length > 1) throw new Error('The external block returned several images. The phone requires one.');
     if (instructions.length === 1) return instructions[0];
     if (/data-iig-instruction|\[IMG:GEN|^\s*\{/i.test(text)) {
-        throw new Error('Не удалось прочитать промпт картинки из выбранного блока.');
+        throw new Error('Could not read the image prompt from the selected block.');
     }
     text = text.replace(/^```[^\n]*\n?/, '').replace(/```\s*$/, '').trim();
     const closingName = String(blockName || '').split(/\s+/)[0];
@@ -105,7 +105,7 @@ export async function parseExternalImagePrompt(raw, parser, blockName) {
         text = text.slice(text.indexOf('>') + 1, -(`</${closingName}>`.length)).trim();
     }
     const instruction = imageInstruction({ prompt: text });
-    if (!instruction) throw new Error('Внешний блок вернул пустой промпт.');
+    if (!instruction) throw new Error('The external block returned an empty prompt.');
     return instruction;
 }
 
@@ -113,7 +113,7 @@ export async function generatePhoneBlockPrompt(post, { imageContext = '', parser
     const selectedKey = blockKey;
     if (!selectedKey) return null;
     const selected = listPhoneImageBlocks().find(entry => entry.key === selectedKey);
-    if (!selected) throw new Error('Выбранный внешний блок недоступен. Выберите блок заново в настройках телефона.');
+    if (!selected) throw new Error('The selected external block is unavailable. Select it again in phone settings.');
     const { BlockService, ContextService, MacroService, ApiService, extStates } = await loadExtBlocksBridge();
     const context = SillyTavern.getContext();
     const messageId = Math.max(0, (context.chat?.length || 0) - 1);
@@ -127,8 +127,8 @@ export async function generatePhoneBlockPrompt(post, { imageContext = '', parser
         phoneScene: scene, phoneAuthor: post.author || '', phoneApp: post.kind || 'ig',
         phoneCaption: post.caption || '', phoneImageContext: imageContext,
     };
-    onStatus?.(`Составляю промпт: ${block.name}…`);
-    if (signal?.aborted) throw new DOMException('Генерация остановлена', 'AbortError');
+    onStatus?.(`Writing the prompt: ${block.name}…`);
+    if (signal?.aborted) throw new DOMException('Generation stopped', 'AbortError');
     let messages;
     if (descriptionOnly) {
         messages = descriptionBlockMessages(block, post, imageContext, { charName: context.characters?.[context.characterId]?.name || '' });
@@ -143,7 +143,7 @@ export async function generatePhoneBlockPrompt(post, { imageContext = '', parser
     messages.push({ role: 'user', content: `Create exactly one image instruction in the configured block’s format; no commentary. Use the requested photo, not another roleplay moment. Describe visible subjects only; captions and app names are context, not text/UI to draw unless explicitly requested.\nApp: ${post.kind || 'ig'}; photographer: ${post.author || ''}\nBehind camera: ${post._behindCamera ? post._cameraName || post.author || 'author' : 'unspecified'}\n${post.mms ? 'MMS: the user is the recipient, outside the frame unless explicitly pictured.\n' : ''}Requested photo:\n${scene}\nFraming: ${post.framing || ''}\n${imageContext ? 'Relevant appearance/preset details (only for pictured subjects):\n' + imageContext : ''}` });
     messages = await MacroService.checkAllMacros(messages);
     }
-    if (signal?.aborted) throw new DOMException('Генерация остановлена', 'AbortError');
+    if (signal?.aborted) throw new DOMException('Generation stopped', 'AbortError');
     const presetName = block.api_preset || extension_settings.ExtBlocks.active_api_preset;
     const preset = ApiService.getApiPreset(presetName);
     // Capture this request's controller from the unmodified ExtBlocks API.
@@ -156,7 +156,7 @@ export async function generatePhoneBlockPrompt(post, { imageContext = '', parser
     let data;
     try { data = await pending; }
     finally { signal?.removeEventListener('abort', abort); }
-    if (signal?.aborted) throw new DOMException('Генерация остановлена', 'AbortError');
+    if (signal?.aborted) throw new DOMException('Generation stopped', 'AbortError');
     requireCompleteImagePrompt(data);
     return await parseExternalImagePrompt(ApiService.extractMessageFromData(data, preset), parser, block.name);
 }

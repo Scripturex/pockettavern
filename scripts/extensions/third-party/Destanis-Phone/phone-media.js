@@ -20,22 +20,22 @@ export function phoneMediaHtml(src,{className='',zoom=true}={}) {
 }
 
 function readData(file) {
-    return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error('Не удалось прочитать файл'));reader.onload=()=>resolve(String(reader.result));reader.readAsDataURL(file);});
+    return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error('Could not read the file'));reader.onload=()=>resolve(String(reader.result));reader.readAsDataURL(file);});
 }
 function mediaEvent(element,event) {
     return new Promise((resolve,reject)=>{
         const clear=()=>{clearTimeout(timer);element.removeEventListener(event,ok);element.removeEventListener('error',fail);};
-        const ok=()=>{clear();resolve();},fail=()=>{clear();reject(new Error('Не удалось прочитать видео. Попробуй MP4 или WebM.'));};
+        const ok=()=>{clear();resolve();},fail=()=>{clear();reject(new Error('Could not read the video. Try MP4 or WebM.'));};
         const timer=setTimeout(fail,15000);element.addEventListener(event,ok,{once:true});element.addEventListener('error',fail,{once:true});
     });
 }
 export async function uploadPhoneMedia(file,name='media') {
-    if(file.size>50*1024*1024)throw new Error('Файл слишком большой: выбери файл до 50 МБ.');
+    if(file.size>50*1024*1024)throw new Error('File too large: choose a file under 50 MB.');
     if(!file.type.startsWith('video/')&&!isVideoMedia(file.name))return persistPhoto(await preparePhotoUpload(file),name);
     const ext=/\.(mp4|webm|mov|m4v)$/i.exec(file.name)?.[1]?.toLowerCase();
-    if(!ext)throw new Error('Для видео используй MP4, WebM или MOV.');
+    if(!ext)throw new Error('Use MP4, WebM or MOV for video.');
     const data=await readData(file),video=document.createElement('video');video.preload='metadata';video.muted=true;video.playsInline=true;
-    try{const loaded=mediaEvent(video,'loadedmetadata');video.src=data;await loaded;if(!video.videoWidth)throw new Error('В видео нет изображения.');}
+    try{const loaded=mediaEvent(video,'loadedmetadata');video.src=data;await loaded;if(!video.videoWidth)throw new Error('The video contains no image.');}
     finally{video.removeAttribute('src');video.load();}
     // The host image endpoint explicitly supports these video containers too.
     return saveBase64AsFile(data.slice(data.indexOf(',')+1),'glassphone',`${name}_${Date.now()}_${Math.random().toString(36).slice(2,8)}`,ext==='m4v'?'mp4':ext);

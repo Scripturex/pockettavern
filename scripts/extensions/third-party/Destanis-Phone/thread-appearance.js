@@ -10,13 +10,13 @@ const I=n=>'<i class="fa-solid '+n+'" aria-hidden="true"></i>';
 const number=(value,fallback,max=1)=>Number.isFinite(Number(value))&&value!==null&&value!==''?Math.max(0,Math.min(max,Number(value))):fallback;
 const color=value=>/^#[0-9a-f]{6}$/i.test(String(value||''))?value.toLowerCase():'';
 const palettes=[
-    {name:()=>L('Тема телефона','Phone theme'),incomingColor:'',outgoingColor:''},
-    {name:()=>L('Розовый','Rose'),incomingColor:'#29272d',outgoingColor:'#b75d90'},
-    {name:()=>L('Сиреневый','Lilac'),incomingColor:'#29272d',outgoingColor:'#7870c4'},
-    {name:()=>L('Океан','Ocean'),incomingColor:'#252c35',outgoingColor:'#497fac'},
-    {name:()=>L('Мята','Mint'),incomingColor:'#26332f',outgoingColor:'#71b49b'},
-    {name:()=>L('Золото','Gold'),incomingColor:'#302c26',outgoingColor:'#d8b67c'},
-    {name:()=>L('Облако','Cloud'),incomingColor:'#d2d4db',outgoingColor:'#9fb6d9'}
+    {name:()=>L('Phone theme','Phone theme'),incomingColor:'',outgoingColor:''},
+    {name:()=>L('Pink','Rose'),incomingColor:'#29272d',outgoingColor:'#b75d90'},
+    {name:()=>L('Lilac','Lilac'),incomingColor:'#29272d',outgoingColor:'#7870c4'},
+    {name:()=>L('Ocean','Ocean'),incomingColor:'#252c35',outgoingColor:'#497fac'},
+    {name:()=>L('Mint','Mint'),incomingColor:'#26332f',outgoingColor:'#71b49b'},
+    {name:()=>L('Gold','Gold'),incomingColor:'#302c26',outgoingColor:'#d8b67c'},
+    {name:()=>L('Cloud','Cloud'),incomingColor:'#d2d4db',outgoingColor:'#9fb6d9'}
 ];
 function overrides(){const m=getMeta();if(!m.threadAppearance||typeof m.threadAppearance!=='object'||Array.isArray(m.threadAppearance))m.threadAppearance={};return m.threadAppearance;}
 function raw(value){
@@ -36,9 +36,9 @@ function removeOwn(key){const k=resolveContactKey(key);for(const old of Object.k
 export function threadAppearance(key){return normalize({...raw(getSettings().messageAppearance),...raw(ownAppearance(key))});}
 function imageUrl(value){
     const text=String(value||'').trim();if(!text)return '';
-    if(!/^https?:\/\//i.test(text)&&!/^\/(?!\/)/.test(text))throw new Error(L('Нужна ссылка http:// или https:// на картинку','Use an http:// or https:// image URL'));
+    if(!/^https?:\/\//i.test(text)&&!/^\/(?!\/)/.test(text))throw new Error(L('Needs an http:// or https:// link to an image','Use an http:// or https:// image URL'));
     const u=new URL(text,location.href);
-    if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw new Error(L('Не удалось прочитать ссылку','Invalid URL'));
+    if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw new Error(L('Couldn\'t read the link','Invalid URL'));
     return text;
 }
 function wallpaper(value){return value.wallpaperMode==='none'?'':value.wallpaperMode==='image'?value.image:getSettings().wallpaper||'';}
@@ -70,34 +70,34 @@ export function applyThreadAppearance(screen,key){
     if(messages){messages.style.backgroundImage='none';messages.style.backgroundColor='transparent';}
 }
 function bubbleControls(field,title){
-    return '<div class="gp-appearance-bubble-control"><label class="gp-appearance-color-row" for="gp-thread-'+field+'-color"><span>'+title+'</span><input type="color" id="gp-thread-'+field+'-color" aria-label="'+title+' — '+L('цвет','color')+'"></label>'+
-        '<label class="gp-appearance-slider" for="gp-thread-'+field+'-transparency"><span>'+L('Прозрачность','Transparency')+'<output id="gp-thread-'+field+'-value"></output></span><input type="range" min="0" max="100" step="1" id="gp-thread-'+field+'-transparency"></label></div>';
+    return '<div class="gp-appearance-bubble-control"><label class="gp-appearance-color-row" for="gp-thread-'+field+'-color"><span>'+title+'</span><input type="color" id="gp-thread-'+field+'-color" aria-label="'+title+' — '+L('color','color')+'"></label>'+
+        '<label class="gp-appearance-slider" for="gp-thread-'+field+'-transparency"><span>'+L('Transparency','Transparency')+'<output id="gp-thread-'+field+'-value"></output></span><input type="range" min="0" max="100" step="1" id="gp-thread-'+field+'-transparency"></label></div>';
 }
 export function editThreadAppearance(screen,key,api,options={}){
     const root=getMeta(),k=key?resolveContactKey(key):'',startAll=options.scope==='all'||!k;
     let objectUrl='',busy=false,currentScope=startAll?'all':'thread';
     const uploads={thread:null,all:null},objectUrls={thread:'',all:''};
     const drafts={thread:k?threadAppearance(k):globalAppearance(),all:globalAppearance()};
-    const shade=openPhoneSheet(screen,L('Оформление','Appearance'),
+    const shade=openPhoneSheet(screen,L('Appearance','Appearance'),
         '<div class="gp-thread-appearance">'+
-        (k?'<div class="gp-appearance-scope" role="group" aria-label="'+L('Применить оформление','Appearance scope')+'"><button type="button" data-appearance-scope="thread">'+L('Этот чат','This chat')+'</button><button type="button" data-appearance-scope="all">'+L('Стандарт для всех','Default for all')+'</button></div>':'')+
+        (k?'<div class="gp-appearance-scope" role="group" aria-label="'+L('Apply look','Appearance scope')+'"><button type="button" data-appearance-scope="thread">'+L('This chat','This chat')+'</button><button type="button" data-appearance-scope="all">'+L('Default for all','Default for all')+'</button></div>':'')+
         '<p class="gp-appearance-scope-note" id="gp-thread-scope-note"></p>'+
-        '<div class="gp-appearance-preview" id="gp-thread-wall-preview"><div class="gp-in"><div class="gp-bubble">'+L('Пойдём сегодня гулять? ✨','Shall we go out today? ✨')+'<small>18:24</small></div></div><div class="gp-out"><div class="gp-bubble">'+L('Да! Уже собираюсь 🤍','Yes! Getting ready 🤍')+'<small>18:25 ✓✓</small></div></div></div>'+
-        '<h2>'+L('Быстрые темы','Quick themes')+'</h2><div class="gp-appearance-palettes">'+palettes.map((p,i)=>'<button type="button" data-appearance-palette="'+i+'" aria-label="'+p.name()+'"><span class="gp-palette-bubbles"><i style="background:'+(p.incomingColor||'var(--gp-glass-strong)')+'"></i><i style="background:'+(p.outgoingColor||'var(--gp-accent-a)')+'"></i></span><small>'+p.name()+'</small></button>').join('')+'</div>'+
-        '<h2>'+L('Пузыри сообщений','Message bubbles')+'</h2><section class="gp-appearance-card">'+bubbleControls('incoming',L('Ответы','Incoming'))+bubbleControls('outgoing',L('Твои сообщения','Your messages'))+'</section>'+
-        '<h2>'+L('Обои','Wallpaper')+'</h2><section class="gp-appearance-card gp-appearance-wall">'+
-        '<label class="gp-appearance-wall-mode"><span>'+L('Фон переписки','Chat background')+'</span><select id="gp-thread-wall-mode"><option value="phone">'+L('Обои телефона','Phone wallpaper')+'</option><option value="image">'+L('Своя картинка','Custom image')+'</option><option value="none">'+L('Без обоев','No wallpaper')+'</option></select></label>'+
-        '<input type="file" accept="image/*" id="gp-thread-wall-file" hidden><button type="button" class="gp-widget-file-button" id="gp-thread-wall-pick">'+I('fa-image')+' '+L('Загрузить картинку','Upload an image')+'</button><small id="gp-thread-wall-filename"></small>'+
-        '<details class="gp-appearance-url"><summary>'+L('Использовать ссылку','Use an image URL')+'</summary><input id="gp-thread-wall-url" type="url" placeholder="https://…" aria-label="'+L('Ссылка на обои','Wallpaper URL')+'"></details>'+
-        '<label class="gp-appearance-slider" for="gp-thread-wall-dim"><span>'+L('Затемнение обоев','Wallpaper dimming')+'<output id="gp-thread-wall-dim-value"></output></span><input type="range" min="0" max="90" step="1" id="gp-thread-wall-dim"></label></section></div>'+
-        '<footer class="gp-appearance-footer"><button type="button" id="gp-thread-wall-reset"></button><button type="button" class="gp-web-primary" id="gp-thread-wall-save">'+L('Сохранить','Save')+'</button></footer>',
+        '<div class="gp-appearance-preview" id="gp-thread-wall-preview"><div class="gp-in"><div class="gp-bubble">'+L('Want to go for a walk today? ✨','Shall we go out today? ✨')+'<small>18:24</small></div></div><div class="gp-out"><div class="gp-bubble">'+L('Yes! Getting ready now 🤍','Yes! Getting ready 🤍')+'<small>18:25 ✓✓</small></div></div></div>'+
+        '<h2>'+L('Quick themes','Quick themes')+'</h2><div class="gp-appearance-palettes">'+palettes.map((p,i)=>'<button type="button" data-appearance-palette="'+i+'" aria-label="'+p.name()+'"><span class="gp-palette-bubbles"><i style="background:'+(p.incomingColor||'var(--gp-glass-strong)')+'"></i><i style="background:'+(p.outgoingColor||'var(--gp-accent-a)')+'"></i></span><small>'+p.name()+'</small></button>').join('')+'</div>'+
+        '<h2>'+L('Message bubbles','Message bubbles')+'</h2><section class="gp-appearance-card">'+bubbleControls('incoming',L('Replies','Incoming'))+bubbleControls('outgoing',L('Your messages','Your messages'))+'</section>'+
+        '<h2>'+L('Wallpaper','Wallpaper')+'</h2><section class="gp-appearance-card gp-appearance-wall">'+
+        '<label class="gp-appearance-wall-mode"><span>'+L('Chat background','Chat background')+'</span><select id="gp-thread-wall-mode"><option value="phone">'+L('Phone wallpaper','Phone wallpaper')+'</option><option value="image">'+L('Your own picture','Custom image')+'</option><option value="none">'+L('No wallpaper','No wallpaper')+'</option></select></label>'+
+        '<input type="file" accept="image/*" id="gp-thread-wall-file" hidden><button type="button" class="gp-widget-file-button" id="gp-thread-wall-pick">'+I('fa-image')+' '+L('Upload a picture','Upload an image')+'</button><small id="gp-thread-wall-filename"></small>'+
+        '<details class="gp-appearance-url"><summary>'+L('Use a link','Use an image URL')+'</summary><input id="gp-thread-wall-url" type="url" placeholder="https://…" aria-label="'+L('Wallpaper link','Wallpaper URL')+'"></details>'+
+        '<label class="gp-appearance-slider" for="gp-thread-wall-dim"><span>'+L('Wallpaper dimming','Wallpaper dimming')+'<output id="gp-thread-wall-dim-value"></output></span><input type="range" min="0" max="90" step="1" id="gp-thread-wall-dim"></label></section></div>'+
+        '<footer class="gp-appearance-footer"><button type="button" id="gp-thread-wall-reset"></button><button type="button" class="gp-web-primary" id="gp-thread-wall-save">'+L('Save','Save')+'</button></footer>',
         k?'thread:'+k:(screen.dataset.phoneView||'appearance'));
     shade.classList.add('gp-appearance-shade');
     const stage=document.createElement('div');stage.className='gp-appearance-stage';
     for(const selector of ['.gp-appearance-scope','.gp-appearance-scope-note','.gp-appearance-preview']){const element=shade.querySelector(selector);if(element)stage.appendChild(element);}
     shade.querySelector('.gp-thread-appearance').before(stage);
     const themeAccent=color(getComputedStyle(document.getElementById('gp-phone')).getPropertyValue('--gp-accent-a').trim())||'#b75d90';
-    const close=shade.querySelector('[data-sheet-close]');close.innerHTML=I('fa-chevron-left');close.setAttribute('aria-label',L('Назад','Back'));
+    const close=shade.querySelector('[data-sheet-close]');close.innerHTML=I('fa-chevron-left');close.setAttribute('aria-label',L('Back','Back'));
     const file=shade.querySelector('#gp-thread-wall-file'),url=shade.querySelector('#gp-thread-wall-url'),dim=shade.querySelector('#gp-thread-wall-dim'),mode=shade.querySelector('#gp-thread-wall-mode'),preview=shade.querySelector('#gp-thread-wall-preview');
     const draft=()=>drafts[currentScope];
     const revoke=()=>{if(objectUrls[currentScope])URL.revokeObjectURL(objectUrls[currentScope]);objectUrls[currentScope]='';objectUrl='';};
@@ -116,8 +116,8 @@ export function editThreadAppearance(screen,key,api,options={}){
             shade.querySelector('#gp-thread-'+field+'-transparency').value=Math.round((1-v[field+'Opacity'])*100);
         }
         shade.querySelectorAll('[data-appearance-scope]').forEach(b=>{const selected=b.dataset.appearanceScope===currentScope;b.classList.toggle('gp-active',selected);b.setAttribute('aria-pressed',String(selected));});
-        shade.querySelector('#gp-thread-scope-note').textContent=currentScope==='all'?L('Для чатов без личного оформления.','For chats without their own appearance.'):L('Обои и цвета только для этой переписки.','Wallpaper and colors for this conversation.');
-        shade.querySelector('#gp-thread-wall-reset').textContent=currentScope==='all'?L('Сбросить стандарт','Reset default'):L('Общий стандарт','Use default');
+        shade.querySelector('#gp-thread-scope-note').textContent=currentScope==='all'?L('For chats without their own look.','For chats without their own appearance.'):L('Wallpaper and colors for this chat only.','Wallpaper and colors for this conversation.');
+        shade.querySelector('#gp-thread-wall-reset').textContent=currentScope==='all'?L('Reset default','Reset default'):L('Shared default','Use default');
         update();
     };
     shade.querySelectorAll('[data-appearance-scope]').forEach(b=>b.onclick=()=>{
@@ -151,12 +151,12 @@ export function editThreadAppearance(screen,key,api,options={}){
             if(value.wallpaperMode==='image'){
                 value.image=imageUrl(value.image);
                 if(uploads[target]){const data=await compressImage(uploads[target],1600,.85);if(!shade.isConnected||getMeta()!==root)return;value.image=await saveBase64AsFile(data.slice(data.indexOf(',')+1),'glassphone','messages_'+Date.now(),'jpeg');}
-                if(!value.image)throw new Error(L('Выбери картинку для обоев','Choose a wallpaper image'));
+                if(!value.image)throw new Error(L('Pick a picture for the wallpaper','Choose a wallpaper image'));
             }else value.image='';
             if(!shade.isConnected||getMeta()!==root)return;
             if(target==='all'){getSettings().messageAppearance=value;saveSettingsDebounced();}
             else{removeOwn(k);overrides()[k]=value;saveMeta();}
-            closePhoneSheet(shade);api.render();api.toast(L('Оформление сохранено','Appearance saved'),'fa-check');
+            closePhoneSheet(shade);api.render();api.toast(L('Look saved','Appearance saved'),'fa-check');
         }catch(e){if(shade.isConnected){api.toast(String(e?.message||e),'fa-circle-exclamation');busy=false;shade.querySelectorAll('input,select,button').forEach(el=>el.disabled=false);}}
     };
 }

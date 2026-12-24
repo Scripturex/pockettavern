@@ -2,8 +2,9 @@
 import { getSettings } from './state.js';
 import { EXTRA_TRANSLATIONS, EXTRA_TRANSLATION_RULES } from './i18n-extra.js';
 
+// Destani's Phone is English-only.
 export function lang() {
-    return getSettings().lang === 'en' ? 'en' : 'ru';
+    return 'en';
 }
 
 export const DAYS_I18N = {

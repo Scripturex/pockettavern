@@ -149,6 +149,7 @@ export function getSettings() {
         extension_settings[EXT_NAME] = defaultSettings();
     }
     const s = extension_settings[EXT_NAME];
+    s.lang = 'en'; // Destani's Phone is English-only
     const def = defaultSettings();
     // Миграция со старой объединённой опции «префилл + фигурные пробелы»:
     // если отдельного флага ещё нет, сохраняем прежнее поведение пользователя.
@@ -1498,7 +1499,7 @@ function scanChatUncached() {
                 const body = typeof j.text === 'string' ? j.text : (vis ? vis[3].trim() : (visGroup ? visGroup[3].trim() : ''));
                 const isVoice = !!j.voice || VOICE_KIND_RE.test(vis?.[1] || visGroup?.[1] || '');
                 // Групповой чат: to = "группа:Название" (или поле group)
-                const groupName = j.group || (typeof to === 'string' && to.match(/^группа:\s*(.+)$/i)?.[1]) || null;
+                const groupName = j.group || (typeof to === 'string' && to.match(/^(?:группа|group):\s*(.+)$/i)?.[1]) || null;
                 // В пузыре телефона токен «*фото...*» не показываем — там миниатюра;
                 // полное описание остаётся в mes (для модели и саммари)
                 const displayBody = normalizePhoneSpaces(body.replace(/<!--[\s\S]*?-->/g,'').replace(/\*(?:фото|photo):[^*]*\*\s*/i, '').replace(/\*(?:фото|photo)\*\s*/i, '').replace(/\*(?:переслано|forwarded|скрин|screenshot):[^*]*\*\s*/i, '').trim());
@@ -1590,7 +1591,7 @@ function scanChatUncached() {
                 const generated=getMeta().generatedChatMedia?.[chatMediaKey(i,tm[0])];
                 const descriptor=chatMedia(j);
                 if(generated?.img){entry.img=generated.img;entry.mediaKind=generated.mediaKind;entry.stickerId=generated.stickerId;entry.stickerCaption=generated.stickerCaption;entry.photoDesc=generated.photo;}
-                else if(descriptor&&generated?.status!=='skipped'){entry.photoDesc=descriptor.description||'Стикер';entry.mediaKind=descriptor.kind;}
+                else if(descriptor&&generated?.status!=='skipped'){entry.photoDesc=descriptor.description||'Sticker';entry.mediaKind=descriptor.kind;}
                 const savedSticker=entry.img&&getMeta().stickers?.find(item=>item.image===entry.img);
                 if(savedSticker&&!entry.mediaKind){entry.mediaKind='sticker';entry.stickerId=savedSticker.id;entry.stickerCaption=savedSticker.caption||'';}
                 // Реакция юзера на сообщение (пишется в тег из UI)

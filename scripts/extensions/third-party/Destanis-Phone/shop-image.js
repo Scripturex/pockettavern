@@ -32,7 +32,7 @@ export function shopProductTags(post){
 }
 export function shopBooruPrompt(raw,post,appearance=''){
     const values=String(raw||'').replace(/<think>[\s\S]*?<\/think>/gi,'').replace(/```[\s\S]*?\n|```/g,'').replace(/^\s*(?:tags?|danbooru tags?)\s*:\s*/i,'').split(/[\r\n,]+/).map(value=>value.trim().toLowerCase()).filter(value=>value&&value.length<85&&/^[a-z0-9_ ():\-.+\\/]+$/.test(value));
-    if(values.length<3)throw new Error('Не удалось собрать Danbooru-теги товара. Нажми перерисовку, чтобы повторить; запрос картинки не отправлен.');
+    if(values.length<3)throw new Error('Could not build the product’s Danbooru tags. Tap Redraw to retry; no image request was sent.');
     const anchors=shopProductTags(post),source=String(post.productName||post.imgDesc||'')+' '+String(post.productDescription||'');
     const tags=values.filter(value=>!(!post.tryOn&&/(?:\b[1-9](?:girl|boy|girls|boys)\b|portrait|\b(?:hair|eyes|face|skin)\b)/.test(value)));
     if(anchors.length&&!/рюкзак|сумк|брон|тактич|военн|backpack|handbag|armor|tactical/i.test(source))for(let i=tags.length-1;i>=0;i--)if(/\b(?:backpack|handbag|bag|armor|tactical|military)\b/.test(tags[i]))tags.splice(i,1);

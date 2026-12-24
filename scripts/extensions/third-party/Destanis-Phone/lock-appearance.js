@@ -35,8 +35,8 @@ export function applyLockAppearance(screen){
 }
 function imageUrl(value){
     const text=String(value||'').trim();if(!text)return '';
-    if(!/^https?:\/\//i.test(text)&&!/^\/(?!\/)/.test(text))throw new Error(L('Нужна ссылка http:// или https:// на картинку','Use an http:// or https:// image URL'));
-    const u=new URL(text,location.href);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw new Error(L('Не удалось прочитать ссылку','Invalid URL'));
+    if(!/^https?:\/\//i.test(text)&&!/^\/(?!\/)/.test(text))throw new Error(L('Needs an http:// or https:// link to an image','Use an http:// or https:// image URL'));
+    const u=new URL(text,location.href);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw new Error(L('Couldn\'t read the link','Invalid URL'));
     return text;
 }
 function clockText(){
@@ -46,22 +46,22 @@ function clockText(){
 }
 export function editLockAppearance(screen,api){
     const root=getMeta(),draft=lockAppearance(),text=clockText();let objectUrl='',busy=false,upload=null;
-    const shade=openPhoneSheet(screen,L('Экран блокировки','Lock screen'),
+    const shade=openPhoneSheet(screen,L('Lock screen','Lock screen'),
         '<div class="gp-lock-appearance-stage"><div class="gp-lock-preview"><div class="gp-lock-preview-wall"></div><div class="gp-lock-top"><div class="gp-lock-clock">'+text.time+'</div><div class="gp-lock-date">'+esc(text.date)+'</div></div><div class="gp-lock-preview-hint">'+I('fa-lock')+'</div></div></div>'+
-        '<div class="gp-thread-appearance gp-lock-appearance-controls"><h2>'+L('Часы','Clock')+'</h2><section class="gp-appearance-card gp-lock-clock-controls">'+
-        '<label class="gp-appearance-slider" for="gp-lock-clock-size"><span>'+L('Размер часов','Clock size')+'<output id="gp-lock-size-value"></output></span><input type="range" min="40" max="110" step="1" id="gp-lock-clock-size" value="'+draft.clockSize+'"></label>'+
-        '<div class="gp-lock-weight" role="group" aria-label="'+L('Начертание часов','Clock weight')+'">'+[[200,L('Тонкие','Thin')],[400,L('Обычные','Regular')],[650,L('Жирные','Bold')]].map(([w,label])=>'<button type="button" data-lock-weight="'+w+'" style="font-weight:'+w+'">'+label+'</button>').join('')+'</div>'+
-        '<label class="gp-appearance-color-row" for="gp-lock-clock-color"><span>'+L('Цвет часов','Clock color')+'</span><input type="color" id="gp-lock-clock-color" value="'+(draft.clockColor||'#ffffff')+'"></label><button type="button" class="gp-lock-theme-color" id="gp-lock-theme-color">'+L('Цвет из темы телефона','Use phone theme color')+'</button>'+
-        '<label class="gp-lock-show-date"><span>'+L('Показывать дату','Show date')+'</span><input type="checkbox" id="gp-lock-show-date" '+(draft.showDate?'checked':'')+'></label></section>'+
-        '<h2>'+L('Обои блокировки','Lock screen wallpaper')+'</h2><section class="gp-appearance-card gp-appearance-wall">'+
-        '<label class="gp-appearance-wall-mode"><span>'+L('Фон экрана','Screen background')+'</span><select id="gp-lock-wall-mode"><option value="phone">'+L('Как на главном экране','Same as home screen')+'</option><option value="image">'+L('Своя картинка','Custom image')+'</option><option value="none">'+L('Без обоев','No wallpaper')+'</option></select></label>'+
-        '<input type="file" accept="image/*" id="gp-lock-wall-file" hidden><button type="button" class="gp-widget-file-button" id="gp-lock-wall-pick">'+I('fa-image')+' '+L('Загрузить картинку','Upload an image')+'</button><small id="gp-lock-wall-filename"></small>'+
-        '<details class="gp-appearance-url"><summary>'+L('Использовать ссылку','Use an image URL')+'</summary><input type="url" id="gp-lock-wall-url" placeholder="https://…" aria-label="'+L('Ссылка на обои блокировки','Lock screen wallpaper URL')+'" value="'+esc(draft.image)+'"></details>'+
-        '<label class="gp-appearance-slider" for="gp-lock-wall-dim"><span>'+L('Затемнение','Dimming')+'<output id="gp-lock-dim-value"></output></span><input type="range" min="0" max="90" step="1" id="gp-lock-wall-dim" value="'+Math.round(draft.dim*100)+'"></label></section></div>'+
-        '<footer class="gp-appearance-footer"><button type="button" id="gp-lock-appearance-reset">'+L('Сбросить','Reset')+'</button><button type="button" class="gp-web-primary" id="gp-lock-appearance-save">'+L('Сохранить','Save')+'</button></footer>',
+        '<div class="gp-thread-appearance gp-lock-appearance-controls"><h2>'+L('Clock','Clock')+'</h2><section class="gp-appearance-card gp-lock-clock-controls">'+
+        '<label class="gp-appearance-slider" for="gp-lock-clock-size"><span>'+L('Clock size','Clock size')+'<output id="gp-lock-size-value"></output></span><input type="range" min="40" max="110" step="1" id="gp-lock-clock-size" value="'+draft.clockSize+'"></label>'+
+        '<div class="gp-lock-weight" role="group" aria-label="'+L('Clock weight','Clock weight')+'">'+[[200,L('Thin','Thin')],[400,L('Regular','Regular')],[650,L('Bold','Bold')]].map(([w,label])=>'<button type="button" data-lock-weight="'+w+'" style="font-weight:'+w+'">'+label+'</button>').join('')+'</div>'+
+        '<label class="gp-appearance-color-row" for="gp-lock-clock-color"><span>'+L('Clock color','Clock color')+'</span><input type="color" id="gp-lock-clock-color" value="'+(draft.clockColor||'#ffffff')+'"></label><button type="button" class="gp-lock-theme-color" id="gp-lock-theme-color">'+L('Color from the phone theme','Use phone theme color')+'</button>'+
+        '<label class="gp-lock-show-date"><span>'+L('Show the date','Show date')+'</span><input type="checkbox" id="gp-lock-show-date" '+(draft.showDate?'checked':'')+'></label></section>'+
+        '<h2>'+L('Lock screen wallpaper','Lock screen wallpaper')+'</h2><section class="gp-appearance-card gp-appearance-wall">'+
+        '<label class="gp-appearance-wall-mode"><span>'+L('Background','Screen background')+'</span><select id="gp-lock-wall-mode"><option value="phone">'+L('Same as home screen','Same as home screen')+'</option><option value="image">'+L('Your own picture','Custom image')+'</option><option value="none">'+L('No wallpaper','No wallpaper')+'</option></select></label>'+
+        '<input type="file" accept="image/*" id="gp-lock-wall-file" hidden><button type="button" class="gp-widget-file-button" id="gp-lock-wall-pick">'+I('fa-image')+' '+L('Upload a picture','Upload an image')+'</button><small id="gp-lock-wall-filename"></small>'+
+        '<details class="gp-appearance-url"><summary>'+L('Use a link','Use an image URL')+'</summary><input type="url" id="gp-lock-wall-url" placeholder="https://…" aria-label="'+L('Lock screen wallpaper link','Lock screen wallpaper URL')+'" value="'+esc(draft.image)+'"></details>'+
+        '<label class="gp-appearance-slider" for="gp-lock-wall-dim"><span>'+L('Dimming','Dimming')+'<output id="gp-lock-dim-value"></output></span><input type="range" min="0" max="90" step="1" id="gp-lock-wall-dim" value="'+Math.round(draft.dim*100)+'"></label></section></div>'+
+        '<footer class="gp-appearance-footer"><button type="button" id="gp-lock-appearance-reset">'+L('Reset','Reset')+'</button><button type="button" class="gp-web-primary" id="gp-lock-appearance-save">'+L('Save','Save')+'</button></footer>',
         screen.dataset.phoneView||'appearance');
     shade.classList.add('gp-appearance-shade','gp-lock-appearance-shade');
-    const close=shade.querySelector('[data-sheet-close]');close.innerHTML=I('fa-chevron-left');close.setAttribute('aria-label',L('Назад','Back'));
+    const close=shade.querySelector('[data-sheet-close]');close.innerHTML=I('fa-chevron-left');close.setAttribute('aria-label',L('Back','Back'));
     const preview=shade.querySelector('.gp-lock-preview'),wall=shade.querySelector('.gp-lock-preview-wall'),mode=shade.querySelector('#gp-lock-wall-mode'),file=shade.querySelector('#gp-lock-wall-file'),url=shade.querySelector('#gp-lock-wall-url');
     mode.value=draft.wallpaperMode;
     const update=()=>{
@@ -90,10 +90,10 @@ export function editLockAppearance(screen,api){
             if(value.wallpaperMode==='image'){
                 value.image=imageUrl(value.image);
                 if(upload){const data=await compressImage(upload,1600,.85);if(!shade.isConnected||getMeta()!==root)return;value.image=await saveBase64AsFile(data.slice(data.indexOf(',')+1),'glassphone','lock_'+Date.now(),'jpeg');}
-                if(!value.image)throw new Error(L('Выбери картинку для обоев','Choose a wallpaper image'));
+                if(!value.image)throw new Error(L('Pick a picture for the wallpaper','Choose a wallpaper image'));
             }else value.image='';
             if(!shade.isConnected||getMeta()!==root)return;
-            getSettings().lockAppearance=value;saveSettingsDebounced();closePhoneSheet(shade);api.render();api.toast(L('Экран блокировки обновлён','Lock screen updated'),'fa-check');
+            getSettings().lockAppearance=value;saveSettingsDebounced();closePhoneSheet(shade);api.render();api.toast(L('Lock screen updated','Lock screen updated'),'fa-check');
         }catch(e){if(shade.isConnected){busy=false;shade.querySelectorAll('input,select,button').forEach(el=>el.disabled=false);api.toast(String(e?.message||e),'fa-circle-exclamation');}}
     };
 }

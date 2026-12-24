@@ -3,7 +3,7 @@ import { ensureSocialSystems } from './social-events.js';
 import { generatePostingTaskProposal, judgePostingTaskEvidence } from './social.js';
 
 const jobs=new WeakMap();
-const names={twitter:'Twitter',instagram:'Instagram',channel:'Telegram',story:'Сторис'};
+const names={twitter:'Twitter',instagram:'Instagram',channel:'Telegram',story:'Stories'};
 export const postingPlatformName=platform=>names[platform]||platform;
 export function postingTaskBusy(){return jobs.has(getMeta());}
 export function postingTaskPosts(root=getMeta()) {
@@ -22,15 +22,15 @@ export async function createPostingTasks() {
     const owner=getMeta(),version=getSettings().phoneActivityVersion;
     const root=ensureSocialSystems(),previous=[...root.postingTasks.active,...root.postingTasks.completed].slice(-15);
     const platforms=[...(isPhoneAppInstalled('tw')?['twitter']:[]),...(isPhoneAppInstalled('ig')?['instagram','story']:[]),...(isPhoneAppInstalled('chans')&&owner.channels?.mine?['channel']:[])];
-    if(!platforms.length)throw new Error('Сначала установи соцсеть или создай свой канал.');
+    if(!platforms.length)throw new Error('Install a social app or create your channel first.');
     const generated=await generatePostingTaskProposal(platforms,previous.map(t=>({title:t.title,text:t.text})));
-    if(getMeta()!==owner||getSettings().phoneActivityVersion!==version||getSettings().socialSystems===false)throw new Error('Чат или настройки изменились.');
+    if(getMeta()!==owner||getSettings().phoneActivityVersion!==version||getSettings().socialSystems===false)throw new Error('The chat or settings changed.');
     const knownPosts=postingTaskPosts(owner).map(p=>p.id),tasks=[];
     for(const raw of generated.slice(0,3)) {
         if(!raw||!platforms.includes(raw.platform)||typeof raw.title!=='string'||typeof raw.text!=='string'||typeof raw.criterion!=='string'||!raw.title.trim()||!raw.text.trim()||!raw.criterion.trim())continue;
         tasks.push({id:'task-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),kind:'contextual',platform:raw.platform,title:raw.title.trim().slice(0,100),text:raw.text.trim().slice(0,500),criterion:raw.criterion.trim().slice(0,700),goal:Math.max(1,Math.min(3,Math.round(Number(raw.goal)||1))),progress:0,matches:[],knownPosts,createdAt:Date.now()});
     }
-    if(!tasks.length)throw new Error('Не получилось подобрать задания. Попробуй ещё раз.');
+    if(!tasks.length)throw new Error('Could not suggest tasks. Try again.');
     root.postingTasks.retired=[...(root.postingTasks.retired||[]),...root.postingTasks.active].slice(-30);
     root.postingTasks.active=tasks;saveMeta();return tasks;
 }
