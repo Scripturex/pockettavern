@@ -17,7 +17,7 @@ export function bindMessageForwarding(host, { view, header, composer, rows, mess
     const state = views.get(view), available = new Map(messages.map((message, index) => [String(key(message, index)), message]));
     for (const id of state.selected) if (!available.has(id)) state.selected.delete(id);
     const bar = document.createElement('div'); bar.className = 'gp-forward-toolbar';
-    bar.innerHTML = '<button type="button" data-forward-cancel>' + L('Отмена', 'Cancel') + '</button><b data-forward-count></b><button type="button" data-forward-send>' + bankIcon('Send') + L('Переслать', 'Forward') + '</button>';
+    bar.innerHTML = '<button type="button" data-forward-cancel>' + L('Cancel', 'Cancel') + '</button><b data-forward-count></b><button type="button" data-forward-send>' + bankIcon('Send') + L('Forward', 'Forward') + '</button>';
     composer.before(bar);
     const elements = [...rows];
     const update = () => {
@@ -38,7 +38,7 @@ export function bindMessageForwarding(host, { view, header, composer, rows, mess
     bar.querySelector('[data-forward-cancel]').onclick = stop;
     elements.forEach((element, index) => {
         const dot = document.createElement('button'); dot.type = 'button'; dot.className = 'gp-forward-dot';
-        dot.setAttribute('role', 'checkbox'); dot.setAttribute('aria-label', L('Выбрать сообщение', 'Select message')); element.appendChild(dot);
+        dot.setAttribute('role', 'checkbox'); dot.setAttribute('aria-label', L('Select message', 'Select message')); element.appendChild(dot);
         element.addEventListener('click', event => {
             if (!state.active) return;
             event.preventDefault(); event.stopImmediatePropagation();
@@ -51,7 +51,7 @@ export function bindMessageForwarding(host, { view, header, composer, rows, mess
             if(state.active||event.target.closest('button,a,video,input,textarea'))return;
             host.querySelectorAll('.gp-message-actions').forEach(node=>node.remove());
             const menu=document.createElement('div');menu.className='gp-message-actions';
-            const action=document.createElement('button');action.type='button';action.textContent=L('Переслать','Forward');
+            const action=document.createElement('button');action.type='button';action.textContent=L('Forward','Forward');
             action.onclick=e=>{e.stopPropagation();start();};menu.append(action);element.after(menu);
         });
     });

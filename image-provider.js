@@ -2,13 +2,13 @@ import { resolvePhoneImageAspect } from './image-aspect.js';
 
 // Request-local adapter for modular image extensions. Never mutates their settings.
 function throwIfAborted(signal) {
-    if (signal?.aborted) throw signal.reason || new DOMException('Генерация отменена', 'AbortError');
+    if (signal?.aborted) throw signal.reason || new DOMException('Generation cancelled', 'AbortError');
 }
 
 function waitForRetry(ms, signal) {
     return new Promise((resolve, reject) => {
         throwIfAborted(signal);
-        const abort = () => { clearTimeout(timer); reject(signal.reason || new DOMException('Генерация отменена', 'AbortError')); };
+        const abort = () => { clearTimeout(timer); reject(signal.reason || new DOMException('Generation cancelled', 'AbortError')); };
         const timer = setTimeout(() => { signal?.removeEventListener('abort', abort); resolve(); }, ms);
         signal?.addEventListener('abort', abort, { once: true });
     });
@@ -46,7 +46,7 @@ export async function generateIsolatedImage(mod, prompt, style, onStatus, option
     }
     providers.validateSettings(settings);
     const provider = providers.resolveActiveProvider(settings);
-    if (!provider) throw new Error('Провайдер картинок не настроен');
+    if (!provider) throw new Error('Image provider is not configured');
     const refsEnabled = canCollectPhoneReferences(provider,settings);
     const matched = !refsEnabled?[]:['contacts','description','subjects'].includes(options.referencePolicy)?(sceneReferences||[]):!options.referencePolicy?[...(sceneReferences || []), ...(mod.parser?.getMatchedAdditionalReferences?.(prompt) || [])]:[];
     const seen = new Set();
@@ -63,7 +63,7 @@ export async function generateIsolatedImage(mod, prompt, style, onStatus, option
             // Use the provider's own encoding and sizing (including NovelAI Precise Reference).
             const avatarSettings={...structuredClone(settings),sendCharAvatar:false,sendUserAvatar:false,naisteraSendCharAvatar:false,naisteraSendUserAvatar:false,swSendOutfitImageBot:false,swSendOutfitImageUser:false,autoDetectNames:false,imageContextEnabled:false,npcList:[],npcReferences:[],characterReferenceLibrary:{characters:{},users:{}},activeCustomReferenceProfiles:{char:'',user:''}};
             references=await provider.collectReferences({prompt,messageId:options.messageId,matchedAdditionalRefs:contactRefs,providerOptions:{...options,providerSettings:avatarSettings}});
-            if(!references.length)throw new Error('Не удалось загрузить аватарку контакта для референса. Проверь изображение в профиле контакта.');
+            if(!references.length)throw new Error('Could not load the contact’s avatar as a reference. Check the image in their profile.');
         }
         throwIfAborted(options.signal);
         references.push(...await provider.collectReferences({ prompt, messageId: options.messageId, matchedAdditionalRefs, providerOptions: options }));
@@ -81,7 +81,7 @@ export async function generateIsolatedImage(mod, prompt, style, onStatus, option
     const retries = Math.max(0, Math.min(10, Number(settings.maxRetries) || 0));
     for (let attempt = 0; ; attempt++) {
         throwIfAborted(options.signal);
-        onStatus?.(attempt ? 'Повторная генерация…' : 'Генерирую…');
+        onStatus?.(attempt ? 'Generating again…' : 'Generating…');
         try {
             const result = await provider.generate({ prompt: requestPrompt, style, references, options: { ...options, matchedAdditionalRefs } });
             throwIfAborted(options.signal);

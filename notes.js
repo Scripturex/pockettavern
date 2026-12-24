@@ -39,7 +39,7 @@ export function updateNote(id, text, drawing) {
             pendingNoteJournals.delete(n);
             if(getMeta()!==owner||!n.shared||!getNotes().includes(n))return;
             await removeJournalEntry(noteMarker(n.id));
-            if(getMeta()===owner&&n.shared&&getNotes().includes(n))journalNote(n,'правит');
+            if(getMeta()===owner&&n.shared&&getNotes().includes(n))journalNote(n,'edits');
         },400));
     }
     return true;
@@ -60,7 +60,7 @@ function noteMarker(id) { return `note:${id}`; }
 
 function journalNote(n, verb) {
     try {
-        logSocialToChat(`${getUserName()} ${verb} заметку в телефоне: «${String(n.text).slice(0, 400)}»`,
+        logSocialToChat(`${getUserName()} ${verb} a note on the phone: “${String(n.text).slice(0, 400)}»`,
             { marker: noteMarker(n.id), priv: true, advance:false });
     } catch (e) { /* ignore */ }
 }
@@ -70,7 +70,7 @@ export function toggleNoteShared(id) {
     if (!n) return false;
     n.shared = !n.shared;
     saveMeta();
-    if (n.shared) journalNote(n, 'открывает');
+    if (n.shared) journalNote(n, 'opens');
     else removeJournalEntry(noteMarker(n.id));
     return n.shared;
 }

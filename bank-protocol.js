@@ -28,7 +28,7 @@ export function bankEvent(data, userName = '') {
     }
     if (!['balance', 'purchase'].includes(action) || !Number.isFinite(amount) || !amount) return null;
     const signed = action === 'purchase' ? -Math.abs(amount) : amount;
-    return { action, amount:signed, payer, external:signed < 0 && payer !== 'user', label, category:String(data.category || (action === 'purchase' ? 'покупки' : 'ролевая')).slice(0, 24) };
+    return { action, amount:signed, payer, external:signed < 0 && payer !== 'user', label, category:String(data.category || (action === 'purchase' ? 'shopping' : 'roleplay')).slice(0, 24) };
 }
 
 export function smsPaymentPayer(data, userName = '') {

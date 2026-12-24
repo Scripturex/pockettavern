@@ -6,10 +6,10 @@ const busy = new WeakSet();
 const text = (value, max = 500) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const id = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 export const PLACE_CATEGORIES = [
-    ['all','Всё','fa-compass'], ['museum','Музеи','fa-landmark'],
-    ['exhibition','Выставки','fa-palette'], ['cinema','Кино','fa-film'],
-    ['theatre','Театры','fa-masks-theater'], ['cafe','Кафе','fa-mug-saucer'],
-    ['park','Парки','fa-tree'], ['music','Концерты','fa-music'],
+    ['all','All','fa-compass'], ['museum','Museums','fa-landmark'],
+    ['exhibition','Exhibitions','fa-palette'], ['cinema','Movies','fa-film'],
+    ['theatre','Theatres','fa-masks-theater'], ['cafe','Cafes','fa-mug-saucer'],
+    ['park','Parks','fa-tree'], ['music','Concerts','fa-music'],
 ];
 export function webState() {
     const root = getMeta();
@@ -38,7 +38,7 @@ export function webLink(p) { return p?.url || ('https://phone-map.test/place/' +
 export function webShareText(p) {return [p.title||p.name,p.summary||p.description,p.address,p.event ? [p.event,p.date,p.time].filter(Boolean).join(' · ') : '',webLink(p)].filter(Boolean).join('\n').slice(0,1000);}
 function coordinate(v,fallback) {return Number.isFinite(Number(v))?Math.max(12,Math.min(88,Number(v))):fallback;}
 export async function searchPhoneWeb(query, mode = 'search', category = 'all') {
-    const {root,w,session}=webState();query=text(query,160);if(!query)throw new Error('Введи, что хочешь найти');if(busy.has(root))return null;
+    const {root,w,session}=webState();query=text(query,160);if(!query)throw new Error('Enter what you want to find');if(busy.has(root))return null;
     const isPrivate=session.private;
     if(mode==='search'){const pool=isPrivate?session.pages:w.pages;const existing=pool.find(p=>p.url.replace(/\/$/,'')===query.replace(/\/$/,''));if(existing){session.query=query;session.results=[existing.id];return {pages:[existing.id],places:[]};}}
     busy.add(root);
@@ -56,8 +56,8 @@ export async function searchPhoneWeb(query, mode = 'search', category = 'all') {
             const place={id:id(),name,city,category:PLACE_CATEGORIES.some(c=>c[0]===p.category)?p.category:'other',description:text(p.description,900),address:text(p.address,180),hours:text(p.hours,100),price:text(p.price,80),phone:text(p.phone,50),travel:text(p.travel,100),event:text(p.event,180),date:text(p.date,30),time:text(p.time,5),x:coordinate(p.x,20+(index*23)%65),y:coordinate(p.y,20+(index*31)%65)};
             w.places.push(place);placeIds.push(place.id);
         }
-        if(mode==='map') {if(!placeIds.length)throw new Error('Места не найдены. Попробуй уточнить запрос.');w.city=city;w.mapResults=placeIds;w.places=w.places.filter((p,i)=>w.savedPlaces.includes(p.id)||i>=w.places.length-100);saveMeta();return {pages:[],places:placeIds};}
-        if(!pages.length)throw new Error('Поиск не вернул страниц. Попробуй уточнить запрос.');
+        if(mode==='map') {if(!placeIds.length)throw new Error('No places found. Try refining your search.');w.city=city;w.mapResults=placeIds;w.places=w.places.filter((p,i)=>w.savedPlaces.includes(p.id)||i>=w.places.length-100);saveMeta();return {pages:[],places:placeIds};}
+        if(!pages.length)throw new Error('No pages found. Try refining your search.');
         const target=isPrivate?session.pages:w.pages;target.push(...pages);
         if(isPrivate){const protectedIds=new Set(session.tabs.flatMap(t=>t.stack));session.pages=session.pages.filter((p,i)=>protectedIds.has(p.id)||i>=session.pages.length-60);}
         if(!isPrivate){const protectedIds=new Set([...w.bookmarks,...w.tabs.flatMap(t=>t.stack)]);w.pages=w.pages.filter((p,i)=>protectedIds.has(p.id)||i>=w.pages.length-60);w.history=w.history.filter(h=>w.pages.some(p=>p.id===h.pageId));saveMeta();}

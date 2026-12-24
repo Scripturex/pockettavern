@@ -59,7 +59,7 @@ function makeFolder(h,app,target){
     const folderId='folder:'+uid(),oldOrder=h.order.slice(),targetPosition=h.positions['app:'+target];
     removeApp(h,app);const at=h.entries.findIndex(e=>e.type==='app'&&e.app===target);if(at<0)return;
     const social=new Set(['tw','ig','of','chans','discord','twitch','tinder']);
-    h.entries.splice(at,1,{id:folderId,type:'folder',name:L(social.has(app)&&social.has(target)?'Общение':'Папка',social.has(app)&&social.has(target)?'Social':'Folder'),apps:[target,app]});
+    h.entries.splice(at,1,{id:folderId,type:'folder',name:L(social.has(app)&&social.has(target)?'Social':'Folder',social.has(app)&&social.has(target)?'Social':'Folder'),apps:[target,app]});
     h.order=oldOrder.filter(id=>id!=='app:'+app).map(id=>id==='app:'+target?folderId:id);
     if(targetPosition)h.positions[folderId]={...targetPosition};delete h.positions['app:'+target];syncGridOrder(h);save();
 }
@@ -158,16 +158,16 @@ function fitWidgetImage(image){
 }
 function widgetHTML(w){
     let content='',route='';
-    if(w.type==='image')content=w.image?'<img src="'+esc(w.image)+'" alt="'+esc(L('Картинка','Photo'))+'">':'<div class="gp-widget-placeholder">'+I('fa-image')+'</div>';
-    if(w.type==='note'){const note=getNotes().find(n=>n.id===w.noteId);content='<span class="gp-widget-heading">'+I('fa-note-sticky')+' '+esc(L('Заметка','Note'))+'</span><p>'+esc(note?.text||w.text||L('Твои маленькие планы','Your little plans'))+'</p>';route='notes';}
-    if(w.type==='messages'){const threads=getThreadList();const choices=w.threadKey&&w.threadKey!=='recent'?threads.filter(t=>t.key===w.threadKey):threads.filter(t=>t.last||t.unread).slice(0,2);content='<span class="gp-widget-heading">'+I('fa-comment-dots')+' '+L('Сообщения','Messages')+'</span>'+choices.map(t=>'<div class="gp-widget-message"><b>'+esc(t.name)+(t.unread?' <i>'+t.unread+'</i>':'')+'</b><small>'+esc(t.last?.text||L('Открыть переписку','Open conversation'))+'</small></div>').join('');if(!choices.length)content+='<p>'+L('Пока нет сообщений','No messages yet')+'</p>';route='list';}
+    if(w.type==='image')content=w.image?'<img src="'+esc(w.image)+'" alt="'+esc(L('Photo','Photo'))+'">':'<div class="gp-widget-placeholder">'+I('fa-image')+'</div>';
+    if(w.type==='note'){const note=getNotes().find(n=>n.id===w.noteId);content='<span class="gp-widget-heading">'+I('fa-note-sticky')+' '+esc(L('Note','Note'))+'</span><p>'+esc(note?.text||w.text||L('Your little plans','Your little plans'))+'</p>';route='notes';}
+    if(w.type==='messages'){const threads=getThreadList();const choices=w.threadKey&&w.threadKey!=='recent'?threads.filter(t=>t.key===w.threadKey):threads.filter(t=>t.last||t.unread).slice(0,2);content='<span class="gp-widget-heading">'+I('fa-comment-dots')+' '+L('Messages','Messages')+'</span>'+choices.map(t=>'<div class="gp-widget-message"><b>'+esc(t.name)+(t.unread?' <i>'+t.unread+'</i>':'')+'</b><small>'+esc(t.last?.text||L('Open the chat','Open conversation'))+'</small></div>').join('');if(!choices.length)content+='<p>'+L('No messages yet','No messages yet')+'</p>';route='list';}
     if(w.type==='calendar'){
         const today=rpToday(),filter=w.who||'all';
         const all=getCalendarEntries().filter(p=>!p.done&&(filter==='all'||p.who===filter||(filter!=='both'&&p.who==='both')));
         content=calendarWidgetHtml(today,all,lang());
         route='calendar';
     }
-    return '<div class="gp-home-widget gp-widget-'+w.type+(w.wide?' gp-widget-wide':'')+'" data-widget="'+esc(w.id)+'" '+(route?'data-widget-route="'+route+'"':'')+' role="button" tabindex="0">'+content+(state.editing?'<button class="gp-widget-edit" data-edit-widget="'+esc(w.id)+'" aria-label="'+L('Настроить виджет','Edit widget')+'">'+I('fa-pen')+'</button><button class="gp-widget-remove" data-remove-widget="'+esc(w.id)+'" aria-label="'+L('Убрать виджет','Remove widget')+'">'+I('fa-minus')+'</button>':'')+'</div>';
+    return '<div class="gp-home-widget gp-widget-'+w.type+(w.wide?' gp-widget-wide':'')+'" data-widget="'+esc(w.id)+'" '+(route?'data-widget-route="'+route+'"':'')+' role="button" tabindex="0">'+content+(state.editing?'<button class="gp-widget-edit" data-edit-widget="'+esc(w.id)+'" aria-label="'+L('Edit widget','Edit widget')+'">'+I('fa-pen')+'</button><button class="gp-widget-remove" data-remove-widget="'+esc(w.id)+'" aria-label="'+L('Remove widget','Remove widget')+'">'+I('fa-minus')+'</button>':'')+'</div>';
 }
 function closeSheet(shade){
     const home=shade.parentElement;if(!home)return;
@@ -180,7 +180,7 @@ function sheet(home,title,body){
     home.querySelectorAll('.gp-home-sheet-shade').forEach(closeSheet);
     cancelHomeGesture();
     const shade=document.createElement('div');shade.className='gp-home-sheet-shade';shade.returnFocus=returnFocus;
-    shade.innerHTML='<section class="gp-home-sheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><header><b>'+esc(title)+'</b><button data-sheet-close aria-label="'+L('Закрыть','Close')+'">'+I('fa-xmark')+'</button></header>'+body+'</section>';
+    shade.innerHTML='<section class="gp-home-sheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><header><b>'+esc(title)+'</b><button data-sheet-close aria-label="'+L('Close','Close')+'">'+I('fa-xmark')+'</button></header>'+body+'</section>';
     home.appendChild(shade);home.classList.add('gp-home-sheet-open');
     [...home.children].forEach(el=>{el.inert=el!==shade;});
     shade.querySelector('[data-sheet-close]').onclick=()=>closeSheet(shade);
@@ -198,16 +198,16 @@ function sheet(home,title,body){
 }
 function imageAddress(value){
     const raw=String(value||'').trim();if(!raw)return '';
-    if(!/^https?:\/\//i.test(raw)&&!/^\/(?!\/)/.test(raw))throw new Error(L('Вставь ссылку http:// или https:// на картинку','Paste an http:// or https:// image URL'));
+    if(!/^https?:\/\//i.test(raw)&&!/^\/(?!\/)/.test(raw))throw new Error(L('Paste an http:// or https:// image URL','Paste an http:// or https:// image URL'));
     const url=new URL(raw,location.href);
-    if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw new Error(L('Не удалось прочитать ссылку на картинку','Invalid image URL'));
+    if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw new Error(L('Could not read the image URL','Invalid image URL'));
     return raw;
 }
 function loadWidgetImage(src){
     return new Promise((resolve,reject)=>{
-        const img=new Image();const timer=setTimeout(()=>finish(new Error(L('Картинка не загрузилась. Попробуй выбрать файл','Image did not load. Try choosing a file'))),15000);
+        const img=new Image();const timer=setTimeout(()=>finish(new Error(L('The image did not load. Try choosing a file','Image did not load. Try choosing a file'))),15000);
         function finish(error){clearTimeout(timer);img.onload=null;img.onerror=null;error?reject(error):resolve();}
-        img.onload=()=>finish();img.onerror=()=>finish(new Error(L('По этой ссылке нет доступной картинки. Выбери файл или другую ссылку','Image unavailable. Choose a file or another URL')));img.src=src;
+        img.onload=()=>finish();img.onerror=()=>finish(new Error(L('No accessible image at this URL. Choose a file or another URL','Image unavailable. Choose a file or another URL')));img.src=src;
     });
 }
 function widgetEditor(home,h,widget,repaint,api){
@@ -215,17 +215,17 @@ function widgetEditor(home,h,widget,repaint,api){
     const notes=getNotes(),threads=getThreadList();
     const at=h.widgets.findIndex(x=>x.id===w.id),total=h.widgets.length+(at<0?1:0);
     let position=at<0?h.widgets.length:at,previewUrl='';
-    const shade=sheet(home,L('Настроить виджет','Widget settings'),'<div class="gp-home-widget-editor">'+
-    (w.type==='note'?'<label>'+L('Заметка из телефона','Phone note')+'<select id="gp-widget-note"><option value="">'+L('Свой текст','Custom text')+'</option>'+notes.map(n=>'<option value="'+esc(n.id)+'" '+(w.noteId===n.id?'selected':'')+'>'+esc(n.text.slice(0,50))+'</option>').join('')+'</select></label><textarea id="gp-widget-text" rows="4" maxlength="500" placeholder="'+L('Что хочется держать перед глазами?','What would you like to pin?')+'">'+esc(w.text||'')+'</textarea>':'')+
-    (w.type==='messages'?'<label>'+L('Переписка','Conversation')+'<select id="gp-widget-thread"><option value="recent">'+L('Последние сообщения','Recent messages')+'</option>'+threads.map(t=>'<option value="'+esc(t.key)+'" '+(w.threadKey===t.key?'selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select></label>':'')+
-    (w.type==='calendar'?'<label>'+L('Чьи планы','Whose plans')+'<select id="gp-widget-calendar-who">'+[['all','Все','All'],['user','Мои','Mine'],['char','Персонажа','Character'],['both','Совместные','Together']].map(x=>'<option value="'+x[0]+'" '+((w.who||'all')===x[0]?'selected':'')+'>'+L(x[1],x[2])+'</option>').join('')+'</select></label>':'')+
-    (w.type==='image'?'<div class="gp-widget-image-source"><input type="file" accept="image/*" id="gp-widget-file" hidden><button type="button" class="gp-widget-file-button" id="gp-widget-file-pick">'+I('fa-arrow-up-from-bracket')+' '+L('Выбрать файл','Choose a file')+'</button><small id="gp-widget-file-name">'+L('С компьютера или телефона','From your computer or phone')+'</small><label>'+L('Или ссылка на картинку','Or an image URL')+'<input type="url" id="gp-widget-url" placeholder="https://…" value="'+esc(w.image||'')+'"></label><img class="gp-widget-image-preview" id="gp-widget-image-preview" '+(w.image?'src="'+esc(w.image)+'"':'hidden')+' alt="'+L('Предпросмотр картинки','Image preview')+'"></div>':'')+
-    '<label class="gp-widget-size"><input type="checkbox" id="gp-widget-wide" '+(w.wide?'checked':'')+'>'+L('На всю ширину','Full width')+'</label>'+
-    (total>1?'<div class="gp-widget-order"><button type="button" data-widget-shift="-1" aria-label="'+L('Раньше','Move earlier')+'">'+I('fa-arrow-left')+'</button><span data-widget-position aria-live="polite"></span><button type="button" data-widget-shift="1" aria-label="'+L('Позже','Move later')+'">'+I('fa-arrow-right')+'</button></div>':'')+
-    '<button id="gp-widget-save" class="gp-home-primary">'+L('Сохранить','Save')+'</button></div>');
+    const shade=sheet(home,L('Edit widget','Widget settings'),'<div class="gp-home-widget-editor">'+
+    (w.type==='note'?'<label>'+L('Phone note','Phone note')+'<select id="gp-widget-note"><option value="">'+L('Custom text','Custom text')+'</option>'+notes.map(n=>'<option value="'+esc(n.id)+'" '+(w.noteId===n.id?'selected':'')+'>'+esc(n.text.slice(0,50))+'</option>').join('')+'</select></label><textarea id="gp-widget-text" rows="4" maxlength="500" placeholder="'+L('What would you like to pin?','What would you like to pin?')+'">'+esc(w.text||'')+'</textarea>':'')+
+    (w.type==='messages'?'<label>'+L('Talking','Conversation')+'<select id="gp-widget-thread"><option value="recent">'+L('Recent messages','Recent messages')+'</option>'+threads.map(t=>'<option value="'+esc(t.key)+'" '+(w.threadKey===t.key?'selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select></label>':'')+
+    (w.type==='calendar'?'<label>'+L('Whose plans','Whose plans')+'<select id="gp-widget-calendar-who">'+[['all','All','All'],['user','Mine','Mine'],['char','Character','Character'],['both','Shared','Together']].map(x=>'<option value="'+x[0]+'" '+((w.who||'all')===x[0]?'selected':'')+'>'+L(x[1],x[2])+'</option>').join('')+'</select></label>':'')+
+    (w.type==='image'?'<div class="gp-widget-image-source"><input type="file" accept="image/*" id="gp-widget-file" hidden><button type="button" class="gp-widget-file-button" id="gp-widget-file-pick">'+I('fa-arrow-up-from-bracket')+' '+L('Choose a file','Choose a file')+'</button><small id="gp-widget-file-name">'+L('From your computer or phone','From your computer or phone')+'</small><label>'+L('Or an image URL','Or an image URL')+'<input type="url" id="gp-widget-url" placeholder="https://…" value="'+esc(w.image||'')+'"></label><img class="gp-widget-image-preview" id="gp-widget-image-preview" '+(w.image?'src="'+esc(w.image)+'"':'hidden')+' alt="'+L('Image preview','Image preview')+'"></div>':'')+
+    '<label class="gp-widget-size"><input type="checkbox" id="gp-widget-wide" '+(w.wide?'checked':'')+'>'+L('Full width','Full width')+'</label>'+
+    (total>1?'<div class="gp-widget-order"><button type="button" data-widget-shift="-1" aria-label="'+L('Earlier','Move earlier')+'">'+I('fa-arrow-left')+'</button><span data-widget-position aria-live="polite"></span><button type="button" data-widget-shift="1" aria-label="'+L('Later','Move later')+'">'+I('fa-arrow-right')+'</button></div>':'')+
+    '<button id="gp-widget-save" class="gp-home-primary">'+L('Save','Save')+'</button></div>');
     function showPosition(){
         const label=shade.querySelector('[data-widget-position]');
-        if(label)label.textContent=L('Место ','Position ')+(position+1)+L(' из ',' of ')+total;
+        if(label)label.textContent=L('Spot ','Position ')+(position+1)+L(' of ',' of ')+total;
         shade.querySelectorAll('[data-widget-shift]').forEach(b=>{const next=position+Number(b.dataset.widgetShift);b.disabled=next<0||next>=total;});
     }
     shade.querySelectorAll('[data-widget-shift]').forEach(b=>b.onclick=()=>{position=Math.max(0,Math.min(total-1,position+Number(b.dataset.widgetShift)));showPosition();});
@@ -246,14 +246,14 @@ function widgetEditor(home,h,widget,repaint,api){
         };
         urlInput.oninput=()=>{
             fileInput.value='';if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl='';}
-            shade.querySelector('#gp-widget-file-name').textContent=L('С компьютера или телефона','From your computer or phone');
+            shade.querySelector('#gp-widget-file-name').textContent=L('From your computer or phone','From your computer or phone');
             try{const src=imageAddress(urlInput.value);preview.hidden=!src;if(src)preview.src=src;else preview.removeAttribute('src');}
             catch{preview.hidden=true;preview.removeAttribute('src');}
         };
         preview.onerror=()=>{preview.hidden=true;};
     }
     shade.querySelector('#gp-widget-save').onclick=async()=>{
-        const btn=shade.querySelector('#gp-widget-save');btn.disabled=true;btn.textContent=L('Сохраняю…','Saving…');
+        const btn=shade.querySelector('#gp-widget-save');btn.disabled=true;btn.textContent=L('Saving…','Saving…');
         const settings=getSettings();
         try{
             const updated={...w,wide:shade.querySelector('#gp-widget-wide').checked};delete updated.title;
@@ -263,28 +263,28 @@ function widgetEditor(home,h,widget,repaint,api){
             if(w.type==='image'){
                 const file=shade.querySelector('#gp-widget-file').files[0];
                 if(file){
-                    if(file.type&&!file.type.startsWith('image/'))throw new Error(L('Выбери файл с картинкой','Choose an image file'));
+                    if(file.type&&!file.type.startsWith('image/'))throw new Error(L('Choose an image file','Choose an image file'));
                     const prepared=await preparePhotoUpload(file,{maxDimension:1600,quality:.95});
                     updated.image=await persistPhoto(prepared,'widget');
-                }else{updated.image=imageAddress(shade.querySelector('#gp-widget-url').value);if(!updated.image)throw new Error(L('Выбери файл или вставь ссылку на картинку','Choose a file or paste an image URL'));await loadWidgetImage(updated.image);}
+                }else{updated.image=imageAddress(shade.querySelector('#gp-widget-url').value);if(!updated.image)throw new Error(L('Choose a file or paste an image URL','Choose a file or paste an image URL'));await loadWidgetImage(updated.image);}
             }
             if(!shade.isConnected||getSettings()!==settings||settings.homeLayout!==h)return;
             const widgets=h.widgets.filter(x=>x.id!==w.id);
-            if(widgets.length>=8)throw new Error(L('Можно добавить до восьми виджетов','Up to eight widgets'));
+            if(widgets.length>=8)throw new Error(L('Up to eight widgets','Up to eight widgets'));
             widgets.splice(Math.min(position,widgets.length),0,updated);h.widgets=widgets;
             if(at<0||position!==at)placeWidgetInOrder(h,w.id,position);
             state.jumpWidget=w.id;
             save();closeSheet(shade);api.render();
-        }catch(e){if(shade.isConnected){api.toast(String(e?.message||e).slice(0,120),'fa-circle-exclamation');btn.disabled=false;btn.textContent=L('Сохранить','Save');}}
+        }catch(e){if(shade.isConnected){api.toast(String(e?.message||e).slice(0,120),'fa-circle-exclamation');btn.disabled=false;btn.textContent=L('Save','Save');}}
     };
 }
 function homeTools(){
     if(!state.editing)return '';
-    return '<button data-home-action="widgets" aria-label="'+L('Добавить виджет','Add widget')+'">'+I('fa-plus')+'</button>'+
-        (state.editing?'<button data-home-action="edit">'+L('Готово','Done')+'</button>':'');
+    return '<button data-home-action="widgets" aria-label="'+L('Add widget','Add widget')+'">'+I('fa-plus')+'</button>'+
+        (state.editing?'<button data-home-action="edit">'+L('Done','Done')+'</button>':'');
 }
 function widgetGallery(home,h,repaint,api){
-    const shade=sheet(home,L('Добавить виджет','Add a widget'),'<div class="gp-widget-gallery">'+[['image','fa-image','Картинка','Photo'],['note','fa-note-sticky','Заметка','Note'],['messages','fa-comment-dots','Сообщения','Messages'],['calendar','fa-calendar-days','Календарь','Calendar']].filter(x=>isPhoneAppInstalled(({note:'notes',messages:'list',calendar:'calendar'})[x[0]])).map(x=>'<button data-widget-type="'+x[0]+'"><span>'+I(x[1])+'</span><b>'+L(x[2],x[3])+'</b></button>').join('')+'</div>');
+    const shade=sheet(home,L('Add widget','Add a widget'),'<div class="gp-widget-gallery">'+[['image','fa-image','Photo','Photo'],['note','fa-note-sticky','Note','Note'],['messages','fa-comment-dots','Messages','Messages'],['calendar','fa-calendar-days','Calendar','Calendar']].filter(x=>isPhoneAppInstalled(({note:'notes',messages:'list',calendar:'calendar'})[x[0]])).map(x=>'<button data-widget-type="'+x[0]+'"><span>'+I(x[1])+'</span><b>'+L(x[2],x[3])+'</b></button>').join('')+'</div>');
     shade.querySelectorAll('[data-widget-type]').forEach(b=>b.onclick=()=>{closeSheet(shade);widgetEditor(home,h,{id:'widget:'+uid(),type:b.dataset.widgetType,wide:b.dataset.widgetType==='messages'},repaint,api);});
 }
 export function enhancePhoneHome(screen,api){
@@ -311,8 +311,8 @@ export function enhancePhoneHome(screen,api){
         home.classList.toggle('gp-home-editing',state.editing);home.classList.toggle('gp-home-with-widgets',page.widgets.length>0);
         home.innerHTML='<div class="gp-home-tools">'+homeTools()+'</div><div class="gp-home-heading">'+clock+date+'</div><div class="gp-home-stage"><div class="gp-home-grid gp-home-mixed-grid">'+page.items.map(e=>gridItem(e,templates)).join('')+
             (state.editing?page.cells.map((used,cell)=>used?'':'<div class="gp-home-empty-slot" data-home-blank="'+cell+'" data-home-row="'+Math.floor(cell/4)+'" data-home-col="'+(cell%4)+'" style="grid-column:'+(cell%4+1)+';grid-row:'+(Math.floor(cell/4)+1)+'"></div>').join(''):'')+
-            '</div></div><nav class="gp-home-pages" aria-label="'+L('Страницы','Pages')+'">'+all.map((_,i)=>'<button data-home-page="'+i+'" class="'+(i===state.page?'gp-active':'')+'" aria-label="'+L('Страница ','Page ')+(i+1)+'"></button>').join('')+'</nav><div class="gp-home-dock">'+h.dock.map((app,i)=>'<div class="gp-dock-slot" data-home-dock="'+i+'">'+(app?tile(app,templates,true):'<button class="gp-dock-empty" data-pick-dock="'+i+'" aria-label="'+L('Выбрать приложение','Choose an app')+'">'+I('fa-plus')+'</button>')+'</div>').join('')+'</div>'+
-            (openFolder?'<div class="gp-home-folder-shade"><div class="gp-folder-heading"><input data-folder-name maxlength="35" aria-label="'+L('Название папки','Folder name')+'" value="'+esc(openFolder.name)+'"><button data-home-action="closefolder">'+I('fa-xmark')+'</button></div><div class="gp-folder-grid">'+openFolder.apps.map(a=>tile(a,templates)).join('')+'</div>'+(state.editing?'<div class="gp-folder-extract" data-home-extract>'+I('fa-arrow-up-right-from-square')+' '+L('Перетащи сюда, чтобы вынести на главный экран','Drop here to move to the Home screen')+'</div>':'')+'</div>':'');
+            '</div></div><nav class="gp-home-pages" aria-label="'+L('Pages','Pages')+'">'+all.map((_,i)=>'<button data-home-page="'+i+'" class="'+(i===state.page?'gp-active':'')+'" aria-label="'+L('Page ','Page ')+(i+1)+'"></button>').join('')+'</nav><div class="gp-home-dock">'+h.dock.map((app,i)=>'<div class="gp-dock-slot" data-home-dock="'+i+'">'+(app?tile(app,templates,true):'<button class="gp-dock-empty" data-pick-dock="'+i+'" aria-label="'+L('Choose an app','Choose an app')+'">'+I('fa-plus')+'</button>')+'</div>').join('')+'</div>'+
+            (openFolder?'<div class="gp-home-folder-shade"><div class="gp-folder-heading"><input data-folder-name maxlength="35" aria-label="'+L('Folder name','Folder name')+'" value="'+esc(openFolder.name)+'"><button data-home-action="closefolder">'+I('fa-xmark')+'</button></div><div class="gp-folder-grid">'+openFolder.apps.map(a=>tile(a,templates)).join('')+'</div>'+(state.editing?'<div class="gp-folder-extract" data-home-extract>'+I('fa-arrow-up-right-from-square')+' '+L('Drop here to move to the Home screen','Drop here to move to the Home screen')+'</div>':'')+'</div>':'');
         if(resizeGrid())return;bindControls(openFolder);
         if(state.pageTransition){
             const grid=home.querySelector('.gp-home-grid');
@@ -328,7 +328,7 @@ export function enhancePhoneHome(screen,api){
         bindTools();
         home.querySelectorAll('.gp-widget-image>img').forEach(fitWidgetImage);
         home.querySelector('[data-home-action="closefolder"]')?.addEventListener('click',()=>{state.folder='';repaint();});
-        home.querySelector('[data-folder-name]')?.addEventListener('input',e=>{if(folder){folder.name=e.target.value.trim()||L('Папка','Folder');save();}});
+        home.querySelector('[data-folder-name]')?.addEventListener('input',e=>{if(folder){folder.name=e.target.value.trim()||L('Folder','Folder');save();}});
         home.querySelector('[data-folder-name]')?.addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur();});
         home.querySelector('.gp-home-folder-shade')?.addEventListener('click',e=>{if(e.target===e.currentTarget&&!gesture&&Date.now()>=state.suppress){state.folder='';repaint();}});
         home.querySelectorAll('[data-home-page]').forEach(b=>b.onclick=()=>{state.page=Number(b.dataset.homePage);repaint();});
@@ -349,7 +349,7 @@ export function enhancePhoneHome(screen,api){
         home.querySelectorAll('[data-pick-dock]').forEach(b=>b.onclick=()=>pickDock(Number(b.dataset.pickDock)));
     }
     function pickDock(index){
-        const shade=sheet(home,L('Быстрый доступ','Dock apps'),'<div class="gp-dock-picker">'+[...templates.keys()].map(app=>'<button data-dock-choice="'+app+'">'+templates.get(app).querySelector('.gp-app-icon').outerHTML+'<span>'+esc(templates.get(app).querySelector('.gp-app-name').textContent)+'</span></button>').join('')+'</div>');
+        const shade=sheet(home,L('Dock apps','Dock apps'),'<div class="gp-dock-picker">'+[...templates.keys()].map(app=>'<button data-dock-choice="'+app+'">'+templates.get(app).querySelector('.gp-app-icon').outerHTML+'<span>'+esc(templates.get(app).querySelector('.gp-app-name').textContent)+'</span></button>').join('')+'</div>');
         shade.querySelectorAll('[data-dock-choice]').forEach(b=>b.onclick=()=>{dockApp(h,b.dataset.dockChoice,index);closeSheet(shade);api.render();});
     }
     function candidate(e){
@@ -379,7 +379,7 @@ export function enhancePhoneHome(screen,api){
         if(!gesture||gesture.moved)return;gesture.armed=true;state.editing=true;state.suppress=Date.now()+900;
         try{screen.setPointerCapture(gesture.pointerId);gesture.captureTarget=screen;}catch{}
         home.classList.add('gp-home-editing');
-        if(state.folder&&!home.querySelector('[data-home-extract]')){const drop=document.createElement('div');drop.className='gp-folder-extract';drop.dataset.homeExtract='';drop.textContent=L('Перетащи сюда, чтобы вынести на главный экран','Drop here to move to the Home screen');home.querySelector('.gp-home-folder-shade')?.appendChild(drop);}
+        if(state.folder&&!home.querySelector('[data-home-extract]')){const drop=document.createElement('div');drop.className='gp-folder-extract';drop.dataset.homeExtract='';drop.textContent=L('Drop here to move to the Home screen','Drop here to move to the Home screen');home.querySelector('.gp-home-folder-shade')?.appendChild(drop);}
         home.querySelector('.gp-home-tools').innerHTML=homeTools();bindTools();
     }
     function ghost(e){

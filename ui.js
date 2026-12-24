@@ -138,7 +138,7 @@ async function generatePostImage(post, onStatus = null, cancelKey = null) {
     const phoneApp = currentScreen==='thread'?phoneAppForThread(currentThreadKey):phoneAppId(currentScreen);
     const options = await chooseImageRepeat(post, cancelKey, document.getElementById('gp-screen'),
         currentScreen === 'thread' ? 'thread:' + currentThreadKey : currentScreen);
-    if (getMeta() !== owner) { const error = new Error('Генерация отменена'); error.name = 'ImageGenCancelled'; throw error; }
+    if (getMeta() !== owner) { const error = new Error('Generation cancelled'); error.name = 'ImageGenCancelled'; throw error; }
     // The generator saves the result on this exact object in chat metadata.
     // Routing belongs to the request options; copying the post loses the image.
     return requestPostImage(post, onStatus, cancelKey, {...options, phoneApp});
@@ -388,7 +388,7 @@ function createWandButton() {
         item.id = 'gp-wand-open';
         item.className = 'list-group-item flex-container flexGap5 interactable';
         item.tabIndex = 0;
-        item.innerHTML = `<i class="fa-solid fa-mobile-screen-button"></i><span>Телефон</span>`;
+        item.innerHTML = `<i class="fa-solid fa-mobile-screen-button"></i><span>Phone</span>`;
         item.addEventListener('click', () => {
             openPhone();
         });
@@ -409,7 +409,7 @@ export function notifyBankReminders() {
             const key = r.kind + r.id + ':' + ym;
             if (_bankReminded.has(key)) continue;
             _bankReminded.add(key);
-            toast(`${r.overdue ? 'Просрочен платёж' : 'Пора оплатить'}: ${r.name} — ${fmtMoney(r.amount)}`, r.kind === 'loan' ? 'fa-landmark' : 'fa-file-invoice-dollar');
+            toast(`${r.overdue ? 'Payment overdue' : 'Time to pay'}: ${r.name} — ${fmtMoney(r.amount)}`, r.kind === 'loan' ? 'fa-landmark' : 'fa-file-invoice-dollar');
         }
     } catch (e) { /* ignore */ }
 }
@@ -467,10 +467,10 @@ function createPhone() {
     ov.id = 'gp-overlay';
     ov.innerHTML = `
         <div id="gp-phone">
-            <button type="button" class="gp-island" id="gp-close" title="Закрыть телефон" aria-label="Закрыть телефон"><span class="gp-island-close" aria-hidden="true">×</span></button>
+            <button type="button" class="gp-island" id="gp-close" title="Close phone" aria-label="Close phone"><span class="gp-island-close" aria-hidden="true">×</span></button>
             <div class="gp-statusbar">${phoneStatusMarkup(getSettings())}</div>
             <div id="gp-screen"></div>
-            <div class="gp-homebar" title="Закрыть"></div>
+            <div class="gp-homebar" title="Close"></div>
         </div>`;
     document.body.appendChild(ov);
     bindPhoneViewport(ov);
@@ -499,13 +499,13 @@ const SKINS = ['gilded', 'cathedral', 'candy', 'sunflower', 'pomegranate', 'haze
 // Варианты уведомлений. Разметка у всех одна — отличается только оформление,
 // поэтому переключение не трогает ни один из ~40 вызовов toast().
 const TOAST_STYLES = [
-    { id: 'aurora', name: 'Аврора' },
-    { id: 'ring', name: 'Кольцо-таймер' },
-    { id: 'avatar', name: 'Аватар' },
-    { id: 'bubble', name: 'Пузырь' },
-    { id: 'plain', name: 'Чистый текст' },
-    { id: 'timed', name: 'Со временем' },
-    { id: 'editorial', name: 'Редакторский' },
+    { id: 'aurora', name: 'Aurora' },
+    { id: 'ring', name: 'Timer ring' },
+    { id: 'avatar', name: 'Avatar' },
+    { id: 'bubble', name: 'Bubble' },
+    { id: 'plain', name: 'Plain text' },
+    { id: 'timed', name: 'With time' },
+    { id: 'editorial', name: 'Editorial' },
 ];
 const LEGACY_SKINS = { rose: 'sunset', emerald: 'fern', mono: 'lcd' };
 const THEME_INFO = [
@@ -517,18 +517,18 @@ const THEME_INFO = [
     { id: 'haze', name: 'Green Haze', note: 'Neon green glow', colors: ['#3dff6a', '#a3ff5d', '#06140a'] },
     { id: 'castle', name: 'Misty Castle', note: 'Forest fog and stone', colors: ['#9fb5a2', '#c9d8c8', '#2e3a32'] },
     { id: 'stag', name: 'Crimson Stag', note: 'Red heather at dusk', colors: ['#e0405e', '#ff9fb2', '#4a0a18'] },
-    { id: 'liquid', name: 'Жидкое стекло', note: 'Блики, глубина и воздух', colors: ['#a8d7ff', '#b3eedc', '#e9f4ff'] },
-    { id: 'indigo', name: 'Индиго', note: 'Синее сияние', colors: ['#6a8dff', '#9a6aff', '#4aaaff'] },
-    { id: 'quiet', name: 'Тихий', note: 'Графит и роза', colors: ['#e79bb4', '#c9738f', '#2a2927'] },
-    { id: 'sunset', name: 'Закат', note: 'Тёплое стекло', colors: ['#ff8a5f', '#ff5a8c', '#a04a45'] },
-    { id: 'zephyr', name: 'Зефир', note: 'Мягкий kawaii', colors: ['#ff9ec7', '#b79bff', '#8dcfff'] },
+    { id: 'liquid', name: 'Liquid glass', note: 'Light, depth and space', colors: ['#a8d7ff', '#b3eedc', '#e9f4ff'] },
+    { id: 'indigo', name: 'Indigo', note: 'Blue glow', colors: ['#6a8dff', '#9a6aff', '#4aaaff'] },
+    { id: 'quiet', name: 'Quiet', note: 'Graphite and rose', colors: ['#e79bb4', '#c9738f', '#2a2927'] },
+    { id: 'sunset', name: 'Sunset', note: 'Warm glass', colors: ['#ff8a5f', '#ff5a8c', '#a04a45'] },
+    { id: 'zephyr', name: 'Zephyr', note: 'Soft kawaii', colors: ['#ff9ec7', '#b79bff', '#8dcfff'] },
     { id: 'neon', name: 'Neon City', note: 'Cyberpunk', colors: ['#ff2d78', '#00e5ff', '#8d42ff'] },
-    { id: 'noir', name: "Noir d'Or", note: 'Чёрное золото', colors: ['#f0d49a', '#d9ab5e', '#6f5732'] },
-    { id: 'fern', name: 'Fern', note: 'Глубокий лес', colors: ['#a3e08a', '#5cbf8a', '#d5aa55'] },
-    { id: 'lcd', name: 'LCD 3310', note: 'Пиксельное ретро', colors: ['#242e12', '#56642c', '#a7bd5e'] },
+    { id: 'noir', name: "Noir d'Or", note: 'Black gold', colors: ['#f0d49a', '#d9ab5e', '#6f5732'] },
+    { id: 'fern', name: 'Fern', note: 'Deep forest', colors: ['#a3e08a', '#5cbf8a', '#d5aa55'] },
+    { id: 'lcd', name: 'LCD 3310', note: 'Pixel retro', colors: ['#242e12', '#56642c', '#a7bd5e'] },
     { id: 'void', name: 'Void', note: 'True AMOLED', colors: ['#00ff9d', '#00d984', '#303030'] },
-    { id: 'porcelain', name: 'Porcelain', note: 'Светлый день', colors: ['#5a92ff', '#3a7bfd', '#a9c2ff'] },
-    { id: 'minimal', name: 'Минимал', note: 'Строгие грани', colors: ['#8e8e93', '#c7c7cc', '#3a3a3c'] },
+    { id: 'porcelain', name: 'Porcelain', note: 'Bright day', colors: ['#5a92ff', '#3a7bfd', '#a9c2ff'] },
+    { id: 'minimal', name: 'Minimal', note: 'Hard edges', colors: ['#8e8e93', '#c7c7cc', '#3a3a3c'] },
 ];
 
 function hexRgb(hex) {
@@ -919,11 +919,11 @@ export function render() {
         if(channel?.mine){
             bindChannelPolls(screen,channel,api);
             const header=screen.querySelector('.gp-header');
-            if(header&&!header.querySelector('[data-create-poll]')){const button=document.createElement('button');button.type='button';button.className='gp-iconbtn';button.dataset.createPoll='';button.title='Создать опрос';button.setAttribute('aria-label',button.title);button.innerHTML=ic('fa-square-poll-vertical');button.onclick=()=>openChannelPoll(screen,channel,api);header.appendChild(button);}
+            if(header&&!header.querySelector('[data-create-poll]')){const button=document.createElement('button');button.type='button';button.className='gp-iconbtn';button.dataset.createPoll='';button.title='Create poll';button.setAttribute('aria-label',button.title);button.innerHTML=ic('fa-square-poll-vertical');button.onclick=()=>openChannelPoll(screen,channel,api);header.appendChild(button);}
         }
     }
     if(currentScreen==='ignewstory') {
-        const field=document.createElement('label');field.className='gp-field';field.innerHTML='<span>Анонимные вопросы · пусто — выключены</span><input id="gp-st-question-prompt" type="text" maxlength="200" placeholder="Например: Спроси меня о чём-нибудь">';screen.querySelector('#gp-st-publish')?.before(field);
+        const field=document.createElement('label');field.className='gp-field';field.innerHTML='<span>Anonymous questions · empty = off</span><input id="gp-st-question-prompt" type="text" maxlength="200" placeholder="For example: Ask me anything">';screen.querySelector('#gp-st-publish')?.before(field);
     }
     if(currentScreen==='igstory') {
         const story=allStoriesOrdered()[_storyIdx];
@@ -964,8 +964,8 @@ function setHtmlKeepScroll(screen, selector, html) {
 
 function compactNum(value) {
     const n = Number(value) || 0;
-    if (n >= 1000000) return `${(n / 1000000).toFixed(n >= 10000000 ? 0 : 1)}м`;
-    if (n >= 1000) return `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}к`;
+    if (n >= 1000000) return `${(n / 1000000).toFixed(n >= 10000000 ? 0 : 1)}M`;
+    if (n >= 1000) return `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}K`;
     return String(n);
 }
 
@@ -975,8 +975,8 @@ function performanceHtml(post) {
     const delta = Number(p.followerDelta) || 0;
     return `<div class="gp-social-result">
         <div class="gp-social-result-head"><b>${esc(p.label)}</b><span>${ic('fa-eye')} ${compactNum(p.reach)} · <span class="${delta < 0 ? 'gp-social-down' : 'gp-social-up'}">${delta >= 0 ? '+' : ''}${delta}</span> ${ic('fa-user-plus')}</span></div>
-        <div class="gp-sentiment" title="Позитивные ${p.positive}% · нейтральные ${p.neutral}% · негативные ${p.negative}%"><i class="gp-sent-pos" style="width:${p.positive}%"></i><i class="gp-sent-neu" style="width:${p.neutral}%"></i><i class="gp-sent-neg" style="width:${p.negative}%"></i></div>
-        <div class="gp-sentiment-labels"><span>${p.positive}% позитив</span><span>${p.neutral}% нейтр.</span><span>${p.negative}% негатив</span></div>
+        <div class="gp-sentiment" title="Positive ${p.positive}% · neutral ${p.neutral}% · negative ${p.negative}%"><i class="gp-sent-pos" style="width:${p.positive}%"></i><i class="gp-sent-neu" style="width:${p.neutral}%"></i><i class="gp-sent-neg" style="width:${p.negative}%"></i></div>
+        <div class="gp-sentiment-labels"><span>${p.positive}% positive</span><span>${p.neutral}% neutral</span><span>${p.negative}% negative</span></div>
     </div>`;
 }
 
@@ -1017,9 +1017,9 @@ function socialImpactToast(platform, post, addedComments = 0, addedFeed = 0) {
         .filter(r => typeof r.ak === 'string' && r.ak.startsWith('contact:'));
     const names = [...new Set(contacts.map(r => r.author).filter(Boolean))].slice(0, 2);
     const delta = Number(p.followerDelta) || 0;
-    const reaction = names.length ? `${names.join(' и ')} отреагировали` : `${addedComments} новых реакций`;
-    const feed = addedFeed > 0 ? ` · лента +${addedFeed}` : '';
-    toast(`${p.label}: ${reaction} · охват ${compactNum(p.reach)} · ${delta >= 0 ? '+' : ''}${delta} подписчиков${feed}`,
+    const reaction = names.length ? `${names.join(' and ')} reacted` : `${addedComments} new reactions`;
+    const feed = addedFeed > 0 ? ` · feed +${addedFeed}` : '';
+    toast(`${p.label}: ${reaction} · reach ${compactNum(p.reach)} · ${delta >= 0 ? '+' : ''}${delta} followers${feed}`,
         platform === 'twitter' ? 'fa-x-twitter' : 'fa-instagram');
 }
 
@@ -1029,7 +1029,7 @@ function systemsOn() { return getSettings().socialSystems !== false; }
 
 function refreshPostingTaskProgress() {
     const owner=getMeta();
-    checkPostingTasks().then(count=>{if(getMeta()!==owner||!count)return;toast('Прогресс заданий обновлён','fa-check');if(currentScreen==='socialhub')render();}).catch(error=>console.warn('[Phone] posting task check:',error));
+    checkPostingTasks().then(count=>{if(getMeta()!==owner||!count)return;toast('Task progress updated','fa-check');if(currentScreen==='socialhub')render();}).catch(error=>console.warn('[Phone] posting task check:',error));
 }
 
 async function finalizeSocialPost(platform, post, { addedComments = 0, addedFeed = 0 } = {}) {
@@ -1043,7 +1043,7 @@ async function finalizeSocialPost(platform, post, { addedComments = 0, addedFeed
         const event = await maybeGenerateStoryEvent(platform, post);
         if (event) {
             updatePhoneInjection();
-            toast('Новый сюжетный поворот', 'gp-event-sparkles');
+            toast('A new story twist', 'gp-event-sparkles');
             // Не прячем созданный ивент за отдельной иконкой: сразу показываем
             // три варианта ответа и поле собственного действия.
             goto('storyevent');
@@ -1075,22 +1075,22 @@ function renderSocialHub(screen) {
     if (!systemsOn()) {
         screen.innerHTML = `<div class="gp-header gp-thread-header">
             <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
-            <div class="gp-title gp-title-app">Ивенты</div>
+            <div class="gp-title gp-title-app">Events</div>
             <span style="width:32px"></span>
         </div>
         <div class="gp-feed gp-social-hub gp-events-hub">
             <div class="gp-empty">
                 <div class="gp-empty-icon">${ic('gp-event-sparkles')}</div>
-                <div class="gp-empty-text">Подписчики, охваты, репутация, реклама и сюжетные повороты выключены. Посты и комментарии работают как обычно.</div>
+                <div class="gp-empty-text">Followers, reach, reputation, ads and story twists are off. Posts and comments work as usual.</div>
             </div>
-            <button class="gp-save-preset" id="gp-systems-on" type="button">${ic('fa-power-off')} Включить</button>
+            <button class="gp-save-preset" id="gp-systems-on" type="button">${ic('fa-power-off')} Turn on</button>
         </div>`;
         screen.querySelector('#gp-back')?.addEventListener('click', () => goto('home'));
         screen.querySelector('#gp-systems-on')?.addEventListener('click', () => {
             getSettings().socialSystems = true;
             saveSettingsDebounced();
             updatePhoneInjection();
-            toast('Системы включены', 'gp-event-sparkles');
+            toast('Systems on', 'gp-event-sparkles');
             render();
         });
         return;
@@ -1111,60 +1111,60 @@ function renderSocialHub(screen) {
     const ads = s.advertising || { offers: [], active: null, history: [] };
     const recentEvents = s.storyEvents.recent || [];
     screen.innerHTML = `<div class="gp-header gp-thread-header">
-        <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button><div class="gp-title gp-title-app">Ивенты</div>
-        <button class="gp-iconbtn" id="gp-open-journal" title="Журнал памяти">${ic('fa-book-open')}</button>
-        <button class="gp-iconbtn" id="gp-systems-off" title="Выключить системы">${ic('fa-power-off')}</button>
-        ${event ? `<button class="gp-iconbtn gp-event-pulse" data-open-story title="Сюжетный поворот">${ic('gp-event-sparkles')}</button>` : ''}
+        <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button><div class="gp-title gp-title-app">Events</div>
+        <button class="gp-iconbtn" id="gp-open-journal" title="Memory log">${ic('fa-book-open')}</button>
+        <button class="gp-iconbtn" id="gp-systems-off" title="Turn off systems">${ic('fa-power-off')}</button>
+        ${event ? `<button class="gp-iconbtn gp-event-pulse" data-open-story title="Story twist">${ic('gp-event-sparkles')}</button>` : ''}
     </div><div class="gp-feed gp-social-hub gp-events-hub">
-        <div class="gp-events-intro"><span>ТВОЯ ИСТОРИЯ</span><h2>Что будет дальше?</h2><p>Аудитория, новые возможности и повороты сюжета.</p></div>
+        <div class="gp-events-intro"><span>YOUR STORY</span><h2>What happens next?</h2><p>Your audience, new chances and story twists.</p></div>
         <div class="gp-profile-grid">
-            <div class="gp-profile-card"><div>${brand('fa-x-twitter')} Twitter</div><b>${compactNum(s.socialProfiles.twitter.followers)}</b><span>подписчиков · ${esc(repLabelOf(s, 'twitter'))}</span></div>
-            <div class="gp-profile-card"><div>${brand('fa-instagram')} Instagram</div><b>${compactNum(s.socialProfiles.instagram.followers)}</b><span>подписчиков · ${esc(repLabelOf(s, 'instagram'))}</span></div>
+            <div class="gp-profile-card"><div>${brand('fa-x-twitter')} Twitter</div><b>${compactNum(s.socialProfiles.twitter.followers)}</b><span>followers · ${esc(repLabelOf(s, 'twitter'))}</span></div>
+            <div class="gp-profile-card"><div>${brand('fa-instagram')} Instagram</div><b>${compactNum(s.socialProfiles.instagram.followers)}</b><span>followers · ${esc(repLabelOf(s, 'instagram'))}</span></div>
         </div>
-        <section class="gp-social-section gp-ad-section"><h3>Реклама</h3>
+        <section class="gp-social-section gp-ad-section"><h3>Ads</h3>
             ${ads.active
-                ? `<div class="gp-ad-active"><b>${esc(ads.active.brand)} · ${ads.active.platform === 'twitter' ? 'Twitter' : 'Instagram'}</b><span>${esc(ads.active.product)}</span><small>${ads.active.state === 'published' ? `Публикация размещена · ожидается подсчёт реакции и выплата ${fmtMoney(ads.active.payment)}` : `Следующая публикация в этой соцсети станет рекламной · ${fmtMoney(ads.active.payment)}`}</small></div>`
+                ? `<div class="gp-ad-active"><b>${esc(ads.active.brand)} · ${ads.active.platform === 'twitter' ? 'Twitter' : 'Instagram'}</b><span>${esc(ads.active.product)}</span><small>${ads.active.state === 'published' ? `Post is up · waiting to count reactions and pay ${fmtMoney(ads.active.payment)}` : `Your next post on this app will be an ad · ${fmtMoney(ads.active.payment)}`}</small></div>`
                 : `${(ads.offers || []).length
-                    ? (ads.offers || []).map(a => `<div class="gp-ad-card gp-ad-${esc(a.risk)}"><div><b>${esc(a.title)}</b><span>${esc(a.product)}</span><small>${esc(a.brief)} · ${fmtMoney(a.payment)}</small></div><div class="gp-ad-actions"><button class="gp-ad-accept" data-ad-accept="${esc(a.id)}">${ic('fa-check')} Взять</button><button class="gp-ad-decline" data-ad-decline="${esc(a.id)}" title="Отклонить">${ic('fa-xmark')}</button></div></div>`).join('')
-                    : `<div class="gp-event-empty"><b>Пока без предложений</b><span>Найди бренды и коллаборации, которые подходят твоей истории.</span></div>`}
-                   <button class="gp-event-generate" id="gp-ad-generate" ${genBusy ? 'disabled' : ''}>${genBusy ? ic('fa-spinner fa-spin') : ic('fa-wand-magic-sparkles')} ${(ads.offers || []).length ? 'Обновить предложения' : 'Найти предложения'}</button>`}
+                    ? (ads.offers || []).map(a => `<div class="gp-ad-card gp-ad-${esc(a.risk)}"><div><b>${esc(a.title)}</b><span>${esc(a.product)}</span><small>${esc(a.brief)} · ${fmtMoney(a.payment)}</small></div><div class="gp-ad-actions"><button class="gp-ad-accept" data-ad-accept="${esc(a.id)}">${ic('fa-check')} Take it</button><button class="gp-ad-decline" data-ad-decline="${esc(a.id)}" title="Decline">${ic('fa-xmark')}</button></div></div>`).join('')
+                    : `<div class="gp-event-empty"><b>No offers yet</b><span>Find brands and collabs that fit your story.</span></div>`}
+                   <button class="gp-event-generate" id="gp-ad-generate" ${genBusy ? 'disabled' : ''}>${genBusy ? ic('fa-spinner fa-spin') : ic('fa-wand-magic-sparkles')} ${(ads.offers || []).length ? 'Refresh offers' : 'Find offers'}</button>`}
         </section>
         <section class="gp-social-section gp-events-section">
-            <h3>Сюжетные повороты</h3>
+            <h3>Story twists</h3>
             ${event
                 ? `<button class="gp-event-banner" data-open-story><span>${ic('gp-event-sparkles')}</span><div><b>${esc(event.title)}</b><small>${esc(event.hook)}</small></div>${ic('fa-chevron-right')}</button>`
-                : `<div class="gp-event-empty"><b>У истории есть продолжение</b><span>Три возможных поворота — выбери тот, который хочется прожить.</span></div>
+                : `<div class="gp-event-empty"><b>The story goes on</b><span>Three possible twists. Pick the one you want to live.</span></div>
                    <button class="gp-event-generate" id="gp-event-generate" ${!genBusy ? '' : 'disabled'}>
                        ${genBusy ? ic('fa-spinner fa-spin') : ic('fa-wand-magic-sparkles')}
-                       Найти сюжетный поворот
+                       Find a story twist
                    </button>`}
-            ${recentEvents.length ? `<div class="gp-event-history"><small>Архив</small>${recentEvents.slice(0, 8).map(e => `<button data-story-result="${esc(e.id)}" ${e.state === 'declined' ? 'disabled' : ''}><i class="fa-solid ${e.state === 'declined' ? 'fa-ban' : 'fa-check'}"></i><span><b>${esc(e.title)}</b><small>${esc(e.state === 'declined' ? 'отклонён' : 'нажми, чтобы прочитать итог')}</small></span>${e.state === 'declined' ? '' : ic('fa-chevron-right')}</button>`).join('')}</div>` : ''}
+            ${recentEvents.length ? `<div class="gp-event-history"><small>Archive</small>${recentEvents.slice(0, 8).map(e => `<button data-story-result="${esc(e.id)}" ${e.state === 'declined' ? 'disabled' : ''}><i class="fa-solid ${e.state === 'declined' ? 'fa-ban' : 'fa-check'}"></i><span><b>${esc(e.title)}</b><small>${esc(e.state === 'declined' ? 'declined' : 'tap to read the outcome')}</small></span>${e.state === 'declined' ? '' : ic('fa-chevron-right')}</button>`).join('')}</div>` : ''}
         </section>
-        <section class="gp-social-section gp-posting-section"><h3>Твои задания <small>${tasks.length}</small></h3><div class="gp-posting-actions"><button type="button" id="gp-tasks-generate" ${genBusy?'disabled':''}>${ic(genBusy?'fa-spinner fa-spin':'gp-event-sparkles')} ${tasks.length?'Новые идеи':'Подобрать по сюжету'}</button>${tasks.length?'<button type="button" id="gp-tasks-check" '+(postingTaskBusy()?'disabled':'')+'>'+ic(postingTaskBusy()?'fa-spinner fa-spin':'fa-check')+' Проверить</button>':''}</div>${tasks.length?'<p class="gp-events-no-tasks">Засчитываются новые публикации после создания задания.</p>':''}${tasks.map(t => `<div class="gp-task-card"><div><button type="button" class="gp-task-title" data-task-detail="${esc(t.id)}">${esc(t.title)}</button><small class="gp-task-platform">${esc(postingPlatformName(t.platform))}</small><span>${esc(t.text)}</span></div><div class="gp-task-count"><strong>${Math.min(t.progress, t.goal)}/${t.goal}</strong><button type="button" data-task-dismiss="${esc(t.id)}" aria-label="Убрать задание">×</button></div><i><em style="width:${Math.round(Math.min(1, t.progress / t.goal) * 100)}%"></em></i></div>`).join('')||'<p class="gp-events-no-tasks">Подберём идеи под события и интересы твоего персонажа.</p>'}${s.postingTasks.completed.length?'<details class="gp-tasks-completed"><summary>Выполнено · '+s.postingTasks.completed.length+'</summary>'+s.postingTasks.completed.slice(-5).reverse().map(t=>'<div>'+ic('fa-check')+' '+esc(t.title)+'</div>').join('')+'</details>':''}</section>
+        <section class="gp-social-section gp-posting-section"><h3>Your tasks <small>${tasks.length}</small></h3><div class="gp-posting-actions"><button type="button" id="gp-tasks-generate" ${genBusy?'disabled':''}>${ic(genBusy?'fa-spinner fa-spin':'gp-event-sparkles')} ${tasks.length?'New ideas':'Suggest from the story'}</button>${tasks.length?'<button type="button" id="gp-tasks-check" '+(postingTaskBusy()?'disabled':'')+'>'+ic(postingTaskBusy()?'fa-spinner fa-spin':'fa-check')+' Check</button>':''}</div>${tasks.length?'<p class="gp-events-no-tasks">Only new posts made after the task was created count.</p>':''}${tasks.map(t => `<div class="gp-task-card"><div><button type="button" class="gp-task-title" data-task-detail="${esc(t.id)}">${esc(t.title)}</button><small class="gp-task-platform">${esc(postingPlatformName(t.platform))}</small><span>${esc(t.text)}</span></div><div class="gp-task-count"><strong>${Math.min(t.progress, t.goal)}/${t.goal}</strong><button type="button" data-task-dismiss="${esc(t.id)}" aria-label="Remove task">×</button></div><i><em style="width:${Math.round(Math.min(1, t.progress / t.goal) * 100)}%"></em></i></div>`).join('')||'<p class="gp-events-no-tasks">We\'ll find ideas that fit your character\'s events and interests.</p>'}${s.postingTasks.completed.length?'<details class="gp-tasks-completed"><summary>Done · '+s.postingTasks.completed.length+'</summary>'+s.postingTasks.completed.slice(-5).reverse().map(t=>'<div>'+ic('fa-check')+' '+esc(t.title)+'</div>').join('')+'</details>':''}</section>
     </div>`;
     screen.querySelector('#gp-back')?.addEventListener('click', () => goto('home'));
     screen.querySelector('#gp-tasks-generate')?.addEventListener('click',async()=>{
         if(genBusy)return;genBusy=true;render();const owner=getMeta();
-        try{await createPostingTasks();if(getMeta()===owner)toast('Новые идеи готовы','gp-event-sparkles');}catch(error){if(getMeta()===owner)toast(error.message,'fa-circle-exclamation');}finally{genBusy=false;if(getMeta()===owner&&currentScreen==='socialhub')render();}
+        try{await createPostingTasks();if(getMeta()===owner)toast('New ideas are ready','gp-event-sparkles');}catch(error){if(getMeta()===owner)toast(error.message,'fa-circle-exclamation');}finally{genBusy=false;if(getMeta()===owner&&currentScreen==='socialhub')render();}
     });
     screen.querySelector('#gp-tasks-check')?.addEventListener('click',async()=>{
         if(postingTaskBusy())return;const owner=getMeta(),pending=checkPostingTasks();render();
-        try{const count=await pending;if(getMeta()===owner)toast(count?'Прогресс заданий обновлён':'Подходящих новых публикаций пока нет',count?'fa-check':'fa-circle-info');}catch(error){if(getMeta()===owner)toast(error.message,'fa-circle-exclamation');}finally{if(getMeta()===owner&&currentScreen==='socialhub')render();}
+        try{const count=await pending;if(getMeta()===owner)toast(count?'Task progress updated':'No matching new posts yet',count?'fa-check':'fa-circle-info');}catch(error){if(getMeta()===owner)toast(error.message,'fa-circle-exclamation');}finally{if(getMeta()===owner&&currentScreen==='socialhub')render();}
     });
     screen.querySelectorAll('[data-task-dismiss]').forEach(b=>b.onclick=()=>{dismissPostingTask(b.dataset.taskDismiss);render();});
     screen.querySelectorAll('[data-task-detail]').forEach(b=>b.onclick=()=>{
         const task=tasks.find(t=>t.id===b.dataset.taskDetail);if(!task)return;
-        openPhoneSheet(screen,task.title,'<div class="gp-group-composer"><p>'+esc(task.text)+'</p><b>Что засчитывается</b><p>'+esc(task.criterion)+'</p><small>'+esc(postingPlatformName(task.platform))+' · '+task.progress+'/'+task.goal+' новых публикаций</small>'+(task.matches||[]).map(m=>'<blockquote>'+esc(m.evidence)+'</blockquote>').join('')+'</div>','socialhub');
+        openPhoneSheet(screen,task.title,'<div class="gp-group-composer"><p>'+esc(task.text)+'</p><b>What counts</b><p>'+esc(task.criterion)+'</p><small>'+esc(postingPlatformName(task.platform))+' · '+task.progress+'/'+task.goal+' new posts</small>'+(task.matches||[]).map(m=>'<blockquote>'+esc(m.evidence)+'</blockquote>').join('')+'</div>','socialhub');
     });
     screen.querySelector('#gp-open-journal')?.addEventListener('click', () => goto('socialjournal'));
     screen.querySelector('#gp-systems-off')?.addEventListener('click', () => {
         getSettings().socialSystems = false;
         saveSettingsDebounced();
         updatePhoneInjection();
-        toast('Системы выключены', 'fa-power-off');
+        toast('Systems off', 'fa-power-off');
         render();
     });
-    screen.querySelectorAll('[data-ad-accept]').forEach(b => b.addEventListener('click', () => { acceptAdOffer(b.getAttribute('data-ad-accept')); toast('Рекламное задание принято', 'fa-star'); render(); }));
+    screen.querySelectorAll('[data-ad-accept]').forEach(b => b.addEventListener('click', () => { acceptAdOffer(b.getAttribute('data-ad-accept')); toast('Ad brief accepted', 'fa-star'); render(); }));
     screen.querySelectorAll('[data-ad-decline]').forEach(b => b.addEventListener('click', () => { declineAdOffer(b.getAttribute('data-ad-decline')); render(); }));
     screen.querySelector('#gp-ad-generate')?.addEventListener('click', async () => {
         if (genBusy) return;
@@ -1172,10 +1172,10 @@ function renderSocialHub(screen) {
         render();
         try {
             const offers = await generateAdvertisingOffers();
-            toast(offers.length ? `Новых предложений: ${offers.length}` : 'Модель не вернула подходящих предложений', offers.length ? 'fa-star' : 'fa-circle-exclamation');
+            toast(offers.length ? `New offers: ${offers.length}` : 'The model returned no suitable offers', offers.length ? 'fa-star' : 'fa-circle-exclamation');
         } catch (e) {
             console.error('[GlassPhone] advertising offers failed:', e);
-            toast('Ошибка генерации рекламных предложений', 'fa-circle-exclamation');
+            toast('Failed to generate ad offers', 'fa-circle-exclamation');
         } finally {
             genBusy = false;
             if (currentScreen === 'socialhub') render();
@@ -1191,14 +1191,14 @@ function renderSocialHub(screen) {
             const created = await maybeGenerateStoryEvent('phone', null, { force: true });
             if (created) {
                 updatePhoneInjection();
-                toast('Сюжетный ивент создан', 'gp-event-sparkles');
+                toast('Story event created', 'gp-event-sparkles');
                 goto('storyevent');
                 return;
             }
-            toast('Не удалось собрать ивент из контекста', 'fa-circle-exclamation');
+            toast('Failed to build an event from context', 'fa-circle-exclamation');
         } catch (e) {
             console.error('[GlassPhone] manual story event failed:', e);
-            toast('Ошибка генерации ивента', 'fa-circle-exclamation');
+            toast('Event generation error', 'fa-circle-exclamation');
         } finally {
             genBusy = false;
             if (currentScreen === 'socialhub') render();
@@ -1214,23 +1214,23 @@ function renderStoryEvent(screen) {
     const alternatives = Array.isArray(event.alternatives) && event.alternatives.length ? event.alternatives : [event];
     const choosingEvent = !waiting && alternatives.length > 1 && event.selectedAlternative == null;
     if (choosingEvent) {
-        screen.innerHTML = `<div class="gp-header gp-thread-header"><button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button><div class="gp-title gp-title-app">Выбрать ивент</div></div><div class="gp-feed gp-story-screen"><div class="gp-story-card">
-            <div class="gp-story-kicker">${ic('gp-event-sparkles')} Три возможных поворота</div><h2>Какую нить вплести в историю?</h2><p class="gp-story-hook">Выбери сам ивент. Следующим экраном появятся варианты реакции на него.</p>
+        screen.innerHTML = `<div class="gp-header gp-thread-header"><button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button><div class="gp-title gp-title-app">Pick an event</div></div><div class="gp-feed gp-story-screen"><div class="gp-story-card">
+            <div class="gp-story-kicker">${ic('gp-event-sparkles')} Three possible twists</div><h2>Which thread goes into the story?</h2><p class="gp-story-hook">Pick the event. The next screen shows ways to react to it.</p>
             <div class="gp-story-choices">${alternatives.map((a, i) => `<button data-select-event="${i}"><b>${esc(a.title)}</b><span>${esc(a.hook)}</span></button>`).join('')}</div>
-            <div class="gp-story-foot"><button id="gp-event-later">Не сейчас</button><button id="gp-event-decline">Отклонить все</button></div>
+            <div class="gp-story-foot"><button id="gp-event-later">Not now</button><button id="gp-event-decline">Decline all</button></div>
         </div></div>`;
         screen.querySelector('#gp-back')?.addEventListener('click', () => goto('socialhub'));
         screen.querySelectorAll('[data-select-event]').forEach(b => b.addEventListener('click', () => {
             if (selectStoryEvent(Number(b.getAttribute('data-select-event')))) render();
         }));
         screen.querySelector('#gp-event-later')?.addEventListener('click', () => { deferEvent(); goto('socialhub'); });
-        screen.querySelector('#gp-event-decline')?.addEventListener('click', () => { if (confirm('Отклонить все предложенные сюжетные повороты?')) { declineEvent(); updatePhoneInjection(); goto('socialhub'); } });
+        screen.querySelector('#gp-event-decline')?.addEventListener('click', () => { if (confirm('Decline all offered story twists?')) { declineEvent(); updatePhoneInjection(); goto('socialhub'); } });
         return;
     }
-    screen.innerHTML = `<div class="gp-header gp-thread-header"><button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button><div class="gp-title gp-title-app">Сюжетный поворот</div></div><div class="gp-feed gp-story-screen"><div class="gp-story-card">
-        <div class="gp-story-kicker">${ic('gp-event-sparkles')} ${esc(event.urgency === 'immediate' ? 'Срочно' : 'Новая нить истории')}</div><h2>${esc(event.title)}</h2><p class="gp-story-hook">${esc(event.hook)}</p>
+    screen.innerHTML = `<div class="gp-header gp-thread-header"><button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button><div class="gp-title gp-title-app">Story twist</div></div><div class="gp-feed gp-story-screen"><div class="gp-story-card">
+        <div class="gp-story-kicker">${ic('gp-event-sparkles')} ${esc(event.urgency === 'immediate' ? 'Urgent' : 'A new story thread')}</div><h2>${esc(event.title)}</h2><p class="gp-story-hook">${esc(event.hook)}</p>
         ${event.openingMessage ? `<blockquote>${esc(event.openingMessage)}</blockquote>` : ''}${event.involvedActors?.length ? `<div class="gp-story-actors">${event.involvedActors.map(a => `<span>${ic('fa-user')} ${esc(a)}</span>`).join('')}</div>` : ''}
-        ${waiting ? `<div class="gp-story-result"><b>${ic('fa-circle-check')} Решение принято</b><p>${esc(event.immediateResult)}</p>${event.state === 'waiting_rp' ? '<small>Продолжение естественно появится в основном RP.</small>' : ''}</div>` : `<div class="gp-story-choices">${event.choices.map((c, i) => `<button data-event-choice="${i}"><b>${esc(c.label)}</b><span>${esc(c.text)}</span></button>`).join('')}<button id="gp-custom-toggle"><b>${ic('fa-pen')} Свой ответ</b><span>Написать собственное действие или реплику</span></button></div><div class="gp-story-custom" id="gp-story-custom" hidden><textarea id="gp-story-text" rows="4" maxlength="1000" placeholder="Что вы отвечаете или делаете?"></textarea><button class="gp-primary" id="gp-story-send">Продолжить</button></div><div class="gp-story-foot"><button id="gp-event-later">Не сейчас</button><button id="gp-event-decline">Отклонить</button></div>`}
+        ${waiting ? `<div class="gp-story-result"><b>${ic('fa-circle-check')} Decision made</b><p>${esc(event.immediateResult)}</p>${event.state === 'waiting_rp' ? '<small>What happens next will show up naturally in the main RP.</small>' : ''}</div>` : `<div class="gp-story-choices">${event.choices.map((c, i) => `<button data-event-choice="${i}"><b>${esc(c.label)}</b><span>${esc(c.text)}</span></button>`).join('')}<button id="gp-custom-toggle"><b>${ic('fa-pen')} Your own answer</b><span>Write your own action or line</span></button></div><div class="gp-story-custom" id="gp-story-custom" hidden><textarea id="gp-story-text" rows="4" maxlength="1000" placeholder="What do you say or do?"></textarea><button class="gp-primary" id="gp-story-send">Continue</button></div><div class="gp-story-foot"><button id="gp-event-later">Not now</button><button id="gp-event-decline">Decline</button></div>`}
     </div></div>`;
     screen.querySelector('#gp-back')?.addEventListener('click', () => goto('socialhub'));
     const resolve = async choice => {
@@ -1239,17 +1239,17 @@ function renderStoryEvent(screen) {
         screen.querySelectorAll('button, textarea').forEach(el => { el.disabled = true; });
         const loading = document.createElement('div');
         loading.className = 'gp-story-loading';
-        loading.innerHTML = `<div>${ic('fa-spinner fa-spin')}</div><b>История меняется…</b><span>Ждём итог и последствия выбранного ответа</span>`;
+        loading.innerHTML = `<div>${ic('fa-spinner fa-spin')}</div><b>The story is changing…</b><span>Waiting for the outcome of your choice</span>`;
         screen.appendChild(loading);
-        try { const outcome = await resolveStoryEvent(choice); if (outcome) { await logSocialToChat(`[Сюжетный поворот из соцсети] ${event.hook} ${getUserName()}: «${outcome.choice.text}». Результат: ${outcome.event.immediateResult}`); updatePhoneInjection(); toast('Выбор изменил историю', 'gp-event-sparkles'); selectedStoryEventId = outcome.event.id; currentScreen = 'storyresult'; } }
-        catch (e) { console.error('[GlassPhone] story event failed:', e); toast('Не удалось продолжить событие', 'fa-circle-exclamation'); }
+        try { const outcome = await resolveStoryEvent(choice); if (outcome) { await logSocialToChat(`[Story twist from social media] ${event.hook} ${getUserName()}: «${outcome.choice.text}”. Result: ${outcome.event.immediateResult}`); updatePhoneInjection(); toast('Your choice changed the story', 'gp-event-sparkles'); selectedStoryEventId = outcome.event.id; currentScreen = 'storyresult'; } }
+        catch (e) { console.error('[GlassPhone] story event failed:', e); toast('Failed to continue the event', 'fa-circle-exclamation'); }
         finally { genBusy = false; render(); }
     };
     screen.querySelectorAll('[data-event-choice]').forEach(b => b.addEventListener('click', () => resolve(event.choices[Number(b.getAttribute('data-event-choice'))])));
     screen.querySelector('#gp-custom-toggle')?.addEventListener('click', () => { const el = screen.querySelector('#gp-story-custom'); el.hidden = !el.hidden; screen.querySelector('#gp-story-text')?.focus(); });
-    screen.querySelector('#gp-story-send')?.addEventListener('click', () => { const text = screen.querySelector('#gp-story-text')?.value.trim(); if (text) resolve({ label: 'Свой ответ', intent: 'custom', text, custom: true }); });
+    screen.querySelector('#gp-story-send')?.addEventListener('click', () => { const text = screen.querySelector('#gp-story-text')?.value.trim(); if (text) resolve({ label: 'Custom reply', intent: 'custom', text, custom: true }); });
     screen.querySelector('#gp-event-later')?.addEventListener('click', () => { deferEvent(); goto('socialhub'); });
-    screen.querySelector('#gp-event-decline')?.addEventListener('click', () => { if (confirm('Отклонить этот сюжетный поворот?')) { declineEvent(); updatePhoneInjection(); goto('socialhub'); } });
+    screen.querySelector('#gp-event-decline')?.addEventListener('click', () => { if (confirm('Decline this story twist?')) { declineEvent(); updatePhoneInjection(); goto('socialhub'); } });
 }
 
 function renderStoryResult(screen) {
@@ -1260,18 +1260,18 @@ function renderStoryResult(screen) {
     const shift = event.audienceShift || {};
     const reactions = event.botReactions || [];
     const relations = event.relationshipSignals || [];
-    screen.innerHTML = `<div class="gp-header gp-thread-header"><button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button><div class="gp-title gp-title-app">Итог ивента</div></div>
+    screen.innerHTML = `<div class="gp-header gp-thread-header"><button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button><div class="gp-title gp-title-app">Event result</div></div>
     <div class="gp-feed gp-story-screen"><article class="gp-story-card gp-story-summary">
-        <div class="gp-story-kicker">${ic(event.state === 'failed' ? 'fa-triangle-exclamation' : 'fa-circle-check')} ${event.state === 'failed' ? 'Неудачный исход' : 'Ивент завершён'}</div>
+        <div class="gp-story-kicker">${ic(event.state === 'failed' ? 'fa-triangle-exclamation' : 'fa-circle-check')} ${event.state === 'failed' ? 'Bad outcome' : 'Event finished'}</div>
         <h2>${esc(event.title)}</h2><p class="gp-story-hook">${esc(event.hook)}</p>
-        ${decision ? `<section><h3>Твой выбор</h3><blockquote><b>${esc(decision.label)}</b><br>${esc(decision.text)}</blockquote></section>` : ''}
-        <section><h3>Итог</h3><p>${esc(event.immediateResult || event.recap || 'Ивент завершён.')}</p></section>
-        ${reactions.length ? `<section><h3>Реакции</h3><div class="gp-result-reactions">${reactions.map(r => `<div class="gp-result-reaction gp-sent-${esc(r.sentiment)}"><b>${esc(r.author || 'Аккаунт')}</b><small>${esc(r.channel)}</small><p>${esc(r.text)}</p></div>`).join('')}</div></section>` : ''}
-        ${(shift.positive || shift.neutral || shift.negative) ? `<section><h3>Сдвиг аудитории</h3><div class="gp-result-stats"><span class="gp-social-up">+${Number(shift.positive) || 0} позитив</span><span>+${Number(shift.neutral) || 0} нейтр.</span><span class="gp-social-down">+${Number(shift.negative) || 0} негатив</span></div>${event.followerModifier && event.followerModifier !== 1 ? `<small>Модификатор подписчиков: ×${esc(event.followerModifier)}</small>` : ''}</section>` : ''}
-        ${relations.length ? `<section><h3>Отношения</h3>${relations.map(r => `<div class="gp-result-note"><b>${esc(r.actor)}</b><small>${esc(r.direction)}</small><p>${esc(r.reason)}</p></div>`).join('')}</section>` : ''}
-        ${event.rpConsequence ? `<section><h3>Последствие в RP</h3><div class="gp-result-note"><b>${esc(event.rpConsequence.actors?.join(', ') || 'Следующая сцена')}</b><small>${esc(event.rpConsequence.urgency)}</small><p>${esc(event.rpConsequence.summary)}</p></div></section>` : ''}
-        ${event.nextHook ? `<section><h3>Следующий крючок</h3><p>${esc(event.nextHook)}</p></section>` : ''}
-        <div class="gp-story-foot"><button id="gp-result-archive">Вернуться в архив</button></div>
+        ${decision ? `<section><h3>Your choice</h3><blockquote><b>${esc(decision.label)}</b><br>${esc(decision.text)}</blockquote></section>` : ''}
+        <section><h3>Result</h3><p>${esc(event.immediateResult || event.recap || 'Event finished.')}</p></section>
+        ${reactions.length ? `<section><h3>Reactions</h3><div class="gp-result-reactions">${reactions.map(r => `<div class="gp-result-reaction gp-sent-${esc(r.sentiment)}"><b>${esc(r.author || 'Account')}</b><small>${esc(r.channel)}</small><p>${esc(r.text)}</p></div>`).join('')}</div></section>` : ''}
+        ${(shift.positive || shift.neutral || shift.negative) ? `<section><h3>Audience shift</h3><div class="gp-result-stats"><span class="gp-social-up">+${Number(shift.positive) || 0} positive</span><span>+${Number(shift.neutral) || 0} neutral</span><span class="gp-social-down">+${Number(shift.negative) || 0} negative</span></div>${event.followerModifier && event.followerModifier !== 1 ? `<small>Follower modifier: ×${esc(event.followerModifier)}</small>` : ''}</section>` : ''}
+        ${relations.length ? `<section><h3>Relationships</h3>${relations.map(r => `<div class="gp-result-note"><b>${esc(r.actor)}</b><small>${esc(r.direction)}</small><p>${esc(r.reason)}</p></div>`).join('')}</section>` : ''}
+        ${event.rpConsequence ? `<section><h3>What it changes in the RP</h3><div class="gp-result-note"><b>${esc(event.rpConsequence.actors?.join(', ') || 'Next scene')}</b><small>${esc(event.rpConsequence.urgency)}</small><p>${esc(event.rpConsequence.summary)}</p></div></section>` : ''}
+        ${event.nextHook ? `<section><h3>Next hook</h3><p>${esc(event.nextHook)}</p></section>` : ''}
+        <div class="gp-story-foot"><button id="gp-result-archive">Back to the archive</button></div>
     </article></div>`;
     const back = () => goto('socialhub');
     screen.querySelector('#gp-back')?.addEventListener('click', back);
@@ -1281,9 +1281,9 @@ function renderStoryResult(screen) {
 function renderSocialJournal(screen) {
     currentScreen = 'socialjournal';
     const entries = getSocialJournalEntries();
-    screen.innerHTML = `<div class="gp-header gp-thread-header"><button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button><div class="gp-title gp-title-app">Журнал памяти</div></div>
-    <div class="gp-feed gp-journal-screen"><div class="gp-journal-info">${ic('fa-brain')} Здесь показаны скрытые записи, которые действительно добавлены в историю чата и доступны боту и саммарайзеру.</div>
-    ${entries.length ? entries.map(e => `<article class="gp-journal-entry"><div><b>Запись #${e.index + 1}</b><small>${esc(e.time)}</small></div>${e.image ? `<img src="${esc(e.image)}" alt="Фото из записи" data-zoom>` : ''}<p>${esc(e.text)}</p></article>`).join('') : `<div class="gp-event-empty"><b>Журнал пока пуст</b><span>Новые посты, комментарии, ответы и итоги ивентов появятся здесь после записи в чат.</span></div>`}</div>`;
+    screen.innerHTML = `<div class="gp-header gp-thread-header"><button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button><div class="gp-title gp-title-app">Memory log</div></div>
+    <div class="gp-feed gp-journal-screen"><div class="gp-journal-info">${ic('fa-brain')} These are the hidden entries actually added to the chat history, which the bot and the summarizer can see.</div>
+    ${entries.length ? entries.map(e => `<article class="gp-journal-entry"><div><b>Entry #${e.index + 1}</b><small>${esc(e.time)}</small></div>${e.image ? `<img src="${esc(e.image)}" alt="Photo from the entry" data-zoom>` : ''}<p>${esc(e.text)}</p></article>`).join('') : `<div class="gp-event-empty"><b>The log is empty</b><span>New posts, comments, replies and event results show up here once they're written to the chat.</span></div>`}</div>`;
     screen.querySelector('#gp-back')?.addEventListener('click', () => goto('socialhub'));
 }
 
@@ -1351,11 +1351,11 @@ function lockNotifications() {
     try{
         for(const call of isPhoneAppInstalled('phone')?getCalls().history:[]){
             if(call.direction!=='in'||!['ringing','missed','declined'].includes(call.status)||(!call.unread&&call.status!=='ringing'))continue;
-            out.push({icon:'fa-phone',time:call.id,title:call.status==='ringing'?'Входящий звонок':'Пропущенный звонок',
+            out.push({icon:'fa-phone',time:call.id,title:call.status==='ringing'?'Incoming call':'Missed call',
                 text:(getThread(call.key)?.name||call.name)+(call.reason?' · '+call.reason:''),go:()=>openPhone('call:'+call.id)});
         }
         for(const match of tinderEnabled()?getMatches():[])if(!match.opened)
-            out.push({icon:'fa-fire',time:match.id,title:'Tinder',text:'Новый мэтч · '+match.name,go:()=>{markMatchOpened(match.id);_tinProfileId=match.id;goto('tinprofile');}});
+            out.push({icon:'fa-fire',time:match.id,title:'Tinder',text:'New match · '+match.name,go:()=>{markMatchOpened(match.id);_tinProfileId=match.id;goto('tinprofile');}});
     }catch(_error){/* Optional calls / matches. */}
     try {
         for (const thread of isPhoneAppInstalled('ig') ? igThreads() : []) {
@@ -1363,7 +1363,7 @@ function lockNotifications() {
             if (!count) continue;
             const last = thread.messages.filter(message => message.dir === 'in' && !message.read).at(-1);
             out.push({ icon: 'fa-instagram', time:last?.id||last?.at, title: 'Instagram · ' + igPerson(thread).name,
-                text: last?.text || (last?.share?.app === 'msg' ? 'Пересланные сообщения' : last?.share?.text || 'Публикация'), count,
+                text: last?.text || (last?.share?.app === 'msg' ? 'Forwarded messages' : last?.share?.text || 'Post'), count,
                 go: () => { currentIgDmThread = canonicalIgThreadId(thread.id); goto('igdm'); } });
         }
         const activity = (isPhoneAppInstalled('ig') ? getInstagram().activity : []).filter(event => !event.read && event.kind !== 'dm');
@@ -1393,7 +1393,7 @@ function lockNotifications() {
             out.push({
                 icon: phoneAppForThread(t.key)==='tinder'?'fa-fire':t.isGroup ? 'fa-user-group' : 'fa-comment-dots',
                 title: phoneAppForThread(t.key)==='tinder'?'Tinder · '+t.name:t.name,
-                text: t.last.photoDesc && !t.last.text ? 'Фото' : (t.last.text || ''),
+                text: t.last.photoDesc && !t.last.text ? 'Photo' : (t.last.text || ''),
                 count: t.unread, time:t.last.eventId||`${t.last.idx}:${t.last.tagStart||0}`,
                 go: () => { currentThreadKey = t.key; goto('thread'); },
             });
@@ -1403,7 +1403,7 @@ function lockNotifications() {
         for (const r of getBankReminders()) {
             out.push({
                 icon: r.kind === 'loan' ? 'fa-landmark' : 'fa-file-invoice-dollar',
-                title: 'Банк · '+(r.overdue ? 'Просрочен платёж' : 'Пора оплатить'),
+                title: 'Bank · '+(r.overdue ? 'Payment overdue' : 'Time to pay'),
                 text: `${r.name} — ${fmtMoney(r.amount)}`,
                 go: () => goto('bank'),
             });
@@ -1414,7 +1414,7 @@ function lockNotifications() {
     } catch (e) { /* ignore */ }
     try {
         if (isPhoneAppInstalled('events') && getSystemsView().storyEvents.active) {
-            out.push({ icon: 'gp-event-sparkles', title: 'Ивент', text: 'Ждёт твоего решения', go: () => goto('storyevent') });
+            out.push({ icon: 'gp-event-sparkles', title: 'Event', text: 'Waiting for your decision', go: () => goto('storyevent') });
         }
     } catch (e) { /* ignore */ }
     const dismissed=new Set(getMeta().lockDismissed||[]);
@@ -1457,7 +1457,7 @@ function renderLock(screen) {
                     </div>`).join('')}
             </div>
             <div class="gp-lock-bottom">
-                <div class="gp-lock-hint">${ic('fa-chevron-up')} Смахни вверх</div>
+                <div class="gp-lock-hint">${ic('fa-chevron-up')} Swipe up</div>
             </div>
         </div>`;
 
@@ -1628,7 +1628,7 @@ function renderAppearance(screen) {
             </span>
             <strong>${esc(t.name)}</strong>
             <small>${esc(t.note)}</small>
-            <b>${(!cssMode && t.id === skin) ? 'АКТИВНА' : 'ВЫБРАТЬ'}</b>
+            <b>${(!cssMode && t.id === skin) ? 'ACTIVE' : 'SELECT'}</b>
         </button>`).join('')
         // Последний слайд — «Свой CSS»: полный контроль руками
         + `
@@ -1636,23 +1636,23 @@ function renderAppearance(screen) {
             <span class="gp-theme-preview gp-preview-csscard">
                 <span class="gp-preview-code">&lt;/&gt;</span>
             </span>
-            <strong>Свой CSS</strong>
-            <small>Полный контроль</small>
-            <b>${cssMode ? 'АКТИВНА' : 'ВЫБРАТЬ'}</b>
+            <strong>Custom CSS</strong>
+            <small>Full control</small>
+            <b>${cssMode ? 'ACTIVE' : 'SELECT'}</b>
         </button>`;
     const dots = THEME_INFO.map(t => `<button class="gp-theme-dot${(!cssMode && t.id === skin) ? ' gp-active' : ''}" data-skin="${t.id}" aria-label="${esc(t.name)}"></button>`).join('')
-        + `<button class="gp-theme-dot${cssMode ? ' gp-active' : ''}" id="gp-css-dot" aria-label="Свой CSS"></button>`;
+        + `<button class="gp-theme-dot${cssMode ? ' gp-active' : ''}" id="gp-css-dot" aria-label="Custom CSS"></button>`;
     const chips = presets.length ? presets.map(p => `
         <button class="gp-preset-chip" data-preset="${esc(p.id)}" type="button">
-            <span>${esc(p.name || 'Мой пресет')}</span><i class="fa-solid fa-xmark" data-delete-preset="${esc(p.id)}"></i>
-        </button>`).join('') : '<div class="gp-presets-empty">Здесь появятся ваши варианты оформления</div>';
+            <span>${esc(p.name || 'My preset')}</span><i class="fa-solid fa-xmark" data-delete-preset="${esc(p.id)}"></i>
+        </button>`).join('') : '<div class="gp-presets-empty">Your saved looks show up here</div>';
 
     // CSS editor and shared appearance controls are available together.
     const cssEditorHtml = `
             <section class="gp-theme-section">
-                <h3>Свой CSS</h3>
+                <h3>Custom CSS</h3>
                 <textarea id="gp-app-css" class="gp-theme-css" rows="10" spellcheck="false" placeholder="/* #gp-phone, .gp-bubble, .gp-tw-card, .gp-app-icon ... */"></textarea>
-                <button class="gp-save-preset" id="gp-app-css-apply" type="button">${ic('fa-check')} Применить CSS</button>
+                <button class="gp-save-preset" id="gp-app-css-apply" type="button">${ic('fa-check')} Apply CSS</button>
                 <div id="gp-css-palette" data-gp-content></div>
             </section>`;
 
@@ -1665,8 +1665,8 @@ function renderAppearance(screen) {
     setHtmlKeepScroll(screen, '.gp-appearance-scroll', `
         <div class="gp-header gp-appearance-header">
             <button class="gp-iconbtn" id="gp-home-btn">${ic('fa-chevron-left')}</button>
-            <div class="gp-title">Оформление</div>
-            <button class="gp-iconbtn" id="gp-theme-reset" title="Сбросить настройки">${ic('fa-rotate-left')}</button>
+            <div class="gp-title">Appearance</div>
+            <button class="gp-iconbtn" id="gp-theme-reset" title="Reset settings">${ic('fa-rotate-left')}</button>
         </div>
         <div class="gp-appearance-scroll">
             <div class="gp-theme-carousel" id="gp-theme-carousel">${cards}</div>
@@ -1682,77 +1682,77 @@ function renderAppearance(screen) {
                 </div>
             </section>
             <section class="gp-theme-section">
-                <h3>Мои пресеты</h3>
+                <h3>My presets</h3>
                 <div class="gp-presets">${chips}</div>
-                <button class="gp-save-preset" id="gp-save-preset" type="button">${ic('fa-plus')} Сохранить текущую</button>
+                <button class="gp-save-preset" id="gp-save-preset" type="button">${ic('fa-plus')} Save current</button>
             </section>
 
             <section class="gp-theme-section gp-theme-editor">
-                <h3>Настроить</h3>
-                <label class="gp-theme-control"><span>Затемнение обоев <output id="gp-wall-dark-out">${custom.wallpaperDarkness}%</output></span><input id="gp-wall-dark" type="range" min="0" max="90" value="${custom.wallpaperDarkness}"></label>
-                <label class="gp-theme-control"><span>Размер текста сообщений <output id="gp-message-size-out">${custom.messageSize??14}px</output></span><input id="gp-message-size" type="range" min="11" max="22" value="${custom.messageSize??14}"></label>
-                <label class="gp-theme-control"><span>Скругление пузырей <output id="gp-bubble-radius-out">${custom.bubbleRadius??19}px</output></span><input id="gp-bubble-radius" type="range" min="0" max="32" value="${custom.bubbleRadius??19}"></label>
+                <h3>Customize</h3>
+                <label class="gp-theme-control"><span>Wallpaper dimming <output id="gp-wall-dark-out">${custom.wallpaperDarkness}%</output></span><input id="gp-wall-dark" type="range" min="0" max="90" value="${custom.wallpaperDarkness}"></label>
+                <label class="gp-theme-control"><span>Message text size <output id="gp-message-size-out">${custom.messageSize??14}px</output></span><input id="gp-message-size" type="range" min="11" max="22" value="${custom.messageSize??14}"></label>
+                <label class="gp-theme-control"><span>Bubble roundness <output id="gp-bubble-radius-out">${custom.bubbleRadius??19}px</output></span><input id="gp-bubble-radius" type="range" min="0" max="32" value="${custom.bubbleRadius??19}"></label>
                 <label class="gp-theme-control gp-color-control">
-                    <span>Акцент</span>
+                    <span>Accent</span>
                     <span class="gp-color-pickers">
                         <input id="gp-accent-a" type="color" value="${custom.accentA || (THEME_INFO.find(x => x.id === skin)?.colors[0] || '#6a8dff')}">
                         <input id="gp-accent-b" type="color" value="${custom.accentB || (THEME_INFO.find(x => x.id === skin)?.colors[1] || '#9a6aff')}">
                     </span>
                 </label>
                 <label class="gp-theme-control gp-color-control" ${s.wallpaper ? 'style="opacity:.45"' : ''}>
-                    <span>Цвет фона${s.wallpaper ? ' <output class="gp-ctl-note">под обоями</output>' : ''}</span>
+                    <span>Background color${s.wallpaper ? ' <output class="gp-ctl-note">behind the wallpaper</output>' : ''}</span>
                     <span class="gp-color-pickers">
                         <input id="gp-theme-bg" type="color" value="${custom.bg || '#1a2430'}">
-                        <button class="gp-color-clear" id="gp-theme-bg-clear" title="Вернуть фон темы" type="button">${ic('fa-xmark')}</button>
+                        <button class="gp-color-clear" id="gp-theme-bg-clear" title="Use the theme background" type="button">${ic('fa-xmark')}</button>
                     </span>
                 </label>
                 <label class="gp-theme-control gp-color-control">
-                    <span>Цвет текста</span>
+                    <span>Text color</span>
                     <span class="gp-color-pickers">
                         <input id="gp-theme-text" type="color" value="${custom.text || '#eef2f8'}">
-                        <button class="gp-color-clear" id="gp-theme-text-clear" title="Вернуть цвет темы" type="button">${ic('fa-xmark')}</button>
+                        <button class="gp-color-clear" id="gp-theme-text-clear" title="Use the theme color" type="button">${ic('fa-xmark')}</button>
                     </span>
                 </label>
                 <label class="gp-theme-control gp-color-control">
-                    <span>Цвет иконок</span>
+                    <span>Icon color</span>
                     <span class="gp-color-pickers">
                         <input id="gp-theme-icon-a" type="color" value="${custom.iconA || custom.accentA || (THEME_INFO.find(x => x.id === skin)?.colors[0] || '#6a8dff')}">
                         <input id="gp-theme-icon-b" type="color" value="${custom.iconB || custom.accentB || (THEME_INFO.find(x => x.id === skin)?.colors[1] || '#9a6aff')}">
-                        <button class="gp-color-clear" id="gp-theme-icons-clear" title="Вернуть иконки темы" type="button">${ic('fa-xmark')}</button>
+                        <button class="gp-color-clear" id="gp-theme-icons-clear" title="Use the theme icons" type="button">${ic('fa-xmark')}</button>
                     </span>
                 </label>
                 <label class="gp-theme-control">
-                    <span>Шрифт</span>
+                    <span>Font</span>
                     <select id="gp-theme-font" class="gp-theme-select">
-                        <option value="" ${!custom.font ? 'selected' : ''}>Как в теме</option>
-                        <option value="serif" ${custom.font === 'serif' ? 'selected' : ''}>С засечками</option>
-                        <option value="mono" ${custom.font === 'mono' ? 'selected' : ''}>Моноширинный</option>
-                        <option value="rounded" ${custom.font === 'rounded' ? 'selected' : ''}>Округлый</option>
-                        <option value="condensed" ${custom.font === 'condensed' ? 'selected' : ''}>Узкий</option>
+                        <option value="" ${!custom.font ? 'selected' : ''}>Theme font</option>
+                        <option value="serif" ${custom.font === 'serif' ? 'selected' : ''}>Serif</option>
+                        <option value="mono" ${custom.font === 'mono' ? 'selected' : ''}>Monospace</option>
+                        <option value="rounded" ${custom.font === 'rounded' ? 'selected' : ''}>Rounded</option>
+                        <option value="condensed" ${custom.font === 'condensed' ? 'selected' : ''}>Condensed</option>
                     </select>
                 </label>
                 <label class="gp-theme-control">
-                    <span>Скругление <output id="gp-radius-out">${custom.radius}px</output></span>
+                    <span>Roundness <output id="gp-radius-out">${custom.radius}px</output></span>
                     <input id="gp-theme-radius" type="range" min="2" max="30" value="${custom.radius}">
                 </label>
                 <label class="gp-theme-control">
-                    <span>Прозрачность <output id="gp-alpha-out">${custom.transparency}%</output></span>
+                    <span>Transparency <output id="gp-alpha-out">${custom.transparency}%</output></span>
                     <input id="gp-theme-alpha" type="range" min="3" max="28" value="${custom.transparency}">
                 </label>
                 <label class="gp-theme-control">
-                    <span>Размер иконок <output id="gp-icons-out">${custom.iconScale}%</output></span>
+                    <span>Icon size <output id="gp-icons-out">${custom.iconScale}%</output></span>
                     <input id="gp-theme-icons" type="range" min="80" max="115" value="${custom.iconScale}">
                 </label>
             </section>
 
             <section class="gp-theme-section">
-                <h3>Уведомления</h3>
+                <h3>Notifications</h3>
                 <div class="gp-toast-placement">
-                    <span>Положение на экране</span>
-                    <div class="gp-toast-position-options" role="group" aria-label="Положение уведомлений">
-                        ${[['top','Сверху'],['center','По центру'],['bottom','Снизу']].map(([id,label])=>`<button type="button" data-toast-position="${id}" aria-pressed="${phoneNotificationPosition()===id}"><i aria-hidden="true"></i>${label}</button>`).join('')}
+                    <span>Screen position</span>
+                    <div class="gp-toast-position-options" role="group" aria-label="Notification position">
+                        ${[['top','Top'],['center','Center'],['bottom','Bottom']].map(([id,label])=>`<button type="button" data-toast-position="${id}" aria-pressed="${phoneNotificationPosition()===id}"><i aria-hidden="true"></i>${label}</button>`).join('')}
                     </div>
-                    <small>Сверху — чуть ниже стандартных уведомлений</small>
+                    <small>Top: just below your normal notifications</small>
                 </div>
                 <div class="gp-toast-styles">
                     ${TOAST_STYLES.map(t => `
@@ -1763,41 +1763,41 @@ function renderAppearance(screen) {
                 </div>
                 
                 <label class="gp-theme-control">
-                    <span>Метка времени в ответах</span>
+                    <span>Timestamp in replies</span>
                     <input id="gp-set-timetag" type="checkbox" ${s.timeTag !== false ? 'checked' : ''}>
                 </label>
             </section>
 
             <section class="gp-theme-section">
-                <h3>Экран блокировки</h3>
+                <h3>Lock screen</h3>
                 <label class="gp-theme-control">
-                    <span>Показывать при открытии</span>
+                    <span>Show when opening</span>
                     <input id="gp-set-lock" type="checkbox" ${s.lockScreen !== false ? 'checked' : ''}>
                 </label>
-                <button class="gp-chat-defaults-entry" id="gp-lock-appearance" type="button">${ic('fa-lock')} <span>Часы и обои</span>${ic('fa-chevron-right')}</button>
+                <button class="gp-chat-defaults-entry" id="gp-lock-appearance" type="button">${ic('fa-lock')} <span>Clock and wallpaper</span>${ic('fa-chevron-right')}</button>
             </section>
 
             <section class="gp-theme-section">
-                <h3>Переписки</h3>
-                <button class="gp-chat-defaults-entry" id="gp-chat-defaults" type="button">${ic('fa-comments')} <span>Обои и пузыри для всех чатов</span>${ic('fa-chevron-right')}</button>
+                <h3>Chats</h3>
+                <button class="gp-chat-defaults-entry" id="gp-chat-defaults" type="button">${ic('fa-comments')} <span>Wallpaper and bubbles for all chats</span>${ic('fa-chevron-right')}</button>
             </section>
 
             <section class="gp-theme-section">
-                <h3>Мой аватар</h3>
+                <h3>My avatar</h3>
                 <div class="gp-theme-wall-row">
                     <span class="gp-me-ava">${avatarHtml(getUserName(), avatarForAuthor('user'), 'gp-avatar gp-avatar-sm')}</span>
-                    <button class="gp-save-preset" id="gp-me-ava-pick" type="button">${ic('fa-image')} ${getUserAvatar() ? 'Сменить фото' : 'Загрузить фото'}</button>
-                    ${getUserAvatar() ? `<button class="gp-iconbtn gp-danger" id="gp-me-ava-clear" title="Убрать аватар" type="button">${ic('fa-xmark')}</button>` : ''}
+                    <button class="gp-save-preset" id="gp-me-ava-pick" type="button">${ic('fa-image')} ${getUserAvatar() ? 'Change photo' : 'Upload photo'}</button>
+                    ${getUserAvatar() ? `<button class="gp-iconbtn gp-danger" id="gp-me-ava-clear" title="Remove avatar" type="button">${ic('fa-xmark')}</button>` : ''}
                     <input type="file" id="gp-me-ava-file" accept="image/*" style="display:none">
                 </div>
             </section>
 
             <section class="gp-theme-section">
-                <h3>Обои</h3>
+                <h3>Wallpaper</h3>
                 <div class="gp-theme-wall-row">
-                    <button class="gp-save-preset" id="gp-app-wall-pick" type="button">${ic('fa-image')} ${s.wallpaper ? 'Сменить фото' : 'Загрузить фото'}</button>
-                    <button class="gp-iconbtn ${s.wallpaperBlur ? 'gp-btn-on' : ''}" id="gp-app-wall-blur" title="Размыть обои" type="button">${ic('fa-droplet')}</button>
-                    ${s.wallpaper ? `<button class="gp-iconbtn gp-danger" id="gp-app-wall-clear" title="Убрать обои" type="button">${ic('fa-xmark')}</button>` : ''}
+                    <button class="gp-save-preset" id="gp-app-wall-pick" type="button">${ic('fa-image')} ${s.wallpaper ? 'Change photo' : 'Upload photo'}</button>
+                    <button class="gp-iconbtn ${s.wallpaperBlur ? 'gp-btn-on' : ''}" id="gp-app-wall-blur" title="Blur wallpaper" type="button">${ic('fa-droplet')}</button>
+                    ${s.wallpaper ? `<button class="gp-iconbtn gp-danger" id="gp-app-wall-clear" title="Remove wallpaper" type="button">${ic('fa-xmark')}</button>` : ''}
                     <input type="file" id="gp-app-wall-file" accept="image/*" style="display:none">
                 </div>
             </section>
@@ -1909,15 +1909,15 @@ function renderAppearance(screen) {
         try {
             setUserAvatar(await compressImage(f, 256, 0.85));
             renderAppearance(screen);
-            toast('Аватар обновлён', 'fa-user');
+            toast('Avatar updated', 'fa-user');
         } catch (e) {
-            toast('Не удалось загрузить фото', 'fa-circle-exclamation');
+            toast('Failed to load the photo', 'fa-circle-exclamation');
         } finally { this.value = ''; }
     });
     screen.querySelector('#gp-me-ava-clear')?.addEventListener('click', () => {
         setUserAvatar('');
         renderAppearance(screen);
-        toast('Аватар убран', 'fa-check');
+        toast('Avatar removed', 'fa-check');
     });
 
     screen.querySelector('#gp-lock-appearance')?.addEventListener('click', () => editLockAppearance(screen,{render:()=>renderAppearance(screen),toast}));
@@ -1941,9 +1941,9 @@ function renderAppearance(screen) {
             saveSettingsDebounced();
             applyWallpaper();
             renderAppearance(screen);
-            toast('Обои установлены', 'fa-image');
+            toast('Wallpaper set', 'fa-image');
         } catch (e) {
-            toast('Не удалось загрузить обои', 'fa-circle-exclamation');
+            toast('Failed to load the wallpaper', 'fa-circle-exclamation');
         } finally { this.value = ''; }
     });
     screen.querySelector('#gp-app-wall-blur')?.addEventListener('click', () => {
@@ -1957,7 +1957,7 @@ function renderAppearance(screen) {
         saveSettingsDebounced();
         applyWallpaper();
         renderAppearance(screen);
-        toast('Обои убраны', 'fa-check');
+        toast('Wallpaper removed', 'fa-check');
     });
 
     // ── Свой CSS (перенесён из панели расширения) ──
@@ -1972,7 +1972,7 @@ function renderAppearance(screen) {
         saveSettingsDebounced();
         applySkin();
         refreshPalette();
-        toast('CSS применён', 'fa-check');
+        toast('CSS applied', 'fa-check');
     });
 
     screen.querySelector('#gp-theme-reset')?.addEventListener('click', () => {
@@ -1980,10 +1980,10 @@ function renderAppearance(screen) {
         saveSettingsDebounced();
         applySkin();
         renderAppearance(screen);
-        toast('Настройки темы сброшены', 'fa-rotate-left');
+        toast('Theme settings reset', 'fa-rotate-left');
     });
     screen.querySelector('#gp-save-preset')?.addEventListener('click', () => {
-        const name = prompt('Название пресета:', `Мой ${THEME_INFO.find(x => x.id === skin)?.name || 'стиль'}`)?.trim();
+        const name = prompt('Preset name:', `My ${THEME_INFO.find(x => x.id === skin)?.name || 'style'}`)?.trim();
         if (!name) return;
         const st = getSettings();
         st.themePresets.push({
@@ -1992,7 +1992,7 @@ function renderAppearance(screen) {
         });
         saveSettingsDebounced();
         renderAppearance(screen);
-        toast(`Пресет «${name.slice(0, 32)}» сохранён`, 'fa-bookmark');
+        toast(`Preset “${name.slice(0, 32)}” saved`, 'fa-bookmark');
     });
     screen.querySelectorAll('[data-preset]').forEach(el => el.addEventListener('click', e => {
         if (e.target.closest('[data-delete-preset]')) return;
@@ -2004,7 +2004,7 @@ function renderAppearance(screen) {
         saveSettingsDebounced();
         applySkin();
         renderAppearance(screen);
-        toast(`Пресет «${p.name}» применён`, 'fa-wand-magic-sparkles');
+        toast(`Preset “${p.name}” applied`, 'fa-wand-magic-sparkles');
     }));
     screen.querySelectorAll('[data-delete-preset]').forEach(el => el.addEventListener('click', e => {
         e.stopPropagation();
@@ -2032,7 +2032,7 @@ async function genGroupChats() {
     try {
         const existing = getThreadList().filter(t => t.isGroup).map(t => t.name);
         const arr = await generateGroupChats(existing);
-        if (!Array.isArray(arr) || !arr.length) throw new Error('Чаты не сгенерировались — попробуй ещё раз');
+        if (!Array.isArray(arr) || !arr.length) throw new Error('Chats failed to generate — try again');
         let seedTags = '';
         let created = 0;
         for (const g of arr.slice(0, 3)) {
@@ -2046,11 +2046,11 @@ async function genGroupChats() {
                 seedTags += `<!--tel:sms:${JSON.stringify({ from: String(msg.author).slice(0, 40), chat: String(g.name).slice(0, 40), text: String(msg.text).slice(0, 400) })}-->\n`;
             }
         }
-        if (!created) throw new Error('Чаты не сгенерировались — попробуй ещё раз');
+        if (!created) throw new Error('Chats failed to generate — try again');
         if (seedTags.trim()) await insertGhostReply('GlassPhone', seedTags.trim());
         updatePhoneInjection();
         applyChatHiding();
-        toast(`Новых чатов: ${created}`, 'fa-comments');
+        toast(`New chats: ${created}`, 'fa-comments');
     } catch (e) {
         console.error('[GlassPhone] genGroupChats failed:', e);
         toast(String(e?.message || e).slice(0, 60), 'fa-circle-exclamation');
@@ -2069,14 +2069,14 @@ function renderList(screen) {
 
     let rows = '';
     for (const t of list) {
-        const lastText = t.last ? (t.last.voice ? 'Голосовое сообщение' : (t.last.text || (t.last.shot ? (t.last.shot.app==='st'?'История':'Пересланная публикация') : t.last.img || t.last.photoDesc ? 'Фото' : ''))) : '';
+        const lastText = t.last ? (t.last.voice ? 'Voice message' : (t.last.text || (t.last.shot ? (t.last.shot.app==='st'?'History':'Forwarded post') : t.last.img || t.last.photoDesc ? 'Photo' : ''))) : '';
         const senderPrefix = t.last
-            ? (t.last.dir === 'out' ? '<span class="gp-prev-you">Ты:</span> '
+            ? (t.last.dir === 'out' ? '<span class="gp-prev-you">You:</span> '
                 : (t.isGroup && t.last.from ? `<span class="gp-prev-you">${esc(t.last.from)}:</span> ` : ''))
             : '';
         const preview = t.last
             ? `${senderPrefix}${esc(lastText.slice(0, 60))}`
-            : '<span class="gp-prev-empty">Нет сообщений — напиши первым</span>';
+            : '<span class="gp-prev-empty">No messages yet. Say hi first</span>';
         const time = t.last && t.last.time ? fmtTime(t.last.time) : '';
         const ava = t.isGroup
             ? (getContactAvatar(t.key) ? avatarHtml(t.name, getContactAvatar(t.key), 'gp-avatar gp-avatar-group') : `<div class="gp-avatar gp-avatar-group">${ic('fa-users')}</div>`)
@@ -2099,15 +2099,15 @@ function renderList(screen) {
         <div class="gp-header">
             <button class="gp-iconbtn" id="gp-home-btn">${ic('fa-chevron-left')}</button>
             <div class="gp-list-header-space"></div>
-            <button class="gp-iconbtn" id="gp-group-btn" title="Создать группу">${ic('fa-users')}</button>
-            <button class="gp-iconbtn" id="gp-add-btn" title="Добавить контакт">${ic('fa-user-plus')}</button>
+            <button class="gp-iconbtn" id="gp-group-btn" title="Create group">${ic('fa-users')}</button>
+            <button class="gp-iconbtn" id="gp-add-btn" title="Add contact">${ic('fa-user-plus')}</button>
         </div>
         <div class="gp-list gp-message-list-flat">
             ${rows || `
             <div class="gp-empty">
                 <div class="gp-empty-icon">${ic('fa-comment-slash')}</div>
-                <div class="gp-empty-title">Пусто</div>
-                <div class="gp-empty-text">Пока никто не дал тебе номер.<br>Получи номер в ролевой — контакт появится сам.<br>Или добавь вручную по кнопке&nbsp;${ic('fa-plus')}</div>
+                <div class="gp-empty-title">Empty</div>
+                <div class="gp-empty-text">Nobody has given you their number yet.<br>Get a number in the roleplay and the contact appears on its own.<br>Or add one by hand with the button&nbsp;${ic('fa-plus')}</div>
             </div>`}
         </div>`);
 
@@ -2132,7 +2132,7 @@ async function rewriteSmsTag(m, t, mutate) {
     try {
         const ctx = SillyTavern.getContext();
         const chatMsg = ctx?.chat?.[m.idx];
-        if (!chatMsg) { logFail('перезапись тега', `нет сообщения #${m.idx}`); return false; }
+        if (!chatMsg) { logFail('tag rewrite', `no message #${m.idx}`); return false; }
         // Позиция тега: сначала по точному тексту (индексы из scanChat посчитаны
         // по stripThink-версии и смещены, если модель писала в <think>),
         // затем — по сохранённым индексам как запасной вариант
@@ -2149,17 +2149,17 @@ async function rewriteSmsTag(m, t, mutate) {
         if (start === -1 && !m.tagText && Number.isInteger(m.tagStart) && Number.isInteger(m.tagEnd)) {
             start = m.tagStart; end = m.tagEnd;
         }
-        if (start === -1) { logFail('перезапись тега', 'тег не найден в сообщении (правка/свайп?)'); return false; }
+        if (start === -1) { logFail('tag rewrite', 'tag not found in the message (edit/swipe?)'); return false; }
         const tag = sourceText.slice(start, end);
         const re = m.dir === 'out'
             ? /<!--\s*tel:out:(\{[\s\S]*?\})\s*-->/i
             : /<!--\s*tel:sms:(\{[\s\S]*?\})\s*-->/i;
         const jm = tag.match(re);
-        if (!jm) { logFail('перезапись тега', `по позиции не тег: «${String(tag).slice(0, 40)}»`); return false; }
+        if (!jm) { logFail('tag rewrite', `not a tag at that position: “${String(tag).slice(0, 40)}»`); return false; }
         let j = null;
         try { j = parsePhoneJson(jm[1]); } catch (e) { /* битый JSON от модели — соберём заново */ }
         if (!j) {
-            if (m.dir === 'out') { logFail('перезапись тега', 'битый JSON в своём маркере'); return false; }
+            if (m.dir === 'out') { logFail('tag rewrite', 'broken JSON in its own marker'); return false; }
             j = { from: m.from, text: m.text || '' };
             if (t?.isGroup) j.chat = t.name;
             if (m.photoDesc) j.photo = m.photoDesc;
@@ -2180,11 +2180,11 @@ async function rewriteSmsTag(m, t, mutate) {
         // как «ещё не готово». Сбрасываем явно.
         invalidateChatCache();
         await saveChatConditional();
-        logOk('перезапись тега', `${kind} #${m.idx}`);
+        logOk('tag rewrite', `${kind} #${m.idx}`);
         return true;
     } catch (e) {
         console.warn('[GlassPhone] rewriteSmsTag failed:', e);
-        logFail('перезапись тега', String(e?.message || e));
+        logFail('tag rewrite', String(e?.message || e));
         return false;
     }
 }
@@ -2214,7 +2214,7 @@ function voiceBubbleHtml(m) {
         .map(h => `<span style="height:${h}%"></span>`).join('');
     // ВАЖНО: одной строкой, без переносов — .gp-bubble имеет white-space:pre-wrap,
     // и литеральные \n из шаблона рендерятся пустыми строками (жирный пузырь)
-    return `<div class="gp-voice" style="--gp-voice-dur:${dur}s"><button class="gp-voice-play" data-voiceplay aria-label="Воспроизвести">${ic('fa-play')}</button><div class="gp-voice-wave">${bars}</div><span class="gp-voice-dur">${fmtVoiceDur(dur)}</span></div>${m.text ? `<div class="gp-voice-tr">${esc(m.text)}</div>` : ''}`;
+    return `<div class="gp-voice" style="--gp-voice-dur:${dur}s"><button class="gp-voice-play" data-voiceplay aria-label="Play">${ic('fa-play')}</button><div class="gp-voice-wave">${bars}</div><span class="gp-voice-dur">${fmtVoiceDur(dur)}</span></div>${m.text ? `<div class="gp-voice-tr">${esc(m.text)}</div>` : ''}`;
 }
 
 function renderThread(screen) {
@@ -2250,7 +2250,7 @@ function renderThread(screen) {
                     ? new Date(rpDt.year, rpDt.month - 1, rpDt.day)
                     : new Date();
                 const isToday = now.getFullYear() === m.time.getFullYear() && now.getMonth() === m.time.getMonth() && now.getDate() === m.time.getDate();
-                const label = isToday ? 'Сегодня' : `${String(m.time.getDate()).padStart(2, '0')}.${String(m.time.getMonth() + 1).padStart(2, '0')}`;
+                const label = isToday ? 'Today' : `${String(m.time.getDate()).padStart(2, '0')}.${String(m.time.getMonth() + 1).padStart(2, '0')}`;
                 bubbles += `<div class="gp-day"><span>${label}</span></div>`;
             }
         }
@@ -2267,12 +2267,12 @@ function renderThread(screen) {
             const genKey = m.eventId || `${m.idx}:${m.tagStart}`;
             const busy = _mmsGenBusy.has(genKey);
             const regenBtn = m.photoDesc && !isVideoMedia(m.img)
-                ? `<button class="gp-mms-gen" data-mmsgen="${mi}" title="Перегенерировать фото" ${busy ? 'disabled' : ''}>${ic(busy ? 'fa-spinner fa-spin' : 'fa-rotate-right')}</button>` : '';
+                ? `<button class="gp-mms-gen" data-mmsgen="${mi}" title="Regenerate photo" ${busy ? 'disabled' : ''}>${ic(busy ? 'fa-spinner fa-spin' : 'fa-rotate-right')}</button>` : '';
             media = `<div class="gp-bubble-img">${phoneMediaHtml(m.img)}${regenBtn}</div>`;
         } else if (m.photoDesc) {
             const genKey = m.eventId || `${m.idx}:${m.tagStart}`;
             const busy = _mmsGenBusy.has(genKey);
-            media = `<div class="gp-bubble-img gp-bubble-img-gen" style="${avatarStyle((m.from || t.name) + m.photoDesc)}"><span>${ic('fa-image')}</span><i data-mmsdesc="${esc(genKey)}">${esc(m.photoDesc)}</i><button class="gp-mms-gen" data-mmsgen="${mi}" title="Сгенерировать фото" ${busy ? 'disabled' : ''}>${ic(busy ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles')}</button>${busy ? stopGenBtn(genKey) : ''}</div>`;
+            media = `<div class="gp-bubble-img gp-bubble-img-gen" style="${avatarStyle((m.from || t.name) + m.photoDesc)}"><span>${ic('fa-image')}</span><i data-mmsdesc="${esc(genKey)}">${esc(m.photoDesc)}</i><button class="gp-mms-gen" data-mmsgen="${mi}" title="Generate photo" ${busy ? 'disabled' : ''}>${ic(busy ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles')}</button>${busy ? stopGenBtn(genKey) : ''}</div>`;
         }
         // В группе подписываем отправителя входящих — КАЖДОМУ свой цвет
         // (тот же хэш, что у аватара-градиента → цвет ника совпадает с аватаром)
@@ -2280,14 +2280,14 @@ function renderThread(screen) {
             ? `<div class="gp-bubble-sender" style="color:${senderColor(m.from)}">${esc(m.from)}</div>` : '';
         if(m.mediaKind==='sticker')media=media.replace('gp-bubble-img','gp-bubble-img gp-chat-sticker');
         const stickerWithText=m.mediaKind==='sticker'&&m.img&&!!m.text?.trim();
-        const body = (m.actor?`<small class="gp-device-actor">С телефона отправил(а): ${esc(m.actor)}</small>`:'')+(m.voice ? voiceBubbleHtml(m) : esc(m.text));
+        const body = (m.actor?`<small class="gp-device-actor">Sent from the phone by: ${esc(m.actor)}</small>`:'')+(m.voice ? voiceBubbleHtml(m) : esc(m.text));
         const reactions = smsReactions(m);
         const reactChip=smsReactionChips(m,reactionAvatar,getUserName().slice(0,1),reactionBotAvatar);
         bubbles += `
         <div class="gp-bubble-wrap ${m.dir === 'out' ? 'gp-out' : 'gp-in'}${reactions.length ? ' gp-has-react' : ''}">
             ${stickerWithText?media:''}
-            <div class="gp-bubble${m.img&&m.mediaKind!=='sticker'?' gp-photo-bubble':''}${m.voice ? ' gp-bubble-voice' : ''}${m.mediaKind==='sticker'&&m.img&&!m.text?.trim()?' gp-sticker-bubble':''}${m.text?.trim()?' gp-has-message-text':''}" data-bmi="${mi}">${senderLabel}${stickerWithText?'':media}${shotHtml(m)}${m.img&&m.mediaKind!=='sticker'?`<div class="gp-photo-caption">${body}</div>`:body}<button class="gp-sms-del" data-smsdel="${mi}" title="Удалить">${ic('fa-xmark')}</button>${reactChip}</div>
-            ${tm || mi===t.messages.length-1 ? `<div class="gp-bubble-time gp-sms-message-foot">${tm?`<span>${esc(tm)}</span>`:''}${mi===t.messages.length-1?`<button type="button" class="gp-sms-inline-regen" id="gp-regen" title="${m.dir==='in'?'Другой ответ':'Получить ответ'}" aria-label="${m.dir==='in'?'Другой ответ':'Получить ответ'}" ${sending?'disabled':''}>${ic('fa-rotate-right')}</button>`:''}</div>` : ''}
+            <div class="gp-bubble${m.img&&m.mediaKind!=='sticker'?' gp-photo-bubble':''}${m.voice ? ' gp-bubble-voice' : ''}${m.mediaKind==='sticker'&&m.img&&!m.text?.trim()?' gp-sticker-bubble':''}${m.text?.trim()?' gp-has-message-text':''}" data-bmi="${mi}">${senderLabel}${stickerWithText?'':media}${shotHtml(m)}${m.img&&m.mediaKind!=='sticker'?`<div class="gp-photo-caption">${body}</div>`:body}<button class="gp-sms-del" data-smsdel="${mi}" title="Delete">${ic('fa-xmark')}</button>${reactChip}</div>
+            ${tm || mi===t.messages.length-1 ? `<div class="gp-bubble-time gp-sms-message-foot">${tm?`<span>${esc(tm)}</span>`:''}${mi===t.messages.length-1?`<button type="button" class="gp-sms-inline-regen" id="gp-regen" title="${m.dir==='in'?'Another reply':'Get a reply'}" aria-label="${m.dir==='in'?'Another reply':'Get a reply'}" ${sending?'disabled':''}>${ic('fa-rotate-right')}</button>`:''}</div>` : ''}
         </div>`;
         mi++;
     }
@@ -2299,16 +2299,16 @@ function renderThread(screen) {
 
     const headerAva = t.isGroup
         ? `<div class="gp-avatar gp-avatar-sm gp-avatar-group">${ic('fa-users')}</div>`
-        : `<span id="gp-ava-btn" title="Клик — загрузить фото контакта" style="cursor:pointer">${avatarHtml(t.name, getContactAvatar(t.key), 'gp-avatar gp-avatar-sm')}</span>`;
+        : `<span id="gp-ava-btn" title="Tap to upload a contact photo" style="cursor:pointer">${avatarHtml(t.name, getContactAvatar(t.key), 'gp-avatar gp-avatar-sm')}</span>`;
     const blocked = !t.isGroup && isSmsBlocked(t.key);
     // Человек из Тиндера: показываем это прямо в шапке и даём вернуться к анкете —
     // иначе всё, что модель про него знает, для юзера невидимо
     const tinMatch = t.isGroup ? null : matchByContactKey(t.key);
     const subLine = t.isGroup
-        ? (t.members?.length ? t.members.join(', ') : 'групповой чат')
+        ? (t.members?.length ? t.members.join(', ') : 'group chat')
         : tinMatch
-            ? `${blocked ? 'заблокирован · ' : ''}${tinMatch.inApp ? 'чат в Тиндере' : 'из Тиндера'} · ${tinMatch.age}`
-            : `${blocked ? 'заблокирован · ' : ''}${t.number || 'номер неизвестен'} · ${handleFor(`contact:${t.key}`, t.name)}`;
+            ? `${blocked ? 'blocked · ' : ''}${tinMatch.inApp ? 'Tinder chat' : 'from Tinder'} · ${tinMatch.age}`
+            : `${blocked ? 'blocked · ' : ''}${t.number || 'number unknown'} · ${handleFor(`contact:${t.key}`, t.name)}`;
 
     screen.innerHTML = `
         <div class="gp-header gp-thread-header">
@@ -2316,35 +2316,35 @@ function renderThread(screen) {
             ${headerAva}
             <input type="file" id="gp-ava-file" accept="image/*" style="display:none">
             <div class="gp-thread-title">
-                <div class="gp-row-name" id="gp-rename" title="Нажми, чтобы переименовать" style="cursor:pointer"><span>${esc(t.name)}</span><i class="fa-solid fa-pen gp-rename-pen"></i></div>
+                <div class="gp-row-name" id="gp-rename" title="Tap to rename" style="cursor:pointer"><span>${esc(t.name)}</span><i class="fa-solid fa-pen gp-rename-pen"></i></div>
                 <div class="gp-thread-number">${esc(subLine)}</div>
             </div>
-            ${tinMatch ? `<button class="gp-iconbtn gp-tin-openbtn" id="gp-tin-open" title="Анкета в Тиндере">${ic('fa-fire')}</button>` : ''}
+            ${tinMatch ? `<button class="gp-iconbtn gp-tin-openbtn" id="gp-tin-open" title="Tinder profile">${ic('fa-fire')}</button>` : ''}
 
-            ${!t.isGroup && !tinMatch?.inApp ? `<button class="gp-iconbtn" id="gp-nick" title="Ник для соцсетей">${ic('fa-at')}</button>` : ''}
-            ${!t.isGroup ? `<button class="gp-iconbtn${blocked ? ' gp-danger' : ''}" id="gp-sms-block" title="${blocked ? 'Разблокировать SMS' : 'Заблокировать SMS'}">${ic(blocked ? 'fa-lock-open' : 'fa-ban')}</button>` : ''}
-            ${t.isGroup ? `<button class="gp-iconbtn" id="gp-add-member" title="Добавить участника">${ic('fa-user-plus')}</button>` : ''}
-            ${t.isGroup && (t.members || []).length ? `<button class="gp-iconbtn" id="gp-kick-member" title="Убрать участника">${ic('fa-user-minus')}</button>` : ''}
-            <button class="gp-iconbtn" id="gp-thread-style" title="Обои переписки">${ic('fa-image')}</button>
-            <button class="gp-iconbtn gp-danger" id="gp-del" title="Удалить ${t.isGroup ? 'чат' : 'контакт'}">${ic('fa-trash-can')}</button>
+            ${!t.isGroup && !tinMatch?.inApp ? `<button class="gp-iconbtn" id="gp-nick" title="Social media handle">${ic('fa-at')}</button>` : ''}
+            ${!t.isGroup ? `<button class="gp-iconbtn${blocked ? ' gp-danger' : ''}" id="gp-sms-block" title="${blocked ? 'Unblock SMS' : 'Block SMS'}">${ic(blocked ? 'fa-lock-open' : 'fa-ban')}</button>` : ''}
+            ${t.isGroup ? `<button class="gp-iconbtn" id="gp-add-member" title="Add member">${ic('fa-user-plus')}</button>` : ''}
+            ${t.isGroup && (t.members || []).length ? `<button class="gp-iconbtn" id="gp-kick-member" title="Remove member">${ic('fa-user-minus')}</button>` : ''}
+            <button class="gp-iconbtn" id="gp-thread-style" title="Chat wallpaper">${ic('fa-image')}</button>
+            <button class="gp-iconbtn gp-danger" id="gp-del" title="Delete ${t.isGroup ? 'chat' : 'contact'}">${ic('fa-trash-can')}</button>
         </div>
         <div class="gp-msgs" id="gp-msgs">
-            ${bubbles || pendingBubbles ? bubbles+pendingBubbles : `<div class="gp-empty gp-empty-thread"><div class="gp-empty-icon">${ic('fa-message')}</div><div class="gp-empty-text">Начни переписку — сообщение попадёт<br>прямо в ролевую</div></div>`}
+            ${bubbles || pendingBubbles ? bubbles+pendingBubbles : `<div class="gp-empty gp-empty-thread"><div class="gp-empty-icon">${ic('fa-message')}</div><div class="gp-empty-text">Start texting. Your message goes<br>straight into the roleplay</div></div>`}
             ${typing}
         </div>
-        ${_smsDraftImage ? `<div class="gp-sms-attach">${phoneMediaHtml(_smsDraftImage,{zoom:false})}<span>Медиа приложено</span><button class="gp-iconbtn gp-danger" id="gp-attach-clear">${ic('fa-xmark')}</button></div>` : ''}
+        ${_smsDraftImage ? `<div class="gp-sms-attach">${phoneMediaHtml(_smsDraftImage,{zoom:false})}<span>Media attached</span><button class="gp-iconbtn gp-danger" id="gp-attach-clear">${ic('fa-xmark')}</button></div>` : ''}
         <div class="gp-inputbar">
-            <button class="gp-iconbtn" id="gp-attach" title="Приложить фото">${ic('fa-paperclip')}</button>
-            <button class="gp-iconbtn${_smsDraftVoice ? ' gp-voice-armed' : ''}" id="gp-voice-toggle" title="Голосовое сообщение">${ic('fa-microphone')}</button>
-            <textarea id="gp-input" rows="1" placeholder="${_smsDraftVoice ? 'Расшифровка голосового...' : queued.length ? 'Ещё СМС или стрелка — отправить' : 'Сообщение...'}"></textarea>
-            <button class="gp-send" id="gp-send" aria-label="${queued.length?'Отправить всю серию':'Отправить'}" title="${queued.length?'Отправить всю серию':'Отправить'}" ${sending ? 'disabled' : ''}>${ic('fa-paper-plane')}</button>
+            <button class="gp-iconbtn" id="gp-attach" title="Attach photo">${ic('fa-paperclip')}</button>
+            <button class="gp-iconbtn${_smsDraftVoice ? ' gp-voice-armed' : ''}" id="gp-voice-toggle" title="Voice message">${ic('fa-microphone')}</button>
+            <textarea id="gp-input" rows="1" placeholder="${_smsDraftVoice ? 'Voice transcript...' : queued.length ? 'Add another message or tap the arrow to send' : 'Message...'}"></textarea>
+            <button class="gp-send" id="gp-send" aria-label="${queued.length?'Send all messages':'Send'}" title="${queued.length?'Send all messages':'Send'}" ${sending ? 'disabled' : ''}>${ic('fa-paper-plane')}</button>
         </div>`;
 
     screen.querySelectorAll('[data-queue-remove]').forEach(button=>button.onclick=()=>{smsQueue(t.key).splice(Number(button.dataset.queueRemove),1);render();});
     const threadApi = {render,toast,deleted:()=>{currentScreen='list';currentThreadKey=null;render();updateFabBadge();},changed:()=>{updatePhoneInjection();applyChatHiding();},call:contact=>{const pending=startPhoneCall(contact);goto('phone');pending.finally(()=>render()).catch(e=>toast(e.message,'fa-circle-exclamation'));}};
     threadApi.groupPhoto = updateGroupPhoto;
     threadApi.shareContactName = (key,text) => {
-        if (sending || batchSending) { toast('Дождись текущего ответа'); return; }
+        if (sending || batchSending) { toast('Wait for the current reply'); return; }
         void doSend(key,{text});
     };
     decorateThreadHeader(screen,t,threadApi);
@@ -2378,12 +2378,12 @@ function renderThread(screen) {
             setContactAvatar(t.key, dataUrl);
             render();
         } catch (e) {
-            toast('Не удалось загрузить фото', 'fa-circle-exclamation');
+            toast('Failed to load the photo', 'fa-circle-exclamation');
         }
     });
     // Переименование контакта (отображаемое имя; матч смс по исходному имени сохраняется)
     screen.querySelector('#gp-rename')?.addEventListener('click', () => {
-        const nn = prompt('Новое имя контакта:', t.name);
+        const nn = prompt('New contact name:', t.name);
         if (nn === null) return;
         renameContact(t.key, nn.trim());
         updatePhoneInjection();
@@ -2398,7 +2398,7 @@ function renderThread(screen) {
     });
     screen.querySelector('#gp-nick')?.addEventListener('click', () => {
         const cur = handleFor(`contact:${t.key}`, t.name);
-        const nick = prompt(`Ник для ${t.name} в соцсетях (без @):`, cur.replace(/^@/, ''));
+        const nick = prompt(`Handle for ${t.name} on social media (no @):`, cur.replace(/^@/, ''));
         if (nick === null) return;
         setContactHandle(t.key, nick);
         updatePhoneInjection();
@@ -2406,13 +2406,13 @@ function renderThread(screen) {
     });
     screen.querySelector('#gp-sms-block')?.addEventListener('click', () => {
         if (blocked) {
-            if (!confirm(`Разблокировать SMS от «${t.name}»?`)) return;
+            if (!confirm(`Unblock texts from “${t.name}»?`)) return;
             unblockSmsContact(t.key);
-            toast(`SMS от «${t.name}» разблокированы`, 'fa-lock-open');
+            toast(`Texts from “${t.name}” unblocked`, 'fa-lock-open');
         } else {
-            if (!confirm(`Заблокировать SMS от «${t.name}»? Новые сообщения не будут попадать в телефон.`)) return;
+            if (!confirm(`Block texts from “${t.name}”? New messages won't reach your phone.`)) return;
             blockSmsContact(t.key);
-            toast(`SMS от «${t.name}» заблокированы`, 'fa-ban');
+            toast(`Texts from “${t.name}” blocked`, 'fa-ban');
         }
         updatePhoneInjection();
         render();
@@ -2469,7 +2469,7 @@ function renderThread(screen) {
         });
     };
     input?.addEventListener('input', autoGrow);
-    const updateSendLabel=()=>{const label=input.value.trim()||getSmsAttachment(t.key)?.image?'Отправить':smsQueue(t.key).length?'Отправить всю серию и получить ответ':'Отправить';if(sendBtn.title!==label)sendBtn.title=label;if(sendBtn.getAttribute('aria-label')!==label)sendBtn.setAttribute('aria-label',label);};
+    const updateSendLabel=()=>{const label=input.value.trim()||getSmsAttachment(t.key)?.image?'Send':smsQueue(t.key).length?'Send all messages and get a reply':'Send';if(sendBtn.title!==label)sendBtn.title=label;if(sendBtn.getAttribute('aria-label')!==label)sendBtn.setAttribute('aria-label',label);};
     input?.addEventListener('input',updateSendLabel);
     updateSendLabel();
     input?.addEventListener('keydown', (e) => {
@@ -2484,9 +2484,9 @@ function renderThread(screen) {
         avatar:reactionAvatar,initial:getUserName().slice(0,1),avatarForBot:reactionBotAvatar,
         persist:(message,values)=>rewriteSmsTag(message,t,j=>{delete j.react;j.reactions=values;}),
         saved:({message,reaction,removing})=>{
-            if(!removing&&message.dir==='in')logSocialToChat(getUserName()+' ставит реакцию «'+reaction.ru+'» на сообщение '+(message.from||t.name)+': «'+String(message.text||message.photoDesc||'').slice(0,80)+'»',{priv:true});
+            if(!removing&&message.dir==='in')logSocialToChat(getUserName()+' reacts “'+reaction.ru+'” to a message from '+(message.from||t.name)+': «'+String(message.text||message.photoDesc||'').slice(0,80)+'»',{priv:true});
             applyChatHiding();
-        },failed:()=>toast('Не получилось','fa-circle-exclamation'),
+        },failed:()=>toast('Failed','fa-circle-exclamation'),
     });
 
     // Генерация фото по описанию ММС (заглушка → реальная картинка).
@@ -2501,7 +2501,7 @@ function renderThread(screen) {
         if (!_imgGenReady) {
             const ready = await isImageGenAvailable();
             if (!ready) {
-                toast('Картинко-расширение не установлено — генерация недоступна', 'fa-circle-exclamation');
+                toast('No image extension installed — image generation unavailable', 'fa-circle-exclamation');
                 return;
             }
             _imgGenReady = true;
@@ -2529,17 +2529,17 @@ function renderThread(screen) {
             const saved = await rewriteSmsTag(m, t, (j) => { j.img = src;if(sticker){j.mediaKind='sticker';j.stickerId=sticker.id;j.stickerCaption=sticker.caption;} });
             if (saved) {
                 m.img = src;              // мгновенно, до пересканирования
-                toast('Фото готово', 'fa-image');
+                toast('Photo ready', 'fa-image');
             } else {
-                logFail('ММС-фото', 'тег не найден — картинка не сохранена');
-                toast('Фото сгенерилось, но не привязалось к сообщению', 'fa-circle-exclamation');
+                logFail('MMS photo', 'tag not found, image not saved');
+                toast('The photo was generated but could not be attached to the message', 'fa-circle-exclamation');
             }
         } catch (err) {
             if (err?.name === 'ImageGenCancelled' || err?.name === 'AbortError') {
-                toast('Генерация остановлена', 'fa-circle-stop');
+                toast('Generation stopped', 'fa-circle-stop');
             } else {
                 console.error('[GlassPhone] MMS image gen failed:', err);
-                toast(`Не получилось: ${String(err?.message || err).slice(0, 60)}`, 'fa-circle-exclamation');
+                toast(`Failed: ${String(err?.message || err).slice(0, 60)}`, 'fa-circle-exclamation');
             }
         } finally {
             _mmsGenBusy.delete(genKey);
@@ -2559,15 +2559,15 @@ function renderThread(screen) {
         const mi = parseInt(b.getAttribute('data-smsdel'));
         const msg = t.messages[mi];
         if (!msg) return;
-        if (!confirm('Удалить это сообщение? Оно уйдёт и из истории чата.')) return;
-        logAct('удаление смс', `${msg.dir === 'in' ? 'входящее' : 'своё'} #${msg.idx}`);
+        if (!confirm('Delete this message? It will also be removed from the chat history.')) return;
+        logAct('text deleted', `${msg.dir === 'in' ? 'incoming' : 'own'} #${msg.idx}`);
         const ok = await deleteSmsFromChat(msg);
         if (!ok) { render(); return; }
         render();
         updatePhoneInjection();
         applyChatHiding();
         updateFabBadge();
-        toast('Сообщение удалено', 'fa-trash-can');
+        toast('Message deleted', 'fa-trash-can');
     }));
     // Фокус только при первом входе в тред: при перерисовке (реакция, тап по
     // фото, новое сообщение) экран больше не прыгает к полю ввода
@@ -2610,7 +2610,7 @@ async function doRegen(key) {
     } catch (e) {
         if (e.name === 'AbortError') return;
         console.error('[GlassPhone] regen failed:', e);
-        toast('Не удалось перегенерировать', 'fa-circle-exclamation');
+        toast('Failed to regenerate', 'fa-circle-exclamation');
     } finally {
         sending = false;
         typingKey = null;
@@ -2659,9 +2659,9 @@ function twCard(t, { clickable = true } = {}) {
                 <span class="gp-tw-handle">${esc(dispHandle(t))}</span>
                 <span class="gp-tw-time">· ${esc(timeAgo(t.time,t.rpAt))}</span>
                 ${isUser
-                    ? `<button class="gp-tw-del" data-del="${esc(t.id)}" title="Удалить">${ic('fa-xmark')}</button>`
-                    : `<button class="gp-tw-del" data-regen-tw="${esc(t.id)}" title="Перегенерировать пост">${ic('fa-rotate-right')}</button>
-                       <button class="gp-tw-del gp-ban-btn" data-ban-tw="${esc(t.id)}" title="Заблокировать аккаунт">${ic('fa-ban')}</button>`}
+                    ? `<button class="gp-tw-del" data-del="${esc(t.id)}" title="Delete">${ic('fa-xmark')}</button>`
+                    : `<button class="gp-tw-del" data-regen-tw="${esc(t.id)}" title="Regenerate post">${ic('fa-rotate-right')}</button>
+                       <button class="gp-tw-del gp-ban-btn" data-ban-tw="${esc(t.id)}" title="Block account">${ic('fa-ban')}</button>`}
             </div>
             <div class="gp-tw-text">${esc(t.text)}</div>
             ${quoteHtml}
@@ -2669,7 +2669,7 @@ function twCard(t, { clickable = true } = {}) {
                 <button class="gp-tw-act" data-open="${esc(t.id)}">${ic('fa-comment')}<span>${replyCount || ''}</span></button>
                 <button class="gp-tw-act${t.rted ? ' gp-tw-on-rt' : ''}" data-rt="${esc(t.id)}">${ic('fa-retweet')}<span>${t.rts || ''}</span></button>
                 <button class="gp-tw-act${t.liked ? ' gp-tw-on' : ''}" data-like="${esc(t.id)}">${appleReaction('heart')}<span>${t.likes || ''}</span></button>
-                <button class="gp-tw-act" data-share-tw="${esc(t.id)}" title="Отправить в лс">${ic('fa-share')}</button>
+                <button class="gp-tw-act" data-share-tw="${esc(t.id)}" title="Send in a DM">${ic('fa-share')}</button>
             </div>
             ${performanceHtml(t)}
         </div>
@@ -2686,7 +2686,7 @@ function bindTwCardActions(root, rerender) {
     }));
     root.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (confirm('Удалить твит?')) { delTweet(b.getAttribute('data-del')); rerender(); }
+        if (confirm('Delete this tweet?')) { delTweet(b.getAttribute('data-del')); rerender(); }
     }));
     root.querySelectorAll('[data-regen-tw]').forEach(b => b.addEventListener('click', async (e) => {
         e.stopPropagation();
@@ -2694,20 +2694,20 @@ function bindTwCardActions(root, rerender) {
         genBusy = true; render();
         try {
             const ok = await regenerateTweet(b.getAttribute('data-regen-tw'));
-            toast(ok ? 'Пост переписан' : 'Не получилось переписать пост', ok ? 'fa-x-twitter' : 'fa-circle-exclamation');
+            toast(ok ? 'Post rewritten' : 'Could not rewrite the post', ok ? 'fa-x-twitter' : 'fa-circle-exclamation');
         } catch (err) {
-            toast(`Не получилось: ${String(err?.message || err).slice(0, 60)}`, 'fa-circle-exclamation');
+            toast(`Failed: ${String(err?.message || err).slice(0, 60)}`, 'fa-circle-exclamation');
         } finally { genBusy = false; render(); }
     }));
     root.querySelectorAll('[data-ban-tw]').forEach(b => b.addEventListener('click', (e) => {
         e.stopPropagation();
         const tw = getTweets().find(x => x.id === b.getAttribute('data-ban-tw'));
         if (!tw) return;
-        if (!confirm(`Заблокировать «${tw.author}»? Он больше не появится в ленте.`)) return;
+        if (!confirm(`Block “${tw.author}”? They won't show up in your feed anymore.`)) return;
         banAccount(tw.author);
         delTweet(tw.id);
         rerender();
-        toast(`«${tw.author}» заблокирован`, 'fa-ban');
+        toast(`«${tw.author}” blocked`, 'fa-ban');
     }));
     root.querySelectorAll('[data-share-tw]').forEach(b => b.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -2731,19 +2731,19 @@ function renderTw(screen) {
         <div class="gp-header gp-thread-header">
             <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
             <div class="gp-title gp-title-app">${brand('fa-x-twitter')}</div>
-            <button class="gp-iconbtn" data-open-social title="Профиль и задания">${ic('fa-chart-line')}</button>
-            <button class="gp-iconbtn" id="gp-tw-refresh" title="Пересобрать ленту заново" ${genBusy ? 'disabled' : ''}>${ic('fa-rotate')}</button>
-            <button class="gp-iconbtn" id="gp-tw-gen" title="Дописать в ленту" ${genBusy ? 'disabled' : ''}>${genBusy ? ic('fa-spinner fa-spin') : ic('fa-wand-magic-sparkles')}</button>
+            <button class="gp-iconbtn" data-open-social title="Profile and tasks">${ic('fa-chart-line')}</button>
+            <button class="gp-iconbtn" id="gp-tw-refresh" title="Rebuild the feed" ${genBusy ? 'disabled' : ''}>${ic('fa-rotate')}</button>
+            <button class="gp-iconbtn" id="gp-tw-gen" title="Add more to the feed" ${genBusy ? 'disabled' : ''}>${genBusy ? ic('fa-spinner fa-spin') : ic('fa-wand-magic-sparkles')}</button>
         </div>
         <div class="gp-tw-compose">
             ${avatarHtml(getUserName(), avatarForAuthor('user'), 'gp-avatar gp-avatar-sm')}
-            <input type="text" id="gp-tw-input" maxlength="280" placeholder="Что происходит?">
-            <button class="gp-tw-handle-edit" id="gp-tw-handle" title="Изменить @ник">${esc(getUserHandle())}</button>
+            <input type="text" id="gp-tw-input" maxlength="280" placeholder="What's happening?">
+            <button class="gp-tw-handle-edit" id="gp-tw-handle" title="Change @handle">${esc(getUserHandle())}</button>
             <button class="gp-send gp-send-sm" id="gp-tw-post" disabled>${ic('fa-feather')}</button>
         </div>
         <div class="gp-feed" id="gp-tw-feed">
             ${tweets.length === 0
-                ? `<div class="gp-empty"><div class="gp-empty-icon">${brand('fa-x-twitter')}</div><div class="gp-empty-title">Лента пуста</div><div class="gp-empty-text">Нажми ${ic('fa-wand-magic-sparkles')} — лента сгенерируется<br>по событиям твоей ролевой</div></div>`
+                ? `<div class="gp-empty"><div class="gp-empty-icon">${brand('fa-x-twitter')}</div><div class="gp-empty-title">The feed is empty</div><div class="gp-empty-text">Tap ${ic('fa-wand-magic-sparkles')} and the feed is generated<br>from your roleplay's events</div></div>`
                 : tweets.map(t => twCard(t)).join('')}
         </div>`);
 
@@ -2753,7 +2753,7 @@ function renderTw(screen) {
     const input = screen.querySelector('#gp-tw-input');
     const postBtn = screen.querySelector('#gp-tw-post');
     screen.querySelector('#gp-tw-handle')?.addEventListener('click', () => {
-        const value = prompt('Твой @ник в Twitter', getUserHandle());
+        const value = prompt('Your Twitter @handle', getUserHandle());
         if (value === null) return;
         setUserHandle(value);
         render();
@@ -2765,8 +2765,8 @@ function renderTw(screen) {
         clearDraft('gp-tw-input');
         const userPost = postTweet(v);
         const ad = attachActiveAd('twitter', userPost);
-        if (ad) toast(`Реклама ${ad.brand} опубликована`, 'fa-star');
-        logSocialToChat(`${getUserName()} публикует твит: «${v}»`); // в историю чата (память/саммарайз)
+        if (ad) toast(`Ad ${ad.brand} posted`, 'fa-star');
+        logSocialToChat(`${getUserName()} posts a tweet: “${v}»`); // в историю чата (память/саммарайз)
         updatePhoneInjection(); // персонажи «видят» твит юзера
         
         genBusy = true;
@@ -2776,11 +2776,11 @@ function renderTw(screen) {
             const addedFeed = await generateTweetFeed();
             const addedComments = await generateTweetComments(userPost);
             updatePhoneInjection();
-            logNewReplies('твитом', userPost.text, userPost.replies, before);
+            logNewReplies('tweet', userPost.text, userPost.replies, before);
             await finalizeSocialPost('twitter', userPost, { addedComments, addedFeed });
         } catch (e) {
             console.error('[GlassPhone] tw feed auto-gen failed:', e);
-            toast('Твит отправлен, но лента не обновилась', 'fa-circle-exclamation');
+            toast('Tweet sent but the feed didn\'t refresh', 'fa-circle-exclamation');
         } finally {
             genBusy = false;
             if (currentScreen === 'tw') render();
@@ -2794,11 +2794,11 @@ function renderTw(screen) {
         genBusy = true; render();
         try {
             const n = await generateTweetFeed();
-            logFeedDigest('лента твиттера', getTweets().filter(t => t.ak !== 'user').slice(0, n));
-            toast(n > 0 ? `Новых твитов: ${n}` : 'Не получилось — попробуй ещё раз', n > 0 ? 'fa-x-twitter' : 'fa-circle-exclamation');
+            logFeedDigest('Twitter feed', getTweets().filter(t => t.ak !== 'user').slice(0, n));
+            toast(n > 0 ? `New tweets: ${n}` : 'Didn\'t work — try again', n > 0 ? 'fa-x-twitter' : 'fa-circle-exclamation');
         } catch (e) {
             console.error('[GlassPhone] tw feed failed:', e);
-            toast('Ошибка генерации', 'fa-circle-exclamation');
+            toast('Generation error', 'fa-circle-exclamation');
         } finally {
             genBusy = false;
             if (currentScreen === 'tw') render();
@@ -2808,13 +2808,13 @@ function renderTw(screen) {
     screen.querySelector('#gp-tw-refresh')?.addEventListener('click', async () => {
         if (genBusy) return;
         // Свои твиты остаются: пересобирается только то, что придумала модель
-        if (!confirm('Пересобрать ленту заново?\n\nЧужие твиты заменятся новыми, твои останутся.')) return;
+        if (!confirm('Rebuild the feed?\n\nOther people\'s tweets are replaced with new ones; yours stay.')) return;
         genBusy = true; render();
         try {
             const n = await refreshFeed('tw');
-            toast(n > 0 ? `Лента пересобрана: ${n}` : 'Не получилось — попробуй ещё раз', n > 0 ? 'fa-x-twitter' : 'fa-circle-exclamation');
+            toast(n > 0 ? `Feed rebuilt: ${n}` : 'Didn\'t work — try again', n > 0 ? 'fa-x-twitter' : 'fa-circle-exclamation');
         } catch (e) {
-            toast(`Не получилось: ${String(e?.message || e).slice(0, 60)}`, 'fa-circle-exclamation');
+            toast(`Failed: ${String(e?.message || e).slice(0, 60)}`, 'fa-circle-exclamation');
         } finally {
             genBusy = false;
             if (currentScreen === 'tw') render();
@@ -2836,14 +2836,14 @@ function renderTwThread(screen) {
     setHtmlKeepScroll(screen, '.gp-feed', `
         <div class="gp-header gp-thread-header">
             <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
-            <div class="gp-title gp-title-app">Тред</div>
-            <button class="gp-iconbtn" id="gp-tw-comments" title="Сгенерировать обсуждение" ${genBusy ? 'disabled' : ''}>${genBusy ? ic('fa-spinner fa-spin') : ic('fa-comments')}</button>
+            <div class="gp-title gp-title-app">Thread</div>
+            <button class="gp-iconbtn" id="gp-tw-comments" title="Generate a discussion" ${genBusy ? 'disabled' : ''}>${genBusy ? ic('fa-spinner fa-spin') : ic('fa-comments')}</button>
         </div>
         <div class="gp-feed">
             ${twCard(t, { clickable: false })}
             <div class="gp-replies">
                 ${replies.length === 0
-                    ? `<div class="gp-empty-text gp-replies-empty">Комментариев нет — нажми ${ic('fa-comments')}</div>`
+                    ? `<div class="gp-empty-text gp-replies-empty">No comments yet. Tap ${ic('fa-comments')}</div>`
                     : replies.map(r => `
                     <div class="gp-reply">
                         ${avatarHtml(r.author, r.avatar || avatarForAuthor(r.ak), 'gp-avatar gp-avatar-xs')}
@@ -2852,8 +2852,8 @@ function renderTwThread(screen) {
                                 <span class="gp-tw-name">${esc(r.author)}</span>
                                 <span class="gp-tw-handle">${esc(dispHandle(r))}</span>
                                 <span class="gp-tw-time">· ${esc(timeAgo(r.time,r.rpAt))}</span>
-                                <button class="gp-reply-btn" data-replyto-tw="${esc(r.id)}" title="Ответить">${ic('fa-reply')}</button>
-                                <button class="gp-reply-del" data-del-reply="${esc(r.id)}" title="Удалить">${ic('fa-xmark')}</button>
+                                <button class="gp-reply-btn" data-replyto-tw="${esc(r.id)}" title="Reply">${ic('fa-reply')}</button>
+                                <button class="gp-reply-del" data-del-reply="${esc(r.id)}" title="Delete">${ic('fa-xmark')}</button>
                             </div>
                             ${r.replyTo ? `<div class="gp-reply-to">${ic('fa-reply')} ${esc(r.replyTo.author)}</div>` : ''}
                             <div class="gp-tw-text">${esc(r.text)}</div>
@@ -2862,7 +2862,7 @@ function renderTwThread(screen) {
             </div>
         </div>
         <div class="gp-inputbar">
-            <textarea id="gp-input" rows="1" placeholder="Ответить..."></textarea>
+            <textarea id="gp-input" rows="1" placeholder="Reply..."></textarea>
             <button class="gp-send" id="gp-tw-reply" ${sending ? 'disabled' : ''}>${ic('fa-paper-plane')}</button>
         </div>`);
 
@@ -2897,11 +2897,11 @@ function renderTwThread(screen) {
             const before = (t.replies || []).length;
             const n = await generateTweetComments(t);
             if (t.ak === 'user') await finalizeSocialPost('twitter', t);
-            if (!n) toast('Не получилось — попробуй ещё раз', 'fa-circle-exclamation');
-            if (t.ak === 'user') logNewReplies('твитом', t.text, t.replies, before);
+            if (!n) toast('Didn\'t work — try again', 'fa-circle-exclamation');
+            if (t.ak === 'user') logNewReplies('tweet', t.text, t.replies, before);
         } catch (e) {
             console.error('[GlassPhone] tw comments failed:', e);
-            toast('Ошибка генерации', 'fa-circle-exclamation');
+            toast('Generation error', 'fa-circle-exclamation');
         } finally {
             genBusy = false;
             if (currentScreen === 'twthread') render();
@@ -2939,9 +2939,9 @@ function renderTwThread(screen) {
             await generateTweetComments(t);
             // Журнал: её ответ + значимые ответы одной строкой
             const added = (t.replies || []).slice(beforeGen).filter(r => r.ak !== 'user');
-            const cparts = added.map(r => `${r.author || 'Аккаунт'}: «${String(r.text || '').slice(0, 120)}»`);
-            let line = `${getUserName()} отвечает под твитом ${t.author} («${String(t.text).slice(0, 50)}»): «${v}»`;
-            if (cparts.length) line += ` — ответы: ${cparts.join('; ')}`;
+            const cparts = added.map(r => `${r.author || 'Account'}: «${String(r.text || '').slice(0, 120)}»`);
+            let line = `${getUserName()} replies under the tweet of ${t.author} («${String(t.text).slice(0, 50)}»): «${v}»`;
+            if (cparts.length) line += ` — replies: ${cparts.join('; ')}`;
             logSocialToChat(line);
         } catch (e) {
             console.error('[GlassPhone] author reply failed:', e);
@@ -2968,17 +2968,17 @@ const _descBusy = new Set();
 function imgDescNoteHtml(p) {
     if (!p.image) return '';
     if (_descBusy.has(p.id)) {
-        return `<div class="gp-imgdesc-note">${ic('fa-spinner fa-spin')} <span>Смотрю на фото...</span></div>`;
+        return `<div class="gp-imgdesc-note">${ic('fa-spinner fa-spin')} <span>Looking at the photo...</span></div>`;
     }
     return p.imgDesc
-        ? `<div class="gp-imgdesc-note gp-clickable" data-editdesc="${esc(p.id)}" title="Клик — изменить">${ic('fa-eye')} <span>${esc(p.imgDesc)}</span></div>`
-        : `<div class="gp-imgdesc-note gp-clickable" data-editdesc="${esc(p.id)}">${ic('fa-image')} <span>Фото ушло в чат вместе с постом. Текст-описание (для саммари) не задано — клик: вписать, или оставь пусто для вижна.</span></div>`;
+        ? `<div class="gp-imgdesc-note gp-clickable" data-editdesc="${esc(p.id)}" title="Tap to edit">${ic('fa-eye')} <span>${esc(p.imgDesc)}</span></div>`
+        : `<div class="gp-imgdesc-note gp-clickable" data-editdesc="${esc(p.id)}">${ic('fa-image')} <span>The photo went to the chat with the post. No text description (for summaries) is set. Tap to write one, or leave it empty for vision.</span></div>`;
 }
 
 function bindDescEdit(screen, p) {
     screen.querySelectorAll('[data-editdesc]').forEach(b => b.addEventListener('click', (e) => {
         e.stopPropagation();
-        const v = prompt('Что на фото (текст для саммари и не-vision моделей).\nОставь пусто и нажми ОК — опишу вижном:', p.imgDesc || '');
+        const v = prompt('What\'s in the photo (text for summaries and non-vision models).\nLeave it empty and tap OK to describe it with vision:', p.imgDesc || '');
         if (v === null) return;
         if (!v.trim() && !p.imgDesc) {
             _descBusy.add(p.id);
@@ -3001,9 +3001,9 @@ function bindDescEdit(screen, p) {
 function logNewReplies(kindLabel, postText, arr, beforeLen) {
     const added = (arr || []).slice(beforeLen).filter(r => r.ak !== 'user');
     if (!added.length) return;
-    let line = `под её ${kindLabel}${postText ? ` («${String(postText).slice(0, 80)}»)` : ''}`;
-    const parts = added.map(c => `${c.author || 'Аккаунт'}: «${String(c.text || '').trim()}»`);
-    line += ` прокомментировали: ${parts.join('; ')}`;
+    let line = `under their ${kindLabel}${postText ? ` («${String(postText).slice(0, 80)}»)` : ''}`;
+    const parts = added.map(c => `${c.author || 'Account'}: «${String(c.text || '').trim()}»`);
+    line += ` commented: ${parts.join('; ')}`;
     logSocialToChat(line);
 }
 // Доступна ли генерация картинок (кэш; уточняется асинхронно при первом рендере инсты)
@@ -3026,7 +3026,7 @@ function bindStopGen(screen) {
 }
 
 function stopGenBtn(key) {
-    return `<button class="gp-gen-stop" data-genstop="${esc(key)}" title="Остановить генерацию" aria-label="Остановить">${ic('fa-xmark')}</button>`;
+    return `<button class="gp-gen-stop" data-genstop="${esc(key)}" title="Stop generating" aria-label="Stop">${ic('fa-xmark')}</button>`;
 }
 
 function igImageHtml(p) {
@@ -3037,8 +3037,8 @@ function igImageHtml(p) {
         return `<div class="gp-ig-img gp-ig-img-has">
             ${phoneMediaHtml(src)}
             ${isVideoMedia(p.image) ? '' : busy
-                ? `<div class="gp-ig-regen-overlay">${ic('fa-spinner fa-spin')}<div class="gp-ig-genstatus" data-genstatus="${esc(p.id)}">Перегенерация...</div>${stopGenBtn(p.id)}</div>`
-                : `<button class="gp-ig-regenbtn" data-regenimg="${esc(p.id)}" title="Перегенерировать">${ic('fa-rotate-right')}</button>`}
+                ? `<div class="gp-ig-regen-overlay">${ic('fa-spinner fa-spin')}<div class="gp-ig-genstatus" data-genstatus="${esc(p.id)}">Regenerating...</div>${stopGenBtn(p.id)}</div>`
+                : `<button class="gp-ig-regenbtn" data-regenimg="${esc(p.id)}" title="Regenerate">${ic('fa-rotate-right')}</button>`}
         </div>`;
     }
     const busy = _imgGenBusy.has(p.id);
@@ -3048,8 +3048,8 @@ function igImageHtml(p) {
         <div class="gp-ig-img-inner">
             ${busy ? ic('fa-spinner fa-spin') : ic('fa-image')}
             ${p.imgDesc ? `<div class="gp-ig-img-desc">${esc(p.imgDesc)}</div>` : ''}
-            ${busy ? `<div class="gp-ig-genstatus" data-genstatus="${esc(p.id)}">Генерация...</div>${stopGenBtn(p.id)}` : ''}
-            ${!busy ? `<button class="gp-ig-genbtn" data-genimg="${esc(p.id)}">${ic('fa-wand-magic-sparkles')} Нарисовать</button>` : ''}
+            ${busy ? `<div class="gp-ig-genstatus" data-genstatus="${esc(p.id)}">Generating...</div>${stopGenBtn(p.id)}` : ''}
+            ${!busy ? `<button class="gp-ig-genbtn" data-genimg="${esc(p.id)}">${ic('fa-wand-magic-sparkles')} Draw</button>` : ''}
         </div>
     </div>`;
 }
@@ -3066,22 +3066,22 @@ function igCard(p, { clickable = true } = {}) {
                 <span class="gp-ig-handle">${esc(handle)}</span>
             </span>
             <span class="gp-tw-time">· ${esc(timeAgo(p.time,p.rpAt))}</span>
-            <button type="button" class="gp-insta-post-menu" data-ig-menu="${esc(p.id)}" aria-label="Действия с публикацией">${bankIcon('Ellipsis')}</button><span hidden>
+            <button type="button" class="gp-insta-post-menu" data-ig-menu="${esc(p.id)}" aria-label="Post actions">${bankIcon('Ellipsis')}</button><span hidden>
             ${isUser
-                ? `<button class="gp-tw-del" data-del-ig="${esc(p.id)}" title="Удалить">${ic('fa-xmark')}</button>`
-                : `<button class="gp-tw-del" data-regen-ig="${esc(p.id)}" title="Перегенерировать пост">${ic('fa-rotate-right')}</button>
-                   <button class="gp-tw-del gp-ban-btn" data-ban-ig="${esc(p.id)}" title="Заблокировать аккаунт">${ic('fa-ban')}</button>`}</span>
+                ? `<button class="gp-tw-del" data-del-ig="${esc(p.id)}" title="Delete">${ic('fa-xmark')}</button>`
+                : `<button class="gp-tw-del" data-regen-ig="${esc(p.id)}" title="Regenerate post">${ic('fa-rotate-right')}</button>
+                   <button class="gp-tw-del gp-ban-btn" data-ban-ig="${esc(p.id)}" title="Block account">${ic('fa-ban')}</button>`}</span>
         </div>
         <div class="${clickable ? 'gp-clickable' : ''}" data-open-ig="${esc(p.id)}">${igImageHtml(p)}</div>
         <div class="gp-ig-actions">
-            <button class="gp-tw-act${p.liked ? ' gp-tw-on' : ''}" data-like-ig="${esc(p.id)}" aria-label="Нравится">${ic('fa-heart')}</button>
-            <button class="gp-tw-act" data-open-ig2="${esc(p.id)}" aria-label="Комментарии">${bankIcon('MessageCircle')}</button>
-            <button class="gp-tw-act" data-share-ig="${esc(p.id)}" aria-label="Поделиться публикацией">${bankIcon('Send')}</button>
-            <button class="gp-tw-act gp-insta-save${p.saved?' is-saved':''}" data-ig-save="${esc(p.id)}" aria-label="Сохранить публикацию">${bankIcon('Bookmark')}</button>
+            <button class="gp-tw-act${p.liked ? ' gp-tw-on' : ''}" data-like-ig="${esc(p.id)}" aria-label="Like">${ic('fa-heart')}</button>
+            <button class="gp-tw-act" data-open-ig2="${esc(p.id)}" aria-label="Comments">${bankIcon('MessageCircle')}</button>
+            <button class="gp-tw-act" data-share-ig="${esc(p.id)}" aria-label="Share post">${bankIcon('Send')}</button>
+            <button class="gp-tw-act gp-insta-save${p.saved?' is-saved':''}" data-ig-save="${esc(p.id)}" aria-label="Save post">${bankIcon('Bookmark')}</button>
         </div>
-        <div class="gp-insta-likes">${p.likes||0} отметок «Нравится»</div>
+        <div class="gp-insta-likes">${p.likes||0} likes</div>
         ${p.caption ? `<div class="gp-ig-caption"><b>${esc(p.author)}</b> ${esc(p.caption)}</div>` : ''}
-        ${clickable&&p.comments?.length?`<button type="button" class="gp-insta-comments-link" data-open-ig2="${esc(p.id)}">Посмотреть комментарии (${p.comments.length})</button>`:''}
+        ${clickable&&p.comments?.length?`<button type="button" class="gp-insta-comments-link" data-open-ig2="${esc(p.id)}">View comments (${p.comments.length})</button>`:''}
     </div>`;
 }
 
@@ -3090,7 +3090,7 @@ function bindIgCardActions(root) {
     root.querySelectorAll('[data-ig-save]').forEach(button=>button.onclick=()=>{const post=getIgPosts().find(item=>item.id===button.dataset.igSave);if(post){post.saved=!post.saved;saveMeta();render();}});
     root.querySelectorAll('[data-ig-menu]').forEach(button=>button.onclick=()=>{
         const post=getIgPosts().find(item=>item.id===button.dataset.igMenu);if(!post)return;
-        const own=post.ak==='user',shade=openPhoneSheet(root,'Публикация',`<div class="gp-insta-menu">${own?'':`<button type="button" data-post-dm>${bankIcon('Send')}Написать автору</button>`}<button type="button" data-post-action>${bankIcon(own?'Trash2':'RotateCw')}${own?'Удалить публикацию':'Переписать публикацию'}</button><button type="button" data-post-image-pick>${bankIcon('Image')}${tr('Выбрать готовое фото')}</button><input type="file" data-post-image-file accept="image/*,video/mp4,video/webm,video/quicktime" hidden>${own?'':`<button type="button" data-post-ban>${bankIcon('Ban')}Заблокировать аккаунт</button>`}</div>`,currentScreen);shade.classList.add('gp-insta-sheet');
+        const own=post.ak==='user',shade=openPhoneSheet(root,'Post',`<div class="gp-insta-menu">${own?'':`<button type="button" data-post-dm>${bankIcon('Send')}Message the author</button>`}<button type="button" data-post-action>${bankIcon(own?'Trash2':'RotateCw')}${own?'Delete post':'Edit post'}</button><button type="button" data-post-image-pick>${bankIcon('Image')}${tr('Choose an existing photo')}</button><input type="file" data-post-image-file accept="image/*,video/mp4,video/webm,video/quicktime" hidden>${own?'':`<button type="button" data-post-ban>${bankIcon('Ban')}Block account</button>`}</div>`,currentScreen);shade.classList.add('gp-insta-sheet');
         const imageOwner=getMeta(),imageInput=shade.querySelector('[data-post-image-file]'),imageButton=shade.querySelector('[data-post-image-pick]');
         imageButton.onclick=()=>imageInput.click();
         imageInput.onchange=async()=>{
@@ -3102,9 +3102,9 @@ function bindIgCardActions(root) {
                 if(!current())return;
                 const src=data;
                 if(!current())return;
-                if(typeof src!=='string'||!src)throw new Error('Не удалось сохранить фото');
+                if(typeof src!=='string'||!src)throw new Error('Could not save the photo');
                 post.image=src;post._imgTs=Date.now();saveMeta();
-                closePhoneSheet(shade);render();toast('Фото добавлено','fa-instagram');
+                closePhoneSheet(shade);render();toast('Photo added','fa-instagram');
             }catch(error){if(current())toast(String(error.message||error),'fa-circle-exclamation');}
             finally{imageButton.disabled=false;imageInput.value='';}
         };
@@ -3129,7 +3129,7 @@ function bindIgCardActions(root) {
         if (!_imgGenReady) {
             const ready = await isImageGenAvailable();
             if (!ready) {
-                toast('Картинко-расширение не установлено — генерация недоступна', 'fa-circle-exclamation');
+                toast('No image extension installed — image generation unavailable', 'fa-circle-exclamation');
                 return;
             }
             _imgGenReady = true;
@@ -3143,14 +3143,14 @@ function bindIgCardActions(root) {
             }, id);
             post._imgTs = Date.now(); // cache-busting для перезагрузки нового фото
             saveMeta();
-            toast('Фото готово', 'fa-instagram');
+            toast('Photo ready', 'fa-instagram');
         } catch (err) {
             // Отмена — не ошибка: молча снимаем индикатор
             if (err?.name === 'ImageGenCancelled' || err?.name === 'AbortError') {
-                toast('Генерация остановлена', 'fa-circle-stop');
+                toast('Generation stopped', 'fa-circle-stop');
             } else {
                 console.error('[GlassPhone] image gen failed:', err);
-                toast(`Не получилось: ${String(err?.message || err).slice(0, 60)}`, 'fa-circle-exclamation');
+                toast(`Failed: ${String(err?.message || err).slice(0, 60)}`, 'fa-circle-exclamation');
             }
         } finally {
             _imgGenBusy.delete(id);
@@ -3167,7 +3167,7 @@ function bindIgCardActions(root) {
     }));
     root.querySelectorAll('[data-del-ig]').forEach(b => b.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (confirm('Удалить пост?')) { delIg(b.getAttribute('data-del-ig')); render(); }
+        if (confirm('Delete this post?')) { delIg(b.getAttribute('data-del-ig')); render(); }
     }));
     // Бан аккаунта: блокируем автора и удаляем его пост (в лентах он больше не появится)
     root.querySelectorAll('[data-ban-ig]').forEach(b => b.addEventListener('click', (e) => {
@@ -3175,12 +3175,12 @@ function bindIgCardActions(root) {
         const id = b.getAttribute('data-ban-ig');
         const post = getIgPosts().find(x => x.id === id) || getOfPosts().find(x => x.id === id);
         if (!post) return;
-        if (!confirm(`Заблокировать «${post.author}»? Он больше не будет появляться в ленте.`)) return;
+        if (!confirm(`Block “${post.author}”? They won't show up in your feed anymore.`)) return;
         banAccount(post.author);
         if (getIgPosts().some(x => x.id === id)) delIg(id); else delOf(id);
         if (currentScreen === 'igview' || currentScreen === 'ofview') goto(currentScreen === 'ofview' ? 'of' : 'ig');
         else render();
-        toast(`«${post.author}» заблокирован`, 'fa-ban');
+        toast(`«${post.author}” blocked`, 'fa-ban');
     }));
     root.querySelectorAll('[data-regen-ig]').forEach(b => b.addEventListener('click', async (e) => {
         e.stopPropagation();
@@ -3188,9 +3188,9 @@ function bindIgCardActions(root) {
         genBusy = true; render();
         try {
             const ok = await regenerateIgPost(b.getAttribute('data-regen-ig'));
-            toast(ok ? 'Пост переписан' : 'Не получилось переписать пост', ok ? 'fa-instagram' : 'fa-circle-exclamation');
+            toast(ok ? 'Post rewritten' : 'Could not rewrite the post', ok ? 'fa-instagram' : 'fa-circle-exclamation');
         } catch (err) {
-            toast(`Не получилось: ${String(err?.message || err).slice(0, 60)}`, 'fa-circle-exclamation');
+            toast(`Failed: ${String(err?.message || err).slice(0, 60)}`, 'fa-circle-exclamation');
         } finally { genBusy = false; render(); }
     }));
     const open = (id) => { currentPostId = id; goto('igview'); };
@@ -3205,7 +3205,7 @@ let _igProfile = false;
 function instagramApi(){
     return {render,toast,home:()=>goto('home'),feed:()=>{_igProfile=false;goto('ig');},profile:()=>{_igProfile=true;goto('ig');},inbox:()=>goto('igdms'),activity:()=>goto('igactivity'),
         back:()=>goto(currentScreen==='igdm'?'igdms':'ig'),thread:id=>{currentIgDmThread=canonicalIgThreadId(id);goto('igdm');},
-        post:id=>{if(!getIgPosts().some(post=>post.id===id)){toast('Публикация удалена','fa-instagram');return;}currentPostId=id;goto('igview');},
+        post:id=>{if(!getIgPosts().some(post=>post.id===id)){toast('Post deleted','fa-instagram');return;}currentPostId=id;goto('igview');},
         story:id=>openShot(JSON.stringify({app:'st',id})),openShare:shot=>openShot(JSON.stringify(shot)),forward:openShareSheet};
 }
 export function openInstagram(event=null){
@@ -3225,7 +3225,7 @@ function renderIg(screen) {
         <div class="gp-feed gp-insta-feed" id="gp-ig-feed">
             ${_igProfile?instagramProfile(posts):`${igStoriesRow()}
             ${posts.length === 0
-                ? `<div class="gp-insta-empty">${bankIcon('Camera')}<b>Первые моменты</b><p>Открой новые публикации через компас<br>или поделись своим фото через плюс.</p></div>`
+                ? `<div class="gp-insta-empty">${bankIcon('Camera')}<b>First moments</b><p>Find new posts with the compass<br>or share your own photo with the plus.</p></div>`
                 : posts.map(p => igCard(p)).join('')}`}
         </div>${instagramNav(_igProfile)}</div>`);
 
@@ -3248,11 +3248,11 @@ function renderIg(screen) {
         genBusy = true; render();
         try {
             const n = await generateIgFeed();
-            logFeedDigest('лента Instagram', getIgPosts().filter(p => p.ak !== 'user').slice(0, n));
-            toast(n > 0 ? `Новых постов: ${n}` : 'Не получилось — попробуй ещё раз', n > 0 ? 'fa-instagram' : 'fa-circle-exclamation');
+            logFeedDigest('Instagram feed', getIgPosts().filter(p => p.ak !== 'user').slice(0, n));
+            toast(n > 0 ? `New posts: ${n}` : 'Didn\'t work — try again', n > 0 ? 'fa-instagram' : 'fa-circle-exclamation');
         } catch (e) {
             console.error('[GlassPhone] ig feed failed:', e);
-            toast('Ошибка генерации', 'fa-circle-exclamation');
+            toast('Generation error', 'fa-circle-exclamation');
         } finally {
             genBusy = false;
             if (currentScreen === 'ig') render();
@@ -3261,13 +3261,13 @@ function renderIg(screen) {
     const refreshInstagram = async () => {
         if (genBusy) return;
         // Свои посты остаются: пересобирается только то, что придумала модель
-        if (!confirm('Пересобрать ленту заново?\n\nЧужие посты заменятся новыми, твои останутся.')) return;
+        if (!confirm('Rebuild the feed?\n\nOther people\'s posts are replaced with new ones; yours stay.')) return;
         genBusy = true; render();
         try {
             const n = await refreshFeed('ig');
-            toast(n > 0 ? `Лента пересобрана: ${n}` : 'Не получилось — попробуй ещё раз', n > 0 ? 'fa-instagram' : 'fa-circle-exclamation');
+            toast(n > 0 ? `Feed rebuilt: ${n}` : 'Didn\'t work — try again', n > 0 ? 'fa-instagram' : 'fa-circle-exclamation');
         } catch (e) {
-            toast(`Не получилось: ${String(e?.message || e).slice(0, 60)}`, 'fa-circle-exclamation');
+            toast(`Failed: ${String(e?.message || e).slice(0, 60)}`, 'fa-circle-exclamation');
         } finally {
             genBusy = false;
             if (currentScreen === 'ig') render();
@@ -3290,14 +3290,14 @@ function renderIgView(screen) {
 
     setHtmlKeepScroll(screen, '.gp-feed', `
         <div class="gp-instagram-shell gp-insta-post-detail"><header class="gp-insta-subheader">
-            <button type="button" id="gp-back" aria-label="Назад">${bankIcon('ChevronLeft')}</button>
-            <h2>Публикация</h2>
+            <button type="button" id="gp-back" aria-label="Back">${bankIcon('ChevronLeft')}</button>
+            <h2>Post</h2>
         </header>
         <div class="gp-feed gp-insta-feed">
             ${igCard(p, { clickable: false })}
             <div class="gp-replies">
                 ${comments.length === 0
-                    ? `<div class="gp-empty-text gp-replies-empty">Пока нет комментариев</div>`
+                    ? `<div class="gp-empty-text gp-replies-empty">No comments yet</div>`
                     : comments.map(c => `
                     <div class="gp-reply">
                         ${avatarHtml(c.author, c.avatar || avatarForAuthor(c.ak), 'gp-avatar gp-avatar-xs')}
@@ -3305,9 +3305,9 @@ function renderIgView(screen) {
                             <div class="gp-tw-meta">
                                 <span class="gp-tw-name">${esc(c.author)}</span>
                                 <span class="gp-tw-time">· ${esc(timeAgo(c.time,c.rpAt))}</span>
-                                <button class="gp-reply-btn" data-replyto-ig="${esc(c.id)}" title="Ответить">${ic('fa-reply')}</button>
-                                ${c.ak!=='user'?`<button type="button" class="gp-reply-btn" data-reroll-igcomment="${esc(c.id)}" aria-label="Переписать комментарий" title="Переписать комментарий" ${genBusy?'disabled':''}>${bankIcon('RotateCw')}</button>`:''}
-                                <button class="gp-reply-del" data-del-igcomment="${esc(c.id)}" title="Удалить">${ic('fa-xmark')}</button>
+                                <button class="gp-reply-btn" data-replyto-ig="${esc(c.id)}" title="Reply">${ic('fa-reply')}</button>
+                                ${c.ak!=='user'?`<button type="button" class="gp-reply-btn" data-reroll-igcomment="${esc(c.id)}" aria-label="Rewrite comment" title="Rewrite comment" ${genBusy?'disabled':''}>${bankIcon('RotateCw')}</button>`:''}
+                                <button class="gp-reply-del" data-del-igcomment="${esc(c.id)}" title="Delete">${ic('fa-xmark')}</button>
                             </div>
                             ${c.replyTo ? `<div class="gp-reply-to">${ic('fa-reply')} ${esc(c.replyTo.author)}</div>` : ''}
                             <div class="gp-tw-text">${esc(c.text)}</div>
@@ -3316,9 +3316,9 @@ function renderIgView(screen) {
             </div>
         </div>
         <div class="gp-insta-comment-footer">
-        <button type="button" id="gp-ig-comments" class="gp-insta-generate-comments" ${genBusy ? 'disabled' : ''}>${bankIcon(genBusy?'LoaderCircle':'Sparkles')}<span>${genBusy?'Генерирую комментарии…':'Сгенерировать комментарии'}</span></button>
+        <button type="button" id="gp-ig-comments" class="gp-insta-generate-comments" ${genBusy ? 'disabled' : ''}>${bankIcon(genBusy?'LoaderCircle':'Sparkles')}<span>${genBusy?'Generating comments…':'Generate comments'}</span></button>
         <div class="gp-inputbar">
-            <textarea id="gp-input" rows="1" placeholder="Комментировать..."></textarea>
+            <textarea id="gp-input" rows="1" placeholder="Add a comment..."></textarea>
             <button class="gp-send" id="gp-ig-reply" ${sending ? 'disabled' : ''}>${ic('fa-paper-plane')}</button>
         </div></div></div>`);
 
@@ -3361,11 +3361,11 @@ function renderIgView(screen) {
             const n = await generateIgComments(p);
             if(getMeta()!==owner)return;
             if (p.ak === 'user') await finalizeSocialPost('instagram', p);
-            if (!n) toast('Новые комментарии не получены — можно повторить', 'fa-circle-exclamation');
-            if (p.ak === 'user') logNewReplies('фото в Instagram', p.caption || p.imgDesc, p.comments, before);
+            if (!n) toast('No new comments received — try again', 'fa-circle-exclamation');
+            if (p.ak === 'user') logNewReplies('Instagram photo', p.caption || p.imgDesc, p.comments, before);
         } catch (e) {
             console.error('[GlassPhone] ig comments failed:', e);
-            toast('Ошибка генерации', 'fa-circle-exclamation');
+            toast('Generation error', 'fa-circle-exclamation');
         } finally {
             genBusy = false;
             if (currentScreen === 'igview') render();
@@ -3395,20 +3395,20 @@ function renderIgView(screen) {
             try{
                 if (targetComment) await generateReplyToComment('ig', p, targetComment, v);
                 else if (canAuthorReply) await generateAuthorReply('ig', p, v);
-            }catch(error){if(getMeta()===owner)toast('Не получен ответ автора; загружаю остальные комментарии','fa-circle-exclamation');}
+            }catch(error){if(getMeta()===owner)toast('No reply from the author; loading other comments','fa-circle-exclamation');}
             if(getMeta()!==owner)return;
             // После ответа юзера — генерим дополнительные реакции от других
             await generateIgComments(p);
             if(getMeta()!==owner)return;
             // Журнал: её коммент + значимые ответы
             const added = (p.comments || []).slice(beforeGen).filter(c => c.ak !== 'user');
-            const cparts = added.map(c => `${c.author || 'Аккаунт'}: «${String(c.text || '').slice(0, 120)}»`);
-            let line = `${getUserName()} прокомментировала пост ${p.author} в Instagram: «${v}»`;
-            if (cparts.length) line += ` — ответы: ${cparts.join('; ')}`;
+            const cparts = added.map(c => `${c.author || 'Account'}: «${String(c.text || '').slice(0, 120)}»`);
+            let line = `${getUserName()} commented on the post of ${p.author} on Instagram: “${v}»`;
+            if (cparts.length) line += ` — replies: ${cparts.join('; ')}`;
             logSocialToChat(line);
         } catch (e) {
             console.error('[GlassPhone] ig author reply failed:', e);
-            if(getMeta()===owner)toast('Не удалось загрузить комментарии — нажми «Сгенерировать комментарии»','fa-circle-exclamation');
+            if(getMeta()===owner)toast('Could not load comments — tap Generate comments','fa-circle-exclamation');
         } finally {
             sending = false;
             genBusy = false;
@@ -3463,9 +3463,9 @@ function igStoriesRow() {
             <div class="gp-igst-own">
             <button class="gp-igst-bubble${mine.length ? ' gp-igst-has' : ''}" id="gp-ig-story-me">
                 <span class="gp-igst-ring">${ava}</span>
-                <i>${mine.length ? 'Твоя сторис' : 'Добавить'}</i>
+                <i>${mine.length ? 'Your story' : 'Add'}</i>
             </button>
-            <button type="button" class="gp-igst-add-small" id="gp-ig-story-add" aria-label="Добавить историю">${bankIcon('Plus')}</button></div>
+            <button type="button" class="gp-igst-add-small" id="gp-ig-story-add" aria-label="Add story">${bankIcon('Plus')}</button></div>
             ${others.map(o => `
             <button class="gp-igst-bubble gp-igst-has" data-storyauthor="${esc(o.author)}">
                 <span class="gp-igst-ring">${avatarHtml(o.author, avatarForAuthor(o.ak), 'gp-avatar')}</span>
@@ -3479,23 +3479,23 @@ function renderIgNewStory(screen) {
     screen.innerHTML = `
         <div class="gp-instagram-shell"><div class="gp-header gp-thread-header">
             <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
-            <div class="gp-title gp-title-app">Новая сторис</div>
+            <div class="gp-title gp-title-app">New story</div>
         </div>
         <div class="gp-add-form">
             <div class="gp-ig-pick gp-igst-pick${_storyDraftImage ? ' gp-ig-pick-has' : ''}" id="gp-st-pick">
-                ${_storyDraftImage ? `${phoneMediaHtml(_storyDraftImage,{zoom:false})}` : `${ic('fa-camera')}<span>Выбрать фото</span>`}
+                ${_storyDraftImage ? `${phoneMediaHtml(_storyDraftImage,{zoom:false})}` : `${ic('fa-camera')}<span>Choose photo</span>`}
             </div>
             <input type="file" id="gp-st-file" accept="image/*,video/mp4,video/webm,video/quicktime" style="display:none">
             <label class="gp-field">
-                <span>Что на фото</span>
-                <input type="text" id="gp-st-desc" maxlength="300" placeholder="Для генерации и реакций в ролевой">
+                <span>What's in the photo</span>
+                <input type="text" id="gp-st-desc" maxlength="300" placeholder="For generating and for reactions in the roleplay">
             </label>
-            <button class="gp-secondary" id="gp-st-draw" ${_storyGenBusy ? 'disabled' : ''}>${ic(_storyGenBusy ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles')} Нарисовать по описанию</button>
+            <button class="gp-secondary" id="gp-st-draw" ${_storyGenBusy ? 'disabled' : ''}>${ic(_storyGenBusy ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles')} Draw from the description</button>
             <label class="gp-field">
-                <span>Текст на сторис <i style="opacity:0.5;text-transform:none;letter-spacing:0">(необязательно)</i></span>
-                <input type="text" id="gp-st-caption" maxlength="300" placeholder="Подпись поверх фото">
+                <span>Story text <i style="opacity:0.5;text-transform:none;letter-spacing:0">(optional)</i></span>
+                <input type="text" id="gp-st-caption" maxlength="300" placeholder="Caption over the photo">
             </label>
-            <button class="gp-primary" id="gp-st-publish">${ic('fa-check')} Опубликовать</button>
+            <button class="gp-primary" id="gp-st-publish">${ic('fa-check')} Post</button>
         </div></div>`;
     screen.querySelector('#gp-back')?.addEventListener('click', () => { _storyDraftImage = null; goto('ig'); });
     const pick = screen.querySelector('#gp-st-pick');
@@ -3513,16 +3513,16 @@ function renderIgNewStory(screen) {
             _storyDraftImage = image;
             render();
         } catch (e) {
-            toast('Не удалось загрузить фото', 'fa-circle-exclamation');
+            toast('Failed to load the photo', 'fa-circle-exclamation');
         }
     });
     screen.querySelector('#gp-st-draw')?.addEventListener('click', async () => {
         if (_storyGenBusy) return;
         const desc = screen.querySelector('#gp-st-desc')?.value.trim() || '';
-        if (!desc) { toast('Опиши, что на фото — по этому и рисуем', 'fa-circle-exclamation'); return; }
+        if (!desc) { toast('Describe the photo — that is what gets drawn', 'fa-circle-exclamation'); return; }
         if (!_imgGenReady) {
             const ready = await isImageGenAvailable();
-            if (!ready) { toast('Картинко-расширение не установлено — генерация недоступна', 'fa-circle-exclamation'); return; }
+            if (!ready) { toast('No image extension installed — image generation unavailable', 'fa-circle-exclamation'); return; }
             _imgGenReady = true;
         }
         _storyGenBusy = true;
@@ -3531,10 +3531,10 @@ function renderIgNewStory(screen) {
         try {
             const src2 = await generatePostImage({ ak: 'user', kind: 'ig', author: getUserName(), imgDesc: desc, caption, aspect: '9:16' }, null, 'story-draft');
             _storyDraftImage = src2;
-            toast('Фото готово', 'fa-image');
+            toast('Photo ready', 'fa-image');
         } catch (e) {
-            if (e?.name === 'ImageGenCancelled' || e?.name === 'AbortError') toast('Генерация остановлена', 'fa-circle-stop');
-            else toast(`Не получилось: ${String(e?.message || e).slice(0, 60)}`, 'fa-circle-exclamation');
+            if (e?.name === 'ImageGenCancelled' || e?.name === 'AbortError') toast('Generation stopped', 'fa-circle-stop');
+            else toast(`Failed: ${String(e?.message || e).slice(0, 60)}`, 'fa-circle-exclamation');
         } finally {
             _storyGenBusy = false;
             const d = document.getElementById('gp-st-desc')?.value;
@@ -3548,7 +3548,7 @@ function renderIgNewStory(screen) {
         const desc = screen.querySelector('#gp-st-desc')?.value.trim() || '';
         const caption = screen.querySelector('#gp-st-caption')?.value.trim() || '';
         if (!_storyDraftImage && !desc) {
-            toast('Выбери фото или опиши, что на нём', 'fa-circle-exclamation');
+            toast('Pick a photo or describe what\'s in it', 'fa-circle-exclamation');
             return;
         }
         const questionPrompt=screen.querySelector('#gp-st-question-prompt')?.value.trim()||'';
@@ -3560,12 +3560,12 @@ function renderIgNewStory(screen) {
         // Журнал: в чат уходит описание, а не сам снимок. Если фото выбрано,
         // а описания нет — ждём его от vision-запроса с реакциями ниже
         const logStory = (d) => logSocialToChat(
-            `${getUserName()} выкладывает сторис в Instagram${d ? ` (на фото: ${d})` : ''}${caption ? `, текст: «${caption}»` : ''} — исчезнет через 24 часа`,
+            `${getUserName()} posts a story on Instagram${d ? ` (in the photo: ${d})` : ''}${caption ? `, text: “${caption}»` : ''} — gone in 24 hours`,
         );
         const waitDesc = !!story.image && !desc;
         if (!waitDesc) logStory(desc);
         applyChatHiding();
-        toast('Сторис опубликована', 'fa-instagram');
+        toast('Story published', 'fa-instagram');
         _storyAuthor = null;
         _storyIdx = 0;
         goto('igstory');
@@ -3586,7 +3586,7 @@ function renderIgNewStory(screen) {
                 }
                 try {
                     const n = getMeta()===owner ? await generateContactStories() : 0;
-                    if (n > 0) toast('Появились сторис знакомых', 'fa-instagram');
+                    if (n > 0) toast('People you know posted stories', 'fa-instagram');
                 } catch (e) { /* ignore */ }
                 _othersStoriesBusy = false;
                 if (getMeta()===owner&&currentScreen.startsWith('ig')) render();
@@ -3622,7 +3622,7 @@ function renderIgStory(screen) {
     const authorAva = avatarHtml(authorName, avatarForAuthor(isMine ? 'user' : st.ak), 'gp-avatar gp-avatar-sm');
     const views = isMine ? bumpStoryViews(st) : 0;
     const ageMin = Math.max(1, Math.round(phoneRecordElapsedMs(st) / 60000));
-    const ageLabel = ageMin < 60 ? `${ageMin} м` : `${Math.round(ageMin / 60)} ч`;
+    const ageLabel = ageMin < 60 ? `${ageMin} m` : `${Math.round(ageMin / 60)} h`;
     const media = st.image
         ? `${phoneMediaHtml(st.image,{className:"gp-igst-media"})}`
         : `<div class="gp-igst-media gp-igst-media-gen" style="${avatarStyle('story' + st.imgDesc)}"><span>${ic('fa-image')}</span><i>${esc(st.imgDesc)}</i></div>`;
@@ -3633,21 +3633,21 @@ function renderIgStory(screen) {
                 ${authorAva}
                 <b>${esc(authorName)}</b>
                 <span>${esc(ageLabel)}</span>
-                ${st.imgDesc ? `<button class="gp-iconbtn" id="gp-st-draw2" title="${st.image ? 'Перегенерировать фото' : 'Нарисовать'}" ${_storyGenBusy ? 'disabled' : ''}>${ic(_storyGenBusy ? 'fa-spinner fa-spin' : (st.image ? 'fa-rotate-right' : 'fa-wand-magic-sparkles'))}</button>` : ''}
-                ${isMine ? `<button class="gp-iconbtn gp-danger" id="gp-st-del" title="Удалить сторис">${ic('fa-trash-can')}</button>` : ''}
+                ${st.imgDesc ? `<button class="gp-iconbtn" id="gp-st-draw2" title="${st.image ? 'Regenerate photo' : 'Draw one'}" ${_storyGenBusy ? 'disabled' : ''}>${ic(_storyGenBusy ? 'fa-spinner fa-spin' : (st.image ? 'fa-rotate-right' : 'fa-wand-magic-sparkles'))}</button>` : ''}
+                ${isMine ? `<button class="gp-iconbtn gp-danger" id="gp-st-del" title="Delete story">${ic('fa-trash-can')}</button>` : ''}
                 <button class="gp-iconbtn" id="gp-st-close">${ic('fa-xmark')}</button>
             </div>
             ${media}
             <div class="gp-insta-story-footer">
             ${st.caption ? `<div class="gp-igst-caption">${esc(st.caption)}</div>` : ''}
             ${isMine
-                ? `<div class="gp-igst-bottom">${ic('fa-eye')} ${views}<button type="button" class="gp-story-reactions-retry" id="gp-st-reactions-retry" title="Повторить реакции на сторис" aria-label="Повторить реакции на сторис" ${storyReactionPending(st)?'disabled':''}>${ic(storyReactionPending(st)?'fa-spinner fa-spin':'fa-rotate-right')}</button>${(st.reacts || []).length ? `<span class="gp-igst-reacts">${st.reacts.map(r => `<span class="gp-igst-react">${appleReaction(r.icon || 'heart')} ${esc(r.author)}</span>`).join('')}</span>` : ''}`
-                : `<div class="gp-igst-bottom gp-igst-bottom-other"><form class="gp-insta-story-reply"><input aria-label="Ответить на историю" placeholder="Ответить…" maxlength="1000"><button type="submit" aria-label="Отправить в Direct">Отправить</button></form><button class="gp-igst-like${st.liked ? ' gp-on' : ''}" id="gp-st-like" title="Нравится" aria-label="Нравится">${ic('fa-heart')}</button>`}
-            <button type="button" class="gp-insta-story-share" id="gp-st-share" aria-label="Поделиться историей">${bankIcon('Send')}</button></div></div>
+                ? `<div class="gp-igst-bottom">${ic('fa-eye')} ${views}<button type="button" class="gp-story-reactions-retry" id="gp-st-reactions-retry" title="Retry story reactions" aria-label="Retry story reactions" ${storyReactionPending(st)?'disabled':''}>${ic(storyReactionPending(st)?'fa-spinner fa-spin':'fa-rotate-right')}</button>${(st.reacts || []).length ? `<span class="gp-igst-reacts">${st.reacts.map(r => `<span class="gp-igst-react">${appleReaction(r.icon || 'heart')} ${esc(r.author)}</span>`).join('')}</span>` : ''}`
+                : `<div class="gp-igst-bottom gp-igst-bottom-other"><form class="gp-insta-story-reply"><input aria-label="Reply to story" placeholder="Reply…" maxlength="1000"><button type="submit" aria-label="Send in Direct">Send</button></form><button class="gp-igst-like${st.liked ? ' gp-on' : ''}" id="gp-st-like" title="Like" aria-label="Like">${ic('fa-heart')}</button>`}
+            <button type="button" class="gp-insta-story-share" id="gp-st-share" aria-label="Share story">${bankIcon('Send')}</button></div></div>
             <div class="gp-igst-nav gp-igst-nav-left" id="gp-st-prev"></div>
             <div class="gp-igst-nav gp-igst-nav-right" id="gp-st-next"></div>
-            <button class="gp-igst-arrow gp-igst-arrow-left${_storyIdx <= 0 ? ' gp-off' : ''}" id="gp-st-arrow-prev" title="Назад">${ic('fa-chevron-left')}</button>
-            <button class="gp-igst-arrow gp-igst-arrow-right${_storyIdx >= stories.length - 1 ? ' gp-off' : ''}" id="gp-st-arrow-next" title="Вперёд">${ic('fa-chevron-right')}</button>
+            <button class="gp-igst-arrow gp-igst-arrow-left${_storyIdx <= 0 ? ' gp-off' : ''}" id="gp-st-arrow-prev" title="Back">${ic('fa-chevron-left')}</button>
+            <button class="gp-igst-arrow gp-igst-arrow-right${_storyIdx >= stories.length - 1 ? ' gp-off' : ''}" id="gp-st-arrow-next" title="Next">${ic('fa-chevron-right')}</button>
         </div>`;
     screen.querySelector('#gp-st-reactions-retry')?.addEventListener('click',async event=>{
         event.stopPropagation();if(storyReactionPending(st))return;
@@ -3669,7 +3669,7 @@ function renderIgStory(screen) {
         if (_storyGenBusy) return;
         if (!_imgGenReady) {
             const ready = await isImageGenAvailable();
-            if (!ready) { toast('Картинко-расширение не установлено — генерация недоступна', 'fa-circle-exclamation'); return; }
+            if (!ready) { toast('No image extension installed — image generation unavailable', 'fa-circle-exclamation'); return; }
             _imgGenReady = true;
         }
         _storyGenBusy = true;
@@ -3686,17 +3686,17 @@ function renderIgStory(screen) {
             }, null, `story-${st.id || _storyIdx}`);
             st.image = src2;
             saveMeta();
-            toast('Фото готово', 'fa-image');
+            toast('Photo ready', 'fa-image');
         } catch (err) {
-            if (err?.name === 'ImageGenCancelled' || err?.name === 'AbortError') toast('Генерация остановлена', 'fa-circle-stop');
-            else toast(`Не получилось: ${String(err?.message || err).slice(0, 60)}`, 'fa-circle-exclamation');
+            if (err?.name === 'ImageGenCancelled' || err?.name === 'AbortError') toast('Generation stopped', 'fa-circle-stop');
+            else toast(`Failed: ${String(err?.message || err).slice(0, 60)}`, 'fa-circle-exclamation');
         } finally {
             _storyGenBusy = false;
             if (currentScreen === 'igstory') render();
         }
     });
     screen.querySelector('#gp-st-del')?.addEventListener('click', () => {
-        if (!confirm('Удалить эту сторис?')) return;
+        if (!confirm('Delete this story?')) return;
         deleteStory(st.id);
         if (_storyIdx > 0) _storyIdx--;
         if (!allStoriesOrdered().length) goto('ig');
@@ -3717,7 +3717,7 @@ function renderIgStory(screen) {
         e.stopPropagation();
         const on = toggleStoryLike(st);
         render();
-        if (on) toast(`Нравится: сторис ${authorName}`, 'fa-heart');
+        if (on) toast(`Liked: story of ${authorName}`, 'fa-heart');
     });
 }
 
@@ -3725,23 +3725,23 @@ function renderIgNew(screen) {
     screen.innerHTML = `
         <div class="gp-instagram-shell"><div class="gp-header gp-thread-header">
             <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
-            <div class="gp-title gp-title-app">Новый пост</div>
+            <div class="gp-title gp-title-app">New post</div>
         </div>
         <div class="gp-add-form">
             <div class="gp-ig-pick${_igDraftImage ? ' gp-ig-pick-has' : ''}" id="gp-ig-pick">
-                ${_igDraftImage ? `${phoneMediaHtml(_igDraftImage,{zoom:false})}` : `${ic('fa-camera')}<span>Выбрать фото</span>`}
+                ${_igDraftImage ? `${phoneMediaHtml(_igDraftImage,{zoom:false})}` : `${ic('fa-camera')}<span>Choose photo</span>`}
             </div>
             <input type="file" id="gp-ig-file" accept="image/*,video/mp4,video/webm,video/quicktime" style="display:none">
             <label class="gp-field">
-                <span>Что на фото <i style="opacity:0.5;text-transform:none;letter-spacing:0">(необязательно)</i></span>
-                <input type="text" id="gp-ig-desc" maxlength="200" placeholder="Модели с виженом увидят фото сами">
+                <span>What's in the photo <i style="opacity:0.5;text-transform:none;letter-spacing:0">(optional)</i></span>
+                <input type="text" id="gp-ig-desc" maxlength="200" placeholder="Vision models see the photo themselves">
             </label>
             <label class="gp-field">
-                <span>Подпись</span>
-                <input type="text" id="gp-ig-caption" maxlength="400" placeholder="Подпись к посту">
+                <span>Caption</span>
+                <input type="text" id="gp-ig-caption" maxlength="400" placeholder="Post caption">
             </label>
-            <button class="gp-primary" id="gp-ig-publish">${ic('fa-check')} Опубликовать</button>
-            <div class="gp-add-hint">Вижн-модель увидит фото или несколько кадров видео/GIF. Звук не передаётся. Описание поможет модели без вижна.</div>
+            <button class="gp-primary" id="gp-ig-publish">${ic('fa-check')} Post</button>
+            <div class="gp-add-hint">A vision model sees the photo, or a few frames of a video/GIF. Sound isn't sent. A description helps models without vision.</div>
         </div></div>`;
 
     screen.querySelector('#gp-back')?.addEventListener('click', () => { _igDraftImage = null; goto('ig'); });
@@ -3758,7 +3758,7 @@ function renderIgNew(screen) {
             _igDraftImage = image;
             render();
         } catch (e) {
-            toast('Не удалось загрузить фото', 'fa-circle-exclamation');
+            toast('Failed to load the photo', 'fa-circle-exclamation');
         }
     });
 
@@ -3766,18 +3766,18 @@ function renderIgNew(screen) {
         const desc = screen.querySelector('#gp-ig-desc')?.value.trim() || '';
         const caption = screen.querySelector('#gp-ig-caption')?.value.trim() || '';
         if (!_igDraftImage && !desc) {
-            toast('Выбери фото или опиши, что на нём', 'fa-circle-exclamation');
+            toast('Pick a photo or describe what\'s in it', 'fa-circle-exclamation');
             return;
         }
         clearDraft('gp-ig-desc'); clearDraft('gp-ig-caption');
         const post = postIg({ image: _igDraftImage, imgDesc: desc, caption });
         const ad = attachActiveAd('instagram', post);
-        if (ad) toast(`Реклама ${ad.brand} опубликована`, 'fa-star');
+        if (ad) toast(`Ad ${ad.brand} posted`, 'fa-star');
         _igDraftImage = null;
         updatePhoneInjection(); // персонажи «видят» пост юзера
         currentPostId = post.id;
         goto('igview');
-        toast('Опубликовано', 'fa-instagram');
+        toast('Published', 'fa-instagram');
 
         // Журнал ждёт авто-комментов: тот же vision-запрос заполняет imgDesc,
         // а в историю чата уходит описание снимка, а не сам снимок.
@@ -3795,11 +3795,11 @@ function renderIgNew(screen) {
                 // описание кадра, переписываем её с ним
                 logIgPost(post);
                 applyChatHiding();
-                logNewReplies('фото в Instagram', post.caption || post.imgDesc, post.comments, before);
+                logNewReplies('Instagram photo', post.caption || post.imgDesc, post.comments, before);
                 await finalizeSocialPost('instagram', post);
             } catch (e) {
                 console.error('[GlassPhone] auto-comments failed:', e);
-                toast(`Реакции не сгенерились: ${String(e?.message || e).slice(0, 80)}`, 'fa-circle-exclamation');
+                toast(`Reactions failed to generate: ${String(e?.message || e).slice(0, 80)}`, 'fa-circle-exclamation');
             } finally {
                 genBusy = false;
                 if (currentScreen === 'igview') render();
@@ -3816,9 +3816,9 @@ function ofCard(p, { clickable = true } = {}) {
         <div class="gp-ig-head">
             ${avatarHtml(p.author, avatarForAuthor(p.ak), 'gp-avatar gp-avatar-xs')}
             <span class="gp-ig-name">${esc(p.author)}</span>
-            <span class="gp-of-badge">${ic('fa-lock')}${p.price > 0 ? ` $${p.price}` : ' подписка'}</span>
+            <span class="gp-of-badge">${ic('fa-lock')}${p.price > 0 ? ` $${p.price}` : ' subscription'}</span>
             <span class="gp-tw-time">· ${esc(timeAgo(p.time,p.rpAt))}</span>
-            <button class="gp-tw-del" data-del-of="${esc(p.id)}" title="Удалить">${ic('fa-xmark')}</button>
+            <button class="gp-tw-del" data-del-of="${esc(p.id)}" title="Delete">${ic('fa-xmark')}</button>
         </div>
         <div class="${clickable ? 'gp-clickable' : ''}" data-open-of="${esc(p.id)}">${ofIsText(p)
             ? `<div class="gp-of-text">${esc(p.caption || '')}</div>`
@@ -3838,7 +3838,7 @@ function bindOfCardActions(root) {
     }));
     root.querySelectorAll('[data-del-of]').forEach(b => b.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (confirm('Удалить пост?')) { delOf(b.getAttribute('data-del-of')); render(); }
+        if (confirm('Delete this post?')) { delOf(b.getAttribute('data-del-of')); render(); }
     }));
     const open = (id) => { currentPostId = id; goto('ofview'); };
     root.querySelectorAll('[data-open-of]').forEach(b => b.addEventListener('click', () => open(b.getAttribute('data-open-of'))));
@@ -3861,16 +3861,16 @@ function renderOf(screen) {
         <div class="gp-header gp-thread-header">
             <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
             <div class="gp-title gp-title-app gp-of-title">${ic('fa-heart')} OnlyFans</div>
-            <button class="gp-iconbtn" id="gp-of-new" title="Новый пост">${ic('fa-plus')}</button>
+            <button class="gp-iconbtn" id="gp-of-new" title="New post">${ic('fa-plus')}</button>
         </div>
         <div class="gp-of-stats">
-            <div class="gp-of-stat"><b>${s.ofSubs}</b><span>подписчиков</span></div>
-            <div class="gp-of-stat"><b>$${s.ofEarned}</b><span>заработано</span></div>
-            <div class="gp-of-stat gp-of-stat-btn" id="gp-of-bank" title="Открыть банк"><b>${esc(fmtMoney(getBank().balance))}</b><span>на счету →</span></div>
+            <div class="gp-of-stat"><b>${s.ofSubs}</b><span>subscribers</span></div>
+            <div class="gp-of-stat"><b>$${s.ofEarned}</b><span>earned</span></div>
+            <div class="gp-of-stat gp-of-stat-btn" id="gp-of-bank" title="Open bank"><b>${esc(fmtMoney(getBank().balance))}</b><span>in account →</span></div>
         </div>
         <div class="gp-feed" id="gp-of-feed">
             ${posts.length === 0
-                ? `<div class="gp-empty"><div class="gp-empty-icon gp-of-title">${ic('fa-heart')}</div><div class="gp-empty-title">Твоя страничка пуста</div><div class="gp-empty-text">${ic('fa-plus')} — выложить контент для подписчиков.<br>Фанаты отреагируют и накидают чаевых.</div></div>`
+                ? `<div class="gp-empty"><div class="gp-empty-icon gp-of-title">${ic('fa-heart')}</div><div class="gp-empty-title">Your page is empty</div><div class="gp-empty-text">${ic('fa-plus')} to post content for subscribers.<br>Fans will react and leave tips.</div></div>`
                 : posts.map(p => ofCard(p)).join('')}
         </div>`);
 
@@ -3890,15 +3890,15 @@ function renderOfView(screen) {
     setHtmlKeepScroll(screen, '.gp-feed', `
         <div class="gp-header gp-thread-header">
             <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
-            <div class="gp-title gp-title-app">Пост</div>
-            <button class="gp-iconbtn" id="gp-of-comments" title="Реакции фанатов" ${genBusy ? 'disabled' : ''}>${genBusy ? ic('fa-spinner fa-spin') : ic('fa-comments')}</button>
+            <div class="gp-title gp-title-app">Post</div>
+            <button class="gp-iconbtn" id="gp-of-comments" title="Fan reactions" ${genBusy ? 'disabled' : ''}>${genBusy ? ic('fa-spinner fa-spin') : ic('fa-comments')}</button>
         </div>
         <div class="gp-feed">
             ${ofCard(p, { clickable: false })}
             ${imgDescNoteHtml(p)}
             <div class="gp-replies">
                 ${comments.length === 0
-                    ? `<div class="gp-empty-text gp-replies-empty">Реакций нет — нажми ${ic('fa-comments')}, фанаты налетят</div>`
+                    ? `<div class="gp-empty-text gp-replies-empty">No reactions yet. Tap ${ic('fa-comments')} and fans will come</div>`
                     : comments.map(c => `
                     <div class="gp-reply">
                         ${avatarHtml(c.author, avatarForAuthor(c.ak), 'gp-avatar gp-avatar-xs')}
@@ -3907,7 +3907,7 @@ function renderOfView(screen) {
                                 <span class="gp-tw-name">${esc(c.author)}</span>
                                 ${c.tip ? `<span class="gp-of-tip-badge">${ic('fa-sack-dollar')} $${c.tip}</span>` : ''}
                                 <span class="gp-tw-time">· ${esc(timeAgo(c.time,c.rpAt))}</span>
-                                <button class="gp-reply-del" data-del-ofcomment="${esc(c.id)}" title="Удалить">${ic('fa-xmark')}</button>
+                                <button class="gp-reply-del" data-del-ofcomment="${esc(c.id)}" title="Delete">${ic('fa-xmark')}</button>
                             </div>
                             <div class="gp-tw-text">${esc(c.text)}</div>
                         </div>
@@ -3915,7 +3915,7 @@ function renderOfView(screen) {
             </div>
         </div>
         <div class="gp-inputbar">
-            <textarea id="gp-input" rows="1" placeholder="Ответить фанатам..."></textarea>
+            <textarea id="gp-input" rows="1" placeholder="Reply to fans..."></textarea>
             <button class="gp-send" id="gp-of-reply" ${sending ? 'disabled' : ''}>${ic('fa-paper-plane')}</button>
         </div>`);
 
@@ -3935,11 +3935,11 @@ function renderOfView(screen) {
         try {
             const before = (p.comments || []).length;
             const n = await generateOfComments(p);
-            if (!n) toast('Не получилось — попробуй ещё раз', 'fa-circle-exclamation');
-            logNewReplies('приватным OnlyFans-постом', p.caption || p.imgDesc, p.comments, before);
+            if (!n) toast('Didn\'t work — try again', 'fa-circle-exclamation');
+            logNewReplies('private OnlyFans post', p.caption || p.imgDesc, p.comments, before);
         } catch (e) {
             console.error('[GlassPhone] of comments failed:', e);
-            toast('Ошибка генерации', 'fa-circle-exclamation');
+            toast('Generation error', 'fa-circle-exclamation');
         } finally {
             genBusy = false;
             if (currentScreen === 'ofview') render();
@@ -3970,27 +3970,27 @@ function renderOfNew(screen) {
     screen.innerHTML = `
         <div class="gp-header gp-thread-header">
             <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
-            <div class="gp-title gp-title-app gp-of-title">Новый пост</div>
+            <div class="gp-title gp-title-app gp-of-title">New post</div>
         </div>
         <div class="gp-add-form">
             <div class="gp-ig-pick${_ofDraftImage ? ' gp-ig-pick-has' : ''}" id="gp-of-pick">
-                ${_ofDraftImage ? `${phoneMediaHtml(_ofDraftImage,{zoom:false})}` : `${ic('fa-camera')}<span>Выбрать фото</span>`}
+                ${_ofDraftImage ? `${phoneMediaHtml(_ofDraftImage,{zoom:false})}` : `${ic('fa-camera')}<span>Choose photo</span>`}
             </div>
             <input type="file" id="gp-of-file" accept="image/*,video/mp4,video/webm,video/quicktime" style="display:none">
             <label class="gp-field">
-                <span>Что на фото <i style="opacity:0.5;text-transform:none;letter-spacing:0">(необязательно)</i></span>
-                <input type="text" id="gp-of-desc" maxlength="200" placeholder="Или нажми «Нарисовать» после публикации">
+                <span>What's in the photo <i style="opacity:0.5;text-transform:none;letter-spacing:0">(optional)</i></span>
+                <input type="text" id="gp-of-desc" maxlength="200" placeholder="Or tap “Draw” after posting">
             </label>
             <label class="gp-field">
-                <span>Текст поста</span>
-                <textarea id="gp-of-caption" rows="3" maxlength="400" placeholder="Подпись к фото — или просто запись без фото"></textarea>
+                <span>Post text</span>
+                <textarea id="gp-of-caption" rows="3" maxlength="400" placeholder="A caption for the photo, or just a text post"></textarea>
             </label>
             <label class="gp-field">
-                <span>Цена PPV, $ <i style="opacity:0.5;text-transform:none;letter-spacing:0">(0 = по подписке)</i></span>
+                <span>PPV price, $ <i style="opacity:0.5;text-transform:none;letter-spacing:0">(0 = subscribers only)</i></span>
                 <input type="number" id="gp-of-price" min="0" max="500" value="0">
             </label>
-            <button class="gp-primary gp-of-primary" id="gp-of-publish">${ic('fa-check')} Опубликовать</button>
-            <div class="gp-add-hint">Без фото выйдет текстовая запись. Пост приватный: персонажи в ролевой узнают о нём, только если по сюжету тайно подписаны.</div>
+            <button class="gp-primary gp-of-primary" id="gp-of-publish">${ic('fa-check')} Post</button>
+            <div class="gp-add-hint">With no photo it becomes a text post. The post is private: characters in the roleplay only learn about it if, in the story, they're secretly subscribed.</div>
         </div>`;
 
     screen.querySelector('#gp-back')?.addEventListener('click', () => { _ofDraftImage = null; goto('of'); });
@@ -4007,7 +4007,7 @@ function renderOfNew(screen) {
             _ofDraftImage = image;
             render();
         } catch (e) {
-            toast('Не удалось загрузить фото', 'fa-circle-exclamation');
+            toast('Failed to load the photo', 'fa-circle-exclamation');
         }
     });
 
@@ -4017,7 +4017,7 @@ function renderOfNew(screen) {
         const price = parseInt(screen.querySelector('#gp-of-price')?.value) || 0;
         // Пост без фото — обычная текстовая запись, так что хватает и текста
         if (!_ofDraftImage && !desc && !caption) {
-            toast('Нужно фото или текст', 'fa-circle-exclamation');
+            toast('Add a photo or some text', 'fa-circle-exclamation');
             return;
         }
         clearDraft('gp-of-desc'); clearDraft('gp-of-caption'); clearDraft('gp-of-price');
@@ -4027,7 +4027,7 @@ function renderOfNew(screen) {
         currentPostId = post.id;
         goto('ofview');
         applyChatHiding();
-        toast('Опубликовано для подписчиков', 'fa-heart');
+        toast('Published for subscribers', 'fa-heart');
 
         if (!genBusy) {
             genBusy = true;
@@ -4041,10 +4041,10 @@ function renderOfNew(screen) {
                 // Сам пост в журнал пишет postOf — с меткой, чтобы строка
                 // ушла вместе с постом. Здесь остаются только отклики фанатов.
                 applyChatHiding();
-                logNewReplies('приватным OnlyFans-постом', post.caption || post.imgDesc, post.comments, before);
+                logNewReplies('private OnlyFans post', post.caption || post.imgDesc, post.comments, before);
             } catch (e) {
                 console.error('[GlassPhone] of auto-comments failed:', e);
-                toast(`Реакции не сгенерились: ${String(e?.message || e).slice(0, 80)}`, 'fa-circle-exclamation');
+                toast(`Reactions failed to generate: ${String(e?.message || e).slice(0, 80)}`, 'fa-circle-exclamation');
             } finally {
                 genBusy = false;
                 if (currentScreen === 'ofview') render();
@@ -4078,7 +4078,7 @@ async function doShopGen(catId) {
             if (el) el.textContent = s;
         });
     } catch (e) {
-        if (getMeta() === owner) toast(`Не получилось: ${String(e?.message || e).slice(0, 70)}`, 'fa-circle-exclamation');
+        if (getMeta() === owner) toast(`Failed: ${String(e?.message || e).slice(0, 70)}`, 'fa-circle-exclamation');
     } finally {
         _shopBusy.delete(catId);
         render();
@@ -4095,9 +4095,9 @@ function renderShopCat(screen) {
 
     let body;
     if (busy) {
-        body = `<div class="gp-empty"><div class="gp-empty-icon">${ic('fa-spinner fa-spin')}</div><div class="gp-empty-title" data-shop-status>Загружаю каталог...</div><div class="gp-empty-text">Магазины и товары подбираются под твою ролевую</div></div>`;
+        body = `<div class="gp-empty"><div class="gp-empty-icon">${ic('fa-spinner fa-spin')}</div><div class="gp-empty-title" data-shop-status>Loading the catalog...</div><div class="gp-empty-text">Stores and items are picked to fit your roleplay</div></div>`;
     } else if (!data || !data.stores?.length) {
-        body = `<div class="gp-empty"><div class="gp-empty-icon">${shopCategoryIcon(cat.id)}</div><div class="gp-empty-title">${esc(cat.name)}</div><div class="gp-empty-text">Подберём магазины и товары для твоей ролевой.</div><button class="gp-market-find" id="gp-shop-gen">${bankIcon('Sparkles')} Открыть каталог</button></div>`;
+        body = `<div class="gp-empty"><div class="gp-empty-icon">${shopCategoryIcon(cat.id)}</div><div class="gp-empty-title">${esc(cat.name)}</div><div class="gp-empty-text">We'll find stores and items for your roleplay.</div><button class="gp-market-find" id="gp-shop-gen">${bankIcon('Sparkles')} Open catalog</button></div>`;
     } else {
         body = data.stores.map(st => `
             <div class="gp-shop-store">
@@ -4111,7 +4111,7 @@ function renderShopCat(screen) {
                         </div>
                         <div class="gp-shop-item-buy">
                             <span class="gp-shop-item-price">${esc(fmtMoney(it.price))}</span>
-                            <button class="gp-shop-buy" data-buy="${esc(st.id)}|${esc(it.id)}" aria-label="Купить ${esc(it.name)}">${bankIcon('ShoppingBag')}</button>
+                            <button class="gp-shop-buy" data-buy="${esc(st.id)}|${esc(it.id)}" aria-label="Buy ${esc(it.name)}">${bankIcon('ShoppingBag')}</button>
                         </div>
                     </div>`).join('')}
             </div>`).join('');
@@ -4119,13 +4119,13 @@ function renderShopCat(screen) {
 
     setHtmlKeepScroll(screen, '.gp-shop-scroll', `
         <div class="gp-shop-catalog"><header class="gp-market-header">
-            <button type="button" id="gp-back" aria-label="Назад">${bankIcon('ChevronLeft')}</button>
+            <button type="button" id="gp-back" aria-label="Back">${bankIcon('ChevronLeft')}</button>
             <h2>${esc(cat.name)}</h2>
-            ${data && data.stores?.length ? `<button type="button" id="gp-shop-refresh" aria-label="Обновить каталог" ${busy ? 'disabled' : ''}>${bankIcon(busy ? 'LoaderCircle' : 'RotateCw')}</button>` : '<span></span>'}
+            ${data && data.stores?.length ? `<button type="button" id="gp-shop-refresh" aria-label="Refresh catalog" ${busy ? 'disabled' : ''}>${bankIcon(busy ? 'LoaderCircle' : 'RotateCw')}</button>` : '<span></span>'}
         </header>
-        <div class="gp-market-balance"><span>На счёте</span><b>${esc(fmtMoney(b.balance))}</b></div>
+        <div class="gp-market-balance"><span>In your account</span><b>${esc(fmtMoney(b.balance))}</b></div>
         ${shopPayerButton()}
-        ${cat.id==='clothes'?`<label class="gp-shop-tryon"><span><b>Референс персоны</b><small>Примерять одежду на себя · для новых картинок</small></span><input type="checkbox" id="gp-shop-tryon" ${getShop().tryOnPersona?'checked':''}></label>`:''}
+        ${cat.id==='clothes'?`<label class="gp-shop-tryon"><span><b>Persona reference</b><small>Try clothes on yourself · for new pictures</small></span><input type="checkbox" id="gp-shop-tryon" ${getShop().tryOnPersona?'checked':''}></label>`:''}
         <div class="gp-shop-scroll">${body}</div>
         </div>
         `);
@@ -4149,7 +4149,7 @@ function renderShopCat(screen) {
         const owner = getMeta();
         const tryOn=cat.id==='clothes'&&getShop().tryOnPersona===true,personaKey=String(user_avatar||getUserName());
         if (!(await isImageGenAvailable())) {
-            toast('Картинко-расширение не установлено — генерация недоступна', 'fa-circle-exclamation');
+            toast('No image extension installed — image generation unavailable', 'fa-circle-exclamation');
             return;
         }
         if(getMeta()!==owner)return;
@@ -4161,11 +4161,11 @@ function renderShopCat(screen) {
             if(tryOn){if(!item.tryOnImages||typeof item.tryOnImages!=='object')item.tryOnImages={};Object.defineProperty(item.tryOnImages,personaKey,{value:src,writable:true,configurable:true,enumerable:true});}
             else item.image = src;
             saveMeta();
-            toast(tryOn?'Примерка готова':'Фото товара готово', 'fa-image');
+            toast(tryOn?'Try-on ready':'Item photo ready', 'fa-image');
         } catch (err) {
             if (getMeta() === owner) {
-                if (err?.name === 'ImageGenCancelled' || err?.name === 'AbortError') toast('Генерация остановлена', 'fa-circle-stop');
-                else toast(`Не получилось: ${String(err?.message || err).slice(0, 60)}`, 'fa-circle-exclamation');
+                if (err?.name === 'ImageGenCancelled' || err?.name === 'AbortError') toast('Generation stopped', 'fa-circle-stop');
+                else toast(`Failed: ${String(err?.message || err).slice(0, 60)}`, 'fa-circle-exclamation');
             }
         } finally {
             _imgGenBusy.delete(itemId);
@@ -4179,7 +4179,7 @@ function renderShopCat(screen) {
         const owner=getMeta();
         const recipients=getThreadList().filter(contact=>!contact.isGroup);
         const deliveryField=['hotels','travel'].includes(cat.id)?'':'<label>'+ (lang()==='en'?'Deliver to':'Доставка на адрес к:')+'<select name="recipient"><option value="">'+(lang()==='en'?'Myself':'Себе')+'</option>'+recipients.map((contact,index)=>'<option value="'+index+'">'+esc(contact.name)+'</option>').join('')+'</select></label>';
-        const shade=openPhoneSheet(screen,'Оформление заказа','<form class="gp-group-composer">'+deliveryField+'<label>Доставить через<select name="eta"><option value="30">30 минут</option><option value="60" selected>1 час</option><option value="120">2 часа</option><option value="1440">1 день</option><option value="4320">3 дня</option><option value="10080">7 дней</option></select></label><button type="submit" class="gp-web-primary">Оформить заказ</button></form>',currentScreen);
+        const shade=openPhoneSheet(screen,'Checkout','<form class="gp-group-composer">'+deliveryField+'<label>Deliver in<select name="eta"><option value="30">30 minutes</option><option value="60" selected>1 hour</option><option value="120">2 hours</option><option value="1440">1 day</option><option value="4320">3 days</option><option value="10080">7 days</option></select></label><button type="submit" class="gp-web-primary">Place order</button></form>',currentScreen);
         shade.querySelector('form').onsubmit=event=>{event.preventDefault();if(getMeta()!==owner)return;const minutes=Number(event.target.elements.eta.value);
         const recipientIndex=event.target.elements.recipient?.value;
         const recipient=recipientIndex!==undefined&&recipientIndex!==''?recipients[Number(recipientIndex)]:null;
@@ -4188,7 +4188,7 @@ function renderShopCat(screen) {
             updatePhoneInjection();
             render();
             const bought = order.merged ? orderItems(order).slice(-1)[0] : order;
-            toast(`Куплено: ${bought.name || bought.item} — ${fmtMoney(bought.price)}`, 'fa-bag-shopping');
+            toast(`Bought: ${bought.name || bought.item} — ${fmtMoney(bought.price)}`, 'fa-bag-shopping');
             // Про срок скажем одним тостом, когда корзина собрана
             // (у брони отелей/туров доставки нет — и тоста тоже)
             if (order.eta) scheduleOrderToast(order.id);
@@ -4219,7 +4219,7 @@ function flushOrderToast() {
     const o = findOrder(id);
     if (!o || !o.eta) return;
     const n = orderItems(o).length;
-    const what = n > 1 ? `Заказ принят: ${n} ${plural(n, 'позиция', 'позиции', 'позиций')} · доставка` : 'Заказ принят, доставка';
+    const what = n > 1 ? `Order placed: ${n} ${plural(n, 'item', 'items', 'items')} · delivery` : 'Order placed, delivery';
     toast(`${what} ${fmtEta(orderLeft(o))}`, 'fa-truck');
 }
 
@@ -4243,13 +4243,13 @@ function pendingOrders() {
 // Строка состояния заказа. Старые заказы (без stage) статуса не имеют —
 // они оформлялись до появления доставки.
 function orderStatusHtml(o) {
-    if (o.stage === 'booked') return `<span class="gp-order-stage gp-stage-done">${ic('fa-calendar-check')} Забронировано</span>`;
-    if (o.stage === 'done') return `<span class="gp-order-stage gp-stage-done">${ic('fa-box-open')} Доставлен</span>`;
+    if (o.stage === 'booked') return `<span class="gp-order-stage gp-stage-done">${ic('fa-calendar-check')} Booked</span>`;
+    if (o.stage === 'done') return `<span class="gp-order-stage gp-stage-done">${ic('fa-box-open')} Delivered</span>`;
     if (o.stage === 'way') {
         const who = '';
-        return `<span class="gp-order-stage gp-stage-way">${ic('fa-truck-fast')} В пути · ${who}${esc(fmtEta(orderLeft(o)))}</span>`;
+        return `<span class="gp-order-stage gp-stage-way">${ic('fa-truck-fast')} On the way · ${who}${esc(fmtEta(orderLeft(o)))}</span>`;
     }
-    if (o.stage === 'placed') return `<span class="gp-order-stage">${ic('fa-clock')} В сборке · ${esc(fmtEta(orderLeft(o)))}</span>`;
+    if (o.stage === 'placed') return `<span class="gp-order-stage">${ic('fa-clock')} Being packed · ${esc(fmtEta(orderLeft(o)))}</span>`;
     return '';
 }
 
@@ -4260,9 +4260,9 @@ export function notifyDeliveries() {
         for (const { order, stage } of advanceOrders()) {
             if (getSettings().quietMode) continue;
             if (stage === 'way') {
-                toast(`Заказ в пути: ${order.item} · ${fmtEta(orderLeft(order))}`, 'fa-truck-fast');
+                toast(`Order on the way: ${order.item} · ${fmtEta(orderLeft(order))}`, 'fa-truck-fast');
             } else if (stage === 'done') {
-                toast(`Заказ доставлен: ${order.item}`, 'fa-box-open');
+                toast(`Order delivered: ${order.item}`, 'fa-box-open');
 
             }
         }
@@ -4276,10 +4276,10 @@ function shopItemImage(it, storeId) {
     const preview=tryOn?it.tryOnImages?.[String(user_avatar||getUserName())]:it.image;
     if (preview) {
         return `<div class="gp-shop-item-img"><img src="${esc(preview)}" alt="" data-zoom>
-            <button class="gp-img-regen gp-img-regen-sm" data-shopimg="${esc(storeId)}|${esc(it.id)}" title="Перерисовать товар" ${busy ? 'disabled' : ''}>${ic(busy ? 'fa-spinner fa-spin' : 'fa-rotate-right')}</button>
+            <button class="gp-img-regen gp-img-regen-sm" data-shopimg="${esc(storeId)}|${esc(it.id)}" title="Redraw item" ${busy ? 'disabled' : ''}>${ic(busy ? 'fa-spinner fa-spin' : 'fa-rotate-right')}</button>
             ${busy ? `<div class="gp-shop-item-imgbusy">${ic('fa-spinner fa-spin')}${stopGenBtn(it.id)}</div>` : ''}</div>`;
     }
-    return `<div class="gp-shop-item-img gp-shop-item-img-empty"><button type="button" class="gp-market-image-button" data-shopimg="${esc(storeId)}|${esc(it.id)}" title="Нарисовать товар" ${busy ? 'disabled' : ''}>
+    return `<div class="gp-shop-item-img gp-shop-item-img-empty"><button type="button" class="gp-market-image-button" data-shopimg="${esc(storeId)}|${esc(it.id)}" title="Draw item" ${busy ? 'disabled' : ''}>
         ${bankIcon(busy ? 'LoaderCircle' : 'Image')}
     </button>${busy ? stopGenBtn(it.id) : ''}</div>`;
 }
@@ -4290,12 +4290,12 @@ function renderShopOrders(screen) {
     setHtmlKeepScroll(screen, '.gp-shop-scroll', `
         <div class="gp-header gp-thread-header">
             <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
-            <div class="gp-title gp-title-app gp-shop-title">Мои заказы</div>
+            <div class="gp-title gp-title-app gp-shop-title">My orders</div>
             <span style="width:32px"></span>
         </div>
         <div class="gp-shop-scroll">
             ${orders.length === 0
-                ? `<div class="gp-empty-text" style="padding:16px 8px">Заказов пока нет</div>`
+                ? `<div class="gp-empty-text" style="padding:16px 8px">No orders yet</div>`
                 : orders.map(o => `
                     <div class="gp-shop-order">
                         <span class="gp-bank-tx-i">${ic((catById(o.cat) || {}).icon || 'fa-bag-shopping')}</span>
@@ -4309,7 +4309,7 @@ function renderShopOrders(screen) {
                             ${orderStatusHtml(o)}
                         </span>
                         <span class="gp-bank-tx-amt ${!o.payer || o.payer === 'user' ? 'gp-neg' : ''}">${esc(fmtMoney(o.price))}</span>
-                        <button class="gp-bank-tx-del" data-del-order="${esc(o.id)}" title="Убрать из истории">${ic('fa-xmark')}</button>
+                        <button class="gp-bank-tx-del" data-del-order="${esc(o.id)}" title="Remove from history">${ic('fa-xmark')}</button>
                     </div>`).join('')}
         </div>`);
     screen.querySelector('#gp-back')?.addEventListener('click', () => goto('shop'));
@@ -4339,8 +4339,8 @@ function flushCasinoSession() {
     _casinoSession = null;
     if (!s || !s.spins) return;
     const net = s.won - s.wagered;
-    const outcome = net > 0 ? `в плюсе на ${fmtMoney(net)}` : net < 0 ? `в минусе на ${fmtMoney(-net)}` : 'вышла в ноль';
-    logSocialToChat(`${getUserName()} играет в онлайн-казино с телефона: ставок на ${fmtMoney(s.wagered)} (${s.spins} раунд.), итог — ${outcome}.`);
+    const outcome = net > 0 ? `up by ${fmtMoney(net)}` : net < 0 ? `down by ${fmtMoney(-net)}` : 'broke even';
+    logSocialToChat(`${getUserName()} plays an online casino on the phone: bets worth ${fmtMoney(s.wagered)} (${s.spins} rounds), result: ${outcome}.`);
     applyChatHiding();
 }
 let _casinoBusy = false;
@@ -4389,45 +4389,45 @@ function renderCasino(screen) {
     const st = casinoStats();
     const last = _casinoLast;
     const slotResult = last?.kind === 'slots'
-        ? (last.win > 0 ? `Выигрыш ${fmtMoney(last.win)}` : 'Комбинация не сыграла')
-        : 'Собери три одинаковых символа';
+        ? (last.win > 0 ? `Won ${fmtMoney(last.win)}` : 'No winning combination')
+        : 'Match three identical symbols';
     const rouletteResult = last?.kind === 'roulette'
-        ? `Выпало ${last.result} · ${last.win > 0 ? `выигрыш ${fmtMoney(last.win)}` : 'ставка не сыграла'}`
-        : 'Выбери ставку и запусти колесо';
+        ? `Landed on ${last.result} · ${last.win > 0 ? `won ${fmtMoney(last.win)}` : 'the bet didn\'t win'}`
+        : 'Place a bet and spin the wheel';
     const rouletteBetLabel = _casinoRouletteBet.type === 'num'
-        ? `Число ${_casinoRouletteBet.number} · ×36`
-        : `${_casinoRouletteBet.type === 'red' ? 'Красное' : 'Чёрное'} · ×2`;
+        ? `Number ${_casinoRouletteBet.number} · ×36`
+        : `${_casinoRouletteBet.type === 'red' ? 'Red' : 'Black'} · ×2`;
 
     setHtmlKeepScroll(screen, '.gp-casino-scroll', `
         <div class="gp-header gp-thread-header">
             <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
-            <div class="gp-title gp-title-app gp-casino-title">Игровой зал</div>
+            <div class="gp-title gp-title-app gp-casino-title">Game room</div>
             <span style="width:32px"></span>
         </div>
-        <div class="gp-casino-balance"><span>Баланс</span><b>${esc(fmtMoney(b.balance))}</b></div>
+        <div class="gp-casino-balance"><span>Balance</span><b>${esc(fmtMoney(b.balance))}</b></div>
         <div class="gp-casino-scroll">
-            <div class="gp-casino-tabs" role="tablist" aria-label="Игры">
-                <button class="gp-casino-tab ${_casinoMode === 'slots' ? 'gp-active' : ''}" data-casino-mode="slots">Слоты</button>
-                <button class="gp-casino-tab ${_casinoMode === 'roulette' ? 'gp-active' : ''}" data-casino-mode="roulette">Рулетка</button>
+            <div class="gp-casino-tabs" role="tablist" aria-label="Games">
+                <button class="gp-casino-tab ${_casinoMode === 'slots' ? 'gp-active' : ''}" data-casino-mode="slots">Slots</button>
+                <button class="gp-casino-tab ${_casinoMode === 'roulette' ? 'gp-active' : ''}" data-casino-mode="roulette">Roulette</button>
             </div>
             ${_casinoMode === 'slots' ? `
                 <section class="gp-casino-game gp-casino-slots">
-                    <div class="gp-casino-game-head"><b>Лунный клуб</b><span>3 барабана</span></div>
+                    <div class="gp-casino-game-head"><b>Moon Club</b><span>3 reels</span></div>
                     <div class="gp-casino-machine ${_casinoBusy ? 'gp-spinning' : ''}">
                         ${_casinoReels.map((symbol, i) => `<div class="gp-casino-reel"><div class="gp-casino-reel-strip" style="--reel-delay:${i * 90}ms"><span>${ic(symbol)}</span><span>${ic('fa-star')}</span><span>${ic('fa-gem')}</span><span>${ic('fa-crown')}</span></div></div>`).join('')}
                     </div>
-                    <div class="gp-casino-paytable"><span><b>×200</b> три короны</span><span><b>×50</b> три камня</span><span><b>×4–20</b> другие тройки</span></div>
+                    <div class="gp-casino-paytable"><span><b>×200</b> three crowns</span><span><b>×50</b> three gems</span><span><b>×4–20</b> other triples</span></div>
                     <div class="gp-casino-quickbets">
                         ${[50, 100, 250].map(v => `<button data-casino-bet="${v}" class="${_casinoBet === v ? 'gp-selected' : ''}">${esc(fmtMoney(v))}</button>`).join('')}
                     </div>
                     <div class="gp-casino-actionrow">
-                        <input type="number" id="gp-casino-bet" class="gp-casino-bet" inputmode="numeric" min="1" value="${_casinoBet}" aria-label="Ставка">
-                        <button class="gp-casino-spin" id="gp-slots-spin" ${_casinoBusy ? 'disabled' : ''}>Крутить</button>
+                        <input type="number" id="gp-casino-bet" class="gp-casino-bet" inputmode="numeric" min="1" value="${_casinoBet}" aria-label="Bet">
+                        <button class="gp-casino-spin" id="gp-slots-spin" ${_casinoBusy ? 'disabled' : ''}>Spin</button>
                     </div>
                     <div class="gp-casino-status ${last?.kind === 'slots' && last.win > 0 ? 'gp-win' : ''}">${esc(slotResult)}</div>
                 </section>` : `
                 <section class="gp-casino-game gp-casino-roulette">
-                    <div class="gp-casino-game-head"><b>Европейская рулетка</b><span>0–36</span></div>
+                    <div class="gp-casino-game-head"><b>European roulette</b><span>0–36</span></div>
                     <div class="gp-casino-wheel-stage">
                         <span class="gp-casino-pointer" aria-hidden="true"></span>
                         <div class="gp-casino-wheel" id="gp-casino-wheel" style="background:conic-gradient(from -4.865deg,${casinoWheelGradient()});transform:rotate(${_casinoWheelRotation}deg)">
@@ -4437,21 +4437,21 @@ function renderCasino(screen) {
                     </div>
                     <div class="gp-casino-lastnums">${_casinoRouletteHistory.map(n => `<span class="gp-roulette-${casinoNumberColor(n)}">${n}</span>`).join('')}</div>
                     <div class="gp-casino-colors">
-                        <button class="gp-casino-color gp-red ${_casinoRouletteBet.type === 'red' ? 'gp-selected' : ''}" data-roul-select="red">Красное ×2</button>
-                        <button class="gp-casino-color gp-black ${_casinoRouletteBet.type === 'black' ? 'gp-selected' : ''}" data-roul-select="black">Чёрное ×2</button>
+                        <button class="gp-casino-color gp-red ${_casinoRouletteBet.type === 'red' ? 'gp-selected' : ''}" data-roul-select="red">Red ×2</button>
+                        <button class="gp-casino-color gp-black ${_casinoRouletteBet.type === 'black' ? 'gp-selected' : ''}" data-roul-select="black">Black ×2</button>
                     </div>
                     <div class="gp-casino-number-grid">${casinoNumberGrid()}</div>
-                    <div class="gp-casino-choice"><span>Ставка</span><b>${rouletteBetLabel}</b></div>
+                    <div class="gp-casino-choice"><span>Bet</span><b>${rouletteBetLabel}</b></div>
                     <div class="gp-casino-actionrow">
-                        <input type="number" id="gp-casino-bet" class="gp-casino-bet" inputmode="numeric" min="1" value="${_casinoBet}" aria-label="Ставка">
-                        <button class="gp-casino-spin" id="gp-roulette-spin" ${_casinoBusy ? 'disabled' : ''}>Крутить</button>
+                        <input type="number" id="gp-casino-bet" class="gp-casino-bet" inputmode="numeric" min="1" value="${_casinoBet}" aria-label="Bet">
+                        <button class="gp-casino-spin" id="gp-roulette-spin" ${_casinoBusy ? 'disabled' : ''}>Spin</button>
                     </div>
                     <div class="gp-casino-status ${last?.kind === 'roulette' && last.win > 0 ? 'gp-win' : ''}">${esc(rouletteResult)}</div>
                 </section>`}
             <div class="gp-casino-stats">
-                <span>Раундов<b>${st.spins}</b></span>
-                <span>Выиграно<b>${esc(fmtMoney(st.won))}</b></span>
-                <span>Лучший куш<b>${esc(fmtMoney(st.bestWin))}</b></span>
+                <span>Rounds<b>${st.spins}</b></span>
+                <span>Won<b>${esc(fmtMoney(st.won))}</b></span>
+                <span>Biggest win<b>${esc(fmtMoney(st.bestWin))}</b></span>
             </div>
         </div>`);
 
@@ -4460,7 +4460,7 @@ function renderCasino(screen) {
     betInput?.addEventListener('change', () => { _casinoBet = Math.max(1, parseInt(betInput.value) || 100); });
     const getBet = () => {
         const bet = Math.max(1, parseInt(betInput?.value) || 0);
-        if (!canBet(bet)) { toast('Не хватает денег на счету', 'fa-circle-exclamation'); return null; }
+        if (!canBet(bet)) { toast('Not enough money on the account', 'fa-circle-exclamation'); return null; }
         _casinoBet = bet;
         return bet;
     };
@@ -4479,7 +4479,7 @@ function renderCasino(screen) {
         const r = spinSlots(bet); if (!r) return;
         casinoTrack(r.bet, r.win);
         if (r.mult >= 20) {
-            logSocialToChat(`${getUserName()} сорвала куш в онлайн-казино: ${fmtMoney(r.win)} одним спином (слоты, ×${r.mult})!`);
+            logSocialToChat(`${getUserName()} hit the jackpot at an online casino: ${fmtMoney(r.win)} in one spin (slots, ×${r.mult})!`);
             applyChatHiding();
         }
         _casinoBusy = true;
@@ -4491,7 +4491,7 @@ function renderCasino(screen) {
             _casinoLast = { kind: 'slots', ...r };
             _casinoBusy = false;
             if (currentScreen === 'casino') render();
-            toast(r.win > 0 ? `Выигрыш ${fmtMoney(r.win)}!` : 'Комбинация не сыграла', r.win > 0 ? 'fa-dice' : 'fa-circle-minus');
+            toast(r.win > 0 ? `Won ${fmtMoney(r.win)}!` : 'No winning combination', r.win > 0 ? 'fa-dice' : 'fa-circle-minus');
         }, 1500);
     });
     screen.querySelectorAll('[data-roul-select]').forEach(btn => btn.addEventListener('click', () => {
@@ -4510,7 +4510,7 @@ function renderCasino(screen) {
         const r = spinRoulette(bet, _casinoRouletteBet.type, _casinoRouletteBet.number); if (!r) return;
         casinoTrack(r.bet, r.win);
         if (_casinoRouletteBet.type === 'num' && r.win > 0) {
-            logSocialToChat(`${getUserName()} сорвала куш в онлайн-казино: угадала число ${r.result} в рулетке и взяла ${fmtMoney(r.win)} (×36)!`);
+            logSocialToChat(`${getUserName()} hit the jackpot at an online casino: guessed the number ${r.result} at roulette and took ${fmtMoney(r.win)} (×36)!`);
             applyChatHiding();
         }
         const wheel = screen.querySelector('#gp-casino-wheel');
@@ -4527,7 +4527,7 @@ function renderCasino(screen) {
             _casinoLast = { kind: 'roulette', ...r };
             _casinoBusy = false;
             if (currentScreen === 'casino') render();
-            toast(r.win > 0 ? `Выпало ${r.result} — выигрыш ${fmtMoney(r.win)}!` : `Выпало ${r.result}`, r.win > 0 ? 'fa-dice' : 'fa-circle-dot');
+            toast(r.win > 0 ? `Landed on ${r.result} — won ${fmtMoney(r.win)}!` : `Landed on ${r.result}`, r.win > 0 ? 'fa-dice' : 'fa-circle-dot');
         }, 3300);
     });
 }
@@ -4552,10 +4552,10 @@ function renderDiscord(screen) {
     const panel = srv ? `
         <div class="gp-dc-head">
             <b>${srv.mine ? `${ic('fa-crown')} ` : ''}${esc(srv.name)}</b>
-            <button class="gp-dc-leave" data-ddel="${srv.id}" title="${srv.mine ? 'Удалить сервер' : 'Покинуть сервер'}">${ic(srv.mine ? 'fa-trash-can' : 'fa-right-from-bracket')}</button>
+            <button class="gp-dc-leave" data-ddel="${srv.id}" title="${srv.mine ? 'Delete server' : 'Leave server'}">${ic(srv.mine ? 'fa-trash-can' : 'fa-right-from-bracket')}</button>
         </div>
         ${srv.desc ? `<div class="gp-dc-desc">${esc(srv.desc)}</div>` : ''}
-        <div class="gp-dc-cat">Текстовые каналы</div>
+        <div class="gp-dc-cat">Text channels</div>
         ${srv.channels.map(c => `
             <button class="gp-dc-chan" data-dchan="${c.id}">
                 <span class="gp-dc-hash">#</span>
@@ -4563,20 +4563,20 @@ function renderDiscord(screen) {
                 ${c.messages.length ? `<span class="gp-dc-chan-count">${c.messages.length}</span>` : ''}
             </button>`).join('')}
         <div class="gp-dc-cat gp-dc-cat-row">
-            <span>Участники — ${srv.members.length}</span>
-            <button class="gp-dc-cat-add" id="gp-d-member-add" title="Пригласить участника">${ic('fa-user-plus')}</button>
+            <span>Members — ${srv.members.length}</span>
+            <button class="gp-dc-cat-add" id="gp-d-member-add" title="Invite member">${ic('fa-user-plus')}</button>
         </div>
         <div class="gp-dc-members">
             ${srv.members.map(mb => `
                 <span class="gp-dc-member">
                     <i class="gp-dc-dot"></i>
                     <b style="color:${senderColor(mb)}">${esc(mb)}</b>
-                    <button class="gp-dc-member-del" data-dmemdel="${esc(mb)}" title="Убрать с сервера">${ic('fa-xmark')}</button>
+                    <button class="gp-dc-member-del" data-dmemdel="${esc(mb)}" title="Remove from server">${ic('fa-xmark')}</button>
                 </span>`).join('')}
         </div>` : `
         <div class="gp-empty">
             <div class="gp-empty-icon">${brand('fa-discord')}</div>
-            <div class="gp-empty-text">${ic('fa-plus')} — найти серверы, где можно состоять<br>${ic('fa-crown')} — создать свой сервер</div>
+            <div class="gp-empty-text">${ic('fa-plus')} — find servers you could be in<br>${ic('fa-crown')} — create your own server</div>
         </div>`;
     screen.innerHTML = `
         <div class="gp-dc-skin">
@@ -4584,8 +4584,8 @@ function renderDiscord(screen) {
                 <button class="gp-dc-home" id="gp-back">${ic('fa-chevron-left')}</button>
                 <div class="gp-dc-sep"></div>
                 ${rail}
-                <button class="gp-dc-srv gp-dc-add" id="gp-d-refresh" title="Найти серверы" ${_dBusy ? 'disabled' : ''}>${ic(_dBusy ? 'fa-spinner fa-spin' : 'fa-plus')}</button>
-                <button class="gp-dc-srv gp-dc-create" id="gp-d-create" title="Создать свой сервер" ${_dBusy ? 'disabled' : ''}>${ic('fa-crown')}</button>
+                <button class="gp-dc-srv gp-dc-add" id="gp-d-refresh" title="Find servers" ${_dBusy ? 'disabled' : ''}>${ic(_dBusy ? 'fa-spinner fa-spin' : 'fa-plus')}</button>
+                <button class="gp-dc-srv gp-dc-create" id="gp-d-create" title="Create your own server" ${_dBusy ? 'disabled' : ''}>${ic('fa-crown')}</button>
             </div>
             <div class="gp-dc-panel">${panel}</div>
         </div>`;
@@ -4596,7 +4596,7 @@ function renderDiscord(screen) {
         render();
         try {
             await refreshDiscordServers();
-            toast('Серверы найдены', 'fa-check');
+            toast('Servers found', 'fa-check');
         } catch (e) {
             toast(String(e?.message || e).slice(0, 60), 'fa-circle-exclamation');
         } finally {
@@ -4606,15 +4606,15 @@ function renderDiscord(screen) {
     });
     screen.querySelector('#gp-d-create')?.addEventListener('click', async () => {
         if (_dBusy) return;
-        const name = prompt('Название твоего сервера:', '');
+        const name = prompt('Your server name:', '');
         if (name === null || !name.trim()) return;
-        const theme = prompt('О чём сервер? (тема, вайб):', '') || '';
+        const theme = prompt('What\'s the server about? (theme, vibe):', '') || '';
         _dBusy = true;
         render();
         try {
             const srv2 = await createOwnDServer(name.trim(), theme.trim());
             _dServerId = srv2?.id || _dServerId;
-            toast('Сервер создан', 'fa-crown');
+            toast('Server created', 'fa-crown');
         } catch (e) {
             toast(String(e?.message || e).slice(0, 60), 'fa-circle-exclamation');
         } finally {
@@ -4634,24 +4634,26 @@ function renderDiscord(screen) {
     screen.querySelector('#gp-d-member-add')?.addEventListener('click', () => {
         if (!srv) return;
         const known = getThreadList().filter(t => !t.isGroup).map(t => t.name).filter(Boolean);
-        const hint = known.length ? `\n\nИз контактов: ${known.slice(0, 8).join(', ')}` : '';
-        const name = prompt(`Кого пригласить на «${srv.name}»?${hint}`, '');
+        const hint = known.length ? `
+
+From contacts: ${known.slice(0, 8).join(', ')}` : '';
+        const name = prompt(`Who to invite to “${srv.name}»?${hint}`, '');
         if (name === null || !name.trim()) return;
-        if (!addDMember(srv.id, name.trim())) { toast('Такой участник уже есть', 'fa-circle-exclamation'); return; }
-        toast(`Приглашён: ${name.trim()}`, 'fa-user-plus');
+        if (!addDMember(srv.id, name.trim())) { toast('That member is already here', 'fa-circle-exclamation'); return; }
+        toast(`Invited: ${name.trim()}`, 'fa-user-plus');
         render();
     });
     screen.querySelectorAll('[data-dmemdel]').forEach(b => b.addEventListener('click', (e) => {
         e.stopPropagation();
         const name = b.getAttribute('data-dmemdel');
-        if (!srv || !confirm(srv.mine ? `Выгнать ${name} с сервера?` : `Убрать ${name} из списка участников?`)) return;
+        if (!srv || !confirm(srv.mine ? `Kick ${name} from the server?` : `Remove ${name} from the member list?`)) return;
         delDMember(srv.id, name);
         render();
     }));
     screen.querySelectorAll('[data-ddel]').forEach(b => b.addEventListener('click', (e) => {
         e.stopPropagation();
         const s = findDServer(b.getAttribute('data-ddel'));
-        if (!s || !confirm(s.mine ? `Удалить свой сервер «${s.name}»?` : `Выйти с сервера «${s.name}»?`)) return;
+        if (!s || !confirm(s.mine ? `Delete your server “${s.name}»?` : `Leave the server “${s.name}»?`)) return;
         deleteDServer(s.id);
         _dServerId = null;
         render();
@@ -4685,12 +4687,12 @@ function renderDChannel(screen) {
                 <button class="gp-iconbtn" id="gp-dc-refresh" ${_dBusy ? 'disabled' : ''}>${ic(_dBusy ? 'fa-spinner fa-spin' : 'fa-rotate-right')}</button>
             </div>
             <div class="gp-dcmsg-scroll" id="gp-dmsg-scroll">
-                ${msgs || `<div class="gp-dc-welcome"><span class="gp-dc-hash-big">#</span><b>Добро пожаловать в #${esc(c.name)}!</b><span>${esc(c.topic || 'Начало канала.')}</span><span class="gp-dc-welcome-hint">Нажми ↻ — канал оживёт, или напиши первым</span></div>`}
+                ${msgs || `<div class="gp-dc-welcome"><span class="gp-dc-hash-big">#</span><b>Welcome to #${esc(c.name)}!</b><span>${esc(c.topic || 'The beginning of the channel.')}</span><span class="gp-dc-welcome-hint">Tap ↻ to bring the channel to life, or write first</span></div>`}
                 ${_dBusy ? `<div class="gp-dcmsg gp-dmsg-typing"><span></span><span></span><span></span></div>` : ''}
             </div>
-            ${_dReplyTo ? `<div class="gp-dc-replychip">${ic('fa-reply')} Отвечаешь <b style="color:${senderColor(_dReplyTo.author)}">${esc(_dReplyTo.author)}</b>: ${esc(_dReplyTo.text.slice(0, 60))}<button id="gp-d-reply-clear">${ic('fa-xmark')}</button></div>` : ''}
+            ${_dReplyTo ? `<div class="gp-dc-replychip">${ic('fa-reply')} Replying to <b style="color:${senderColor(_dReplyTo.author)}">${esc(_dReplyTo.author)}</b>: ${esc(_dReplyTo.text.slice(0, 60))}<button id="gp-d-reply-clear">${ic('fa-xmark')}</button></div>` : ''}
             <div class="gp-dc-inputwrap">
-                <textarea id="gp-d-input" rows="1" placeholder="${_dReplyTo ? `Ответить ${esc(_dReplyTo.author)}` : `Написать в #${esc(c.name)}`}"></textarea>
+                <textarea id="gp-d-input" rows="1" placeholder="${_dReplyTo ? `Reply ${esc(_dReplyTo.author)}` : `Message #${esc(c.name)}`}"></textarea>
                 <button class="gp-dc-send" id="gp-d-send" ${_dBusy ? 'disabled' : ''}>${ic('fa-paper-plane')}</button>
             </div>
         </div>`);
@@ -4807,7 +4809,7 @@ function bindFrameRegen(screen, target, streamer, isMine) {
         render();
         try {
             await drawStreamFrame(target, streamer, isMine);
-            toast('Кадр перерисован', 'fa-image');
+            toast('Frame redrawn', 'fa-image');
         } finally {
             _twBusy = false;
             render();
@@ -4834,7 +4836,7 @@ function twFrameHtml(target) {
     return `
         <div class="gp-twch-frame">
             ${inner}
-            ${target.scene ? `<button class="gp-img-regen" id="gp-tw-regen" title="Перерисовать кадр" ${_twBusy ? 'disabled' : ''}>${ic(_twBusy ? 'fa-spinner fa-spin' : 'fa-rotate-right')}</button>` : ''}
+            ${target.scene ? `<button class="gp-img-regen" id="gp-tw-regen" title="Redraw frame" ${_twBusy ? 'disabled' : ''}>${ic(_twBusy ? 'fa-spinner fa-spin' : 'fa-rotate-right')}</button>` : ''}
             <span class="gp-twch-live-tag">LIVE</span>
             ${_twBusy ? `<div class="gp-twch-frame-busy">${ic('fa-spinner fa-spin')}</div>` : ''}
             ${twAlertHtml()}
@@ -4861,7 +4863,7 @@ function twChatHtml(chat) {
 // Ник правится из шапки твича и из своего эфира — имя персонажа при этом
 // не трогаем, меняется только то, как её видно на площадке.
 function editTwitchNick() {
-    const value = prompt(tr('Твой ник на Твиче'), getTwitchNick());
+    const value = prompt(tr('Your Twitch nick'), getTwitchNick());
     if (value === null) return;
     setTwitchNick(value);
     render();
@@ -4891,12 +4893,12 @@ function renderTwitch(screen) {
             <div class="gp-twch-head">
                 <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
                 <b>${brand('fa-twitch')} Twitch</b>
-                <button class="gp-twch-nick" id="gp-twch-nick" title="Изменить ник на Твиче">${esc(getTwitchNick())}</button>
+                <button class="gp-twch-nick" id="gp-twch-nick" title="Change Twitch name">${esc(getTwitchNick())}</button>
                 <button class="gp-iconbtn" id="gp-twch-refresh" ${_twBusy ? 'disabled' : ''}>${ic(_twBusy ? 'fa-spinner fa-spin' : 'fa-rotate-right')}</button>
             </div>
             <div class="gp-twch-scroll">
-                <button class="gp-twch-golive" id="gp-golive">${ic('fa-paper-plane')} ${getTwitch().myStream ? 'Ты в эфире — открыть' : 'Начать свой стрим'}</button>
-                ${cards || `<div class="gp-empty"><div class="gp-empty-icon">${brand('fa-twitch')}</div><div class="gp-empty-text">Нажми ↻ — модель придумает,<br>кто сейчас в эфире</div></div>`}
+                <button class="gp-twch-golive" id="gp-golive">${ic('fa-paper-plane')} ${getTwitch().myStream ? 'You are live — open' : 'Start your stream'}</button>
+                ${cards || `<div class="gp-empty"><div class="gp-empty-icon">${brand('fa-twitch')}</div><div class="gp-empty-text">Tap ↻ and the AI will make up<br>who's live right now</div></div>`}
             </div>
         </div>`;
     screen.querySelector('#gp-back')?.addEventListener('click', () => goto('home'));
@@ -4922,9 +4924,9 @@ function renderTwitch(screen) {
     }));
     screen.querySelector('#gp-golive')?.addEventListener('click', () => {
         if (getTwitch().myStream) { goto('mystream'); return; }
-        const title = prompt('Название стрима:', '');
+        const title = prompt('Stream title:', '');
         if (title === null || !title.trim()) return;
-        const cat = prompt('Категория (IRL / игра / музыка...):', 'IRL') || 'IRL';
+        const cat = prompt('Category (IRL / gaming / music...):', 'IRL') || 'IRL';
         startMyStream(title.trim(), cat.trim());
         goto('mystream');
         // первый тик: зрители заходят
@@ -4967,19 +4969,19 @@ function renderStream(screen) {
                     <b>${esc(s.streamer)}</b>
                     <span>${esc(s.title)}</span>
                 </div>
-                <button class="gp-twch-nick" id="gp-st-nick" title="Изменить ник на Твиче">${esc(getTwitchNick())}</button>
+                <button class="gp-twch-nick" id="gp-st-nick" title="Change Twitch name">${esc(getTwitchNick())}</button>
                 <span class="gp-twch-eye">${ic('fa-user')} ${s.viewers}</span>
             </div>
             ${twFrameHtml(s)}
             <div class="gp-twch-info"><span class="gp-twch-cat">${esc(s.category)}</span></div>
             ${s.scene ? `<div class="gp-twch-scene">${esc(s.scene)}</div>` : ''}
             <div class="gp-twch-chat" id="gp-twch-chat">
-                ${twChatHtml(s.chat) || `<div class="gp-twch-chat-empty">Чат подгрузится с первым событием</div>`}
+                ${twChatHtml(s.chat) || `<div class="gp-twch-chat-empty">Chat loads with the first event</div>`}
             </div>
             <div class="gp-twch-inputbar">
-                <button class="gp-twch-tool" id="gp-st-tick" title="Что дальше?" ${_twBusy ? 'disabled' : ''}>${ic(_twBusy ? 'fa-spinner fa-spin' : 'fa-forward')}</button>
-                <button class="gp-twch-tool gp-twch-donbtn" id="gp-st-don" title="Донат" ${_twBusy ? 'disabled' : ''}>${ic('fa-coins')}</button>
-                <textarea id="gp-st-input" rows="1" placeholder="Отправить сообщение"></textarea>
+                <button class="gp-twch-tool" id="gp-st-tick" title="What next?" ${_twBusy ? 'disabled' : ''}>${ic(_twBusy ? 'fa-spinner fa-spin' : 'fa-forward')}</button>
+                <button class="gp-twch-tool gp-twch-donbtn" id="gp-st-don" title="Donate" ${_twBusy ? 'disabled' : ''}>${ic('fa-coins')}</button>
+                <textarea id="gp-st-input" rows="1" placeholder="Send a message"></textarea>
                 <button class="gp-twch-send" id="gp-st-send" ${_twBusy ? 'disabled' : ''}>${ic('fa-paper-plane')}</button>
             </div>
         </div>`);
@@ -4991,11 +4993,11 @@ function renderStream(screen) {
     screen.querySelector('#gp-st-tick')?.addEventListener('click', () => _twRun(() => tickStream(s.id, null)));
     const input = screen.querySelector('#gp-st-input');
     screen.querySelector('#gp-st-don')?.addEventListener('click', () => {
-        const amtRaw = prompt(`Сумма доната для ${s.streamer}:`, '100');
+        const amtRaw = prompt(`Donation amount for ${s.streamer}:`, '100');
         if (amtRaw === null) return;
         const amount = Math.round(parseFloat(String(amtRaw).replace(',', '.')) || 0);
-        if (amount <= 0) { toast('Сумма доната должна быть больше нуля', 'fa-circle-exclamation'); return; }
-        const text = (input?.value || '').trim() || (prompt('Сообщение к донату (можно пусто):', '') || '').trim();
+        if (amount <= 0) { toast('The donation amount must be above zero', 'fa-circle-exclamation'); return; }
+        const text = (input?.value || '').trim() || (prompt('Donation message (can be empty):', '') || '').trim();
         if (input) input.value = '';
         showTwAlert({ from: getTwitchNick(), amount, text });
         _twRun(() => donateToStream(s.id, amount, text));
@@ -5022,20 +5024,20 @@ function renderMyStream(screen) {
                 <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
                 <div class="gp-twch-head-title">
                     <b>${esc(my.title)}</b>
-                    <span>${esc(getTwitchNick())} · ${esc(my.category)}${my.donTotal ? ` · донаты ${esc(fmtMoney(my.donTotal))}` : ''}</span>
+                    <span>${esc(getTwitchNick())} · ${esc(my.category)}${my.donTotal ? ` · donations ${esc(fmtMoney(my.donTotal))}` : ''}</span>
                 </div>
-                <button class="gp-twch-nickbtn" id="gp-st-nick" title="Изменить ник на Твиче">${ic('fa-pen')}</button>
+                <button class="gp-twch-nickbtn" id="gp-st-nick" title="Change Twitch name">${ic('fa-pen')}</button>
                 <span class="gp-twch-eye">${ic('fa-user')} ${my.viewers}</span>
-                <button class="gp-twch-endbtn" id="gp-st-end" title="Завершить стрим">${ic('fa-stop')}</button>
+                <button class="gp-twch-endbtn" id="gp-st-end" title="End stream">${ic('fa-stop')}</button>
             </div>
             ${twFrameHtml(my)}
             ${my.scene ? `<div class="gp-twch-scene">${esc(my.scene)}</div>` : ''}
             <div class="gp-twch-chat" id="gp-twch-chat">
-                ${twChatHtml(my.chat) || `<div class="gp-twch-chat-empty">Зрители заходят...</div>`}
+                ${twChatHtml(my.chat) || `<div class="gp-twch-chat-empty">Viewers are coming in...</div>`}
             </div>
             <div class="gp-twch-inputbar">
-                <button class="gp-twch-tool" id="gp-st-tick" title="Пауза: чат живёт сам" ${_twBusy ? 'disabled' : ''}>${ic(_twBusy ? 'fa-spinner fa-spin' : 'fa-forward')}</button>
-                <textarea id="gp-st-input" rows="1" placeholder="Что говоришь / делаешь в кадре..."></textarea>
+                <button class="gp-twch-tool" id="gp-st-tick" title="Pause: the chat runs itself" ${_twBusy ? 'disabled' : ''}>${ic(_twBusy ? 'fa-spinner fa-spin' : 'fa-forward')}</button>
+                <textarea id="gp-st-input" rows="1" placeholder="What you say / do on camera..."></textarea>
                 <button class="gp-twch-send" id="gp-st-send" ${_twBusy ? 'disabled' : ''}>${ic('fa-paper-plane')}</button>
             </div>
         </div>`);
@@ -5045,7 +5047,7 @@ function renderMyStream(screen) {
     screen.querySelector('#gp-st-nick')?.addEventListener('click', editTwitchNick);
     bindFrameRegen(screen, my, getUserName(), true);
     screen.querySelector('#gp-st-end')?.addEventListener('click', () => {
-        if (!confirm('Завершить стрим? Итог уйдёт в историю.')) return;
+        if (!confirm('End the stream? The summary goes to the story.')) return;
         endMyStream();
         applyChatHiding();
         goto('twitch');
@@ -5107,7 +5109,7 @@ function tinPhotoHtml(p) {
         // и из анкеты. На тачскрине кнопка видна всегда — hover там нет.
         return `<div class="gp-tin-photo">
             <img src="${esc(p.image)}" alt="" data-zoom>
-            <button class="gp-img-regen gp-tin-regen" data-tindraw="${esc(p.id)}" title="Перерисовать фото" ${busy ? 'disabled' : ''}>
+            <button class="gp-img-regen gp-tin-regen" data-tindraw="${esc(p.id)}" title="Redraw photo" ${busy ? 'disabled' : ''}>
                 ${ic(busy ? 'fa-spinner fa-spin' : 'fa-rotate-right')}
             </button>
             ${busy ? stopGenBtn(`tin:${p.id}`) : ''}
@@ -5117,7 +5119,7 @@ function tinPhotoHtml(p) {
         ${busy ? ic('fa-spinner fa-spin') : ic('fa-image')}
         <span>${esc(p.look || p.bio || '')}</span>
         <button class="gp-tin-draw" data-tindraw="${esc(p.id)}" ${busy ? 'disabled' : ''}>
-            ${ic(busy ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles')} ${busy ? 'Рисую…' : 'Нарисовать'}
+            ${ic(busy ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles')} ${busy ? 'Drawing…' : 'Draw one'}
         </button>
     </div>`;
 }
@@ -5134,17 +5136,17 @@ function renderTinder(screen) {
             <div class="gp-header gp-thread-header gp-tin-head">
                 <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
                 <div class="gp-title gp-title-app"><i class="fa-solid fa-fire gp-tin-flame"></i> Tinder</div>
-                <button class="gp-iconbtn" id="gp-tin-me" title="Моя анкета">${ic('fa-user-pen')}</button>
-                <button class="gp-iconbtn gp-tin-matchbtn" id="gp-tin-matches" title="Мэтчи">${ic('fa-comment-dots')}${badge ? `<span class="gp-app-badge">${badge}</span>` : ''}</button>
-                <button class="gp-iconbtn" id="gp-tin-more" title="Ещё анкеты" ${_tinBusy ? 'disabled' : ''}>${ic(_tinBusy ? 'fa-spinner fa-spin' : 'fa-rotate')}</button>
+                <button class="gp-iconbtn" id="gp-tin-me" title="My profile">${ic('fa-user-pen')}</button>
+                <button class="gp-iconbtn gp-tin-matchbtn" id="gp-tin-matches" title="Matches">${ic('fa-comment-dots')}${badge ? `<span class="gp-app-badge">${badge}</span>` : ''}</button>
+                <button class="gp-iconbtn" id="gp-tin-more" title="More profiles" ${_tinBusy ? 'disabled' : ''}>${ic(_tinBusy ? 'fa-spinner fa-spin' : 'fa-rotate')}</button>
             </div>
             <div class="gp-tin-deck">
                 ${card ? `
                     ${next ? '<div class="gp-tin-card gp-tin-card-under"></div>' : ''}
                     <div class="gp-tin-card" data-tinopen="${esc(card.id)}">
                         ${tinPhotoHtml(card)}
-                        <span class="gp-tin-stamp gp-tin-stamp-yes">Нравится</span>
-                        <span class="gp-tin-stamp gp-tin-stamp-no">Мимо</span>
+                        <span class="gp-tin-stamp gp-tin-stamp-yes">Like</span>
+                        <span class="gp-tin-stamp gp-tin-stamp-no">Nope</span>
                         <div class="gp-tin-scrim">
                             <div class="gp-tin-name"><b>${esc(card.name.split(' ')[0])}</b><span>${card.age}</span></div>
                             ${card.job ? `<div class="gp-tin-job">${ic('fa-briefcase')} ${esc(card.job)}</div>` : ''}
@@ -5153,15 +5155,15 @@ function renderTinder(screen) {
                     </div>` : `
                     <div class="gp-tin-empty">
                         <div class="gp-empty-icon"><i class="fa-solid fa-fire gp-tin-flame"></i></div>
-                        <div class="gp-empty-title">Анкеты кончились</div>
-                        <div class="gp-empty-text">Нажми ↻ — подтянутся новые люди${getTinderMe() ? '' : '.<br>Сначала лучше заполнить свою анкету'}</div>
+                        <div class="gp-empty-title">No more profiles</div>
+                        <div class="gp-empty-text">Tap ↻ to load new people${getTinderMe() ? '' : '.<br>Best to fill in your own profile first'}</div>
                     </div>`}
             </div>
             <div class="gp-tin-acts">
-                <button class="gp-tin-act gp-tin-act-sm" id="gp-tin-undo" title="Вернуть последнюю">${ic('fa-rotate-left')}</button>
-                <button class="gp-tin-act gp-tin-act-no" id="gp-tin-no" title="Не сегодня" ${card ? '' : 'disabled'}>${ic('fa-xmark')}</button>
-                <button class="gp-tin-act gp-tin-act-yes" id="gp-tin-yes" title="Нравится" ${card ? '' : 'disabled'}>${ic('fa-heart')}</button>
-                <button class="gp-tin-act gp-tin-act-sm" id="gp-tin-info" title="Анкета целиком" ${card ? '' : 'disabled'}>${ic('fa-circle-info')}</button>
+                <button class="gp-tin-act gp-tin-act-sm" id="gp-tin-undo" title="Bring back the last one">${ic('fa-rotate-left')}</button>
+                <button class="gp-tin-act gp-tin-act-no" id="gp-tin-no" title="Not today" ${card ? '' : 'disabled'}>${ic('fa-xmark')}</button>
+                <button class="gp-tin-act gp-tin-act-yes" id="gp-tin-yes" title="Like" ${card ? '' : 'disabled'}>${ic('fa-heart')}</button>
+                <button class="gp-tin-act gp-tin-act-sm" id="gp-tin-info" title="Full profile" ${card ? '' : 'disabled'}>${ic('fa-circle-info')}</button>
             </div>
             ${_tinMatch ? tinMatchHtml(_tinMatch) : ''}
         </div>`;
@@ -5176,8 +5178,8 @@ function renderTinder(screen) {
         const allowKnown = Math.random() < 0.25;
         const arr = await generateTinderDeck(getTinderMe(), t2.seen.slice(-12), allowKnown);
         const n = addTinderProfiles(arr);
-        if (!n) throw new Error('Никто не нашёлся — попробуй ещё раз');
-        toast(`Новых анкет: ${n}`, 'fa-fire');
+        if (!n) throw new Error('Nobody turned up — try again');
+        toast(`New profiles: ${n}`, 'fa-fire');
     }));
 
     const openProfile = (id) => { _tinProfileId = id; goto('tinprofile'); };
@@ -5186,7 +5188,7 @@ function renderTinder(screen) {
     screen.querySelector('#gp-tin-no')?.addEventListener('click', () => card && doSwipe(card.id, 'pass'));
     screen.querySelector('#gp-tin-yes')?.addEventListener('click', () => card && doSwipe(card.id, 'like'));
     screen.querySelector('#gp-tin-undo')?.addEventListener('click', () => {
-        if (!undoSwipe()) { toast('Возвращать нечего', 'fa-circle-exclamation'); return; }
+        if (!undoSwipe()) { toast('Nothing to undo', 'fa-circle-exclamation'); return; }
         render();
     });
     bindTinMatchOverlay(screen);
@@ -5270,7 +5272,7 @@ function bindTinDraw(root) {
         const id = b.getAttribute('data-tindraw');
         const prof = id === 'me' ? getTinderMe() : findProfile(id);
         if (!prof) return;
-        if (!(await isImageGenAvailable())) { toast('Генерация картинок не настроена', 'fa-circle-exclamation'); return; }
+        if (!(await isImageGenAvailable())) { toast('Image generation is not set up', 'fa-circle-exclamation'); return; }
         const key = `tin:${id === 'me' ? 'me' : prof.id}`;
         _imgGenBusy.add(key);
         render();
@@ -5292,13 +5294,13 @@ function bindTinDraw(root) {
 // Досье: то, чем модель потом играет этого человека
 function tinFactsHtml(p) {
     const rows = [
-        ['Кто он', p.who], ['Рост и сложение', p.build], ['Лицо и руки', p.face],
-        ['Голос и вещи', p.voice], ['Темперамент и характер', p.temper],
-        ['Быт, руки, еда', p.life], ['Как пишет', p.writes],
-        ['Когда заинтересован', p.crush],
+        ['Who they are', p.who], ['Height and build', p.build], ['Face and hands', p.face],
+        ['Voice and things', p.voice], ['Temperament and character', p.temper],
+        ['Home, hands, food', p.life], ['How they text', p.writes],
+        ['When they are interested', p.crush],
     ].filter(([, v]) => v);
-    const hot = p.bed ? `<div class="gp-tin-fact gp-tin-fact-hot"><b>В постели</b><p>${esc(p.bed)}</p></div>` : '';
-    const secret = p.secret ? `<div class="gp-tin-fact"><b>Что скрывает</b><p>${esc(p.secret)}</p></div>` : '';
+    const hot = p.bed ? `<div class="gp-tin-fact gp-tin-fact-hot"><b>In bed</b><p>${esc(p.bed)}</p></div>` : '';
+    const secret = p.secret ? `<div class="gp-tin-fact"><b>What they hide</b><p>${esc(p.secret)}</p></div>` : '';
     return rows.map(([k, v]) => `<div class="gp-tin-fact"><b>${esc(k)}</b><p>${esc(v)}</p></div>`).join('') + hot + secret;
 }
 
@@ -5315,7 +5317,7 @@ function renderTinProfile(screen) {
                 <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
                 <div class="gp-thread-title">
                     <div class="gp-row-name">${esc(p.name)}</div>
-                    <div class="gp-thread-number">${p.age} · ${p.dist} км от тебя${p.known ? ' · вы знакомы' : ''}</div>
+                    <div class="gp-thread-number">${p.age} · ${p.dist} km away${p.known ? ' · you know each other' : ''}</div>
                 </div>
                 <span style="width:32px"></span>
             </div>
@@ -5337,10 +5339,10 @@ function renderTinProfile(screen) {
             <div class="gp-tin-composer">
                 <label class="gp-tin-irl">
                     <input type="checkbox" id="gp-tin-irl" ${match.irl ? 'checked' : ''}>
-                    <span>Уже знакомы вживую</span>
+                    <span>Already met in person</span>
                 </label>
-                <button class="gp-primary" id="gp-tin-write">${ic('fa-comment-dots')} ${match.inApp ? 'Открыть переписку' : 'Написать в «Сообщениях»'}</button>
-                ${match.inApp ? `<button class="gp-secondary" id="gp-tin-number">${ic('fa-phone')} Дать свой номер</button>` : ''}
+                <button class="gp-primary" id="gp-tin-write">${ic('fa-comment-dots')} ${match.inApp ? 'Open the chat' : 'Write in Messages'}</button>
+                ${match.inApp ? `<button class="gp-secondary" id="gp-tin-number">${ic('fa-phone')} Give your number</button>` : ''}
             </div>` : ''}
         </div>`;
 
@@ -5357,15 +5359,16 @@ function renderTinProfile(screen) {
         setMatchIrl(p.id, this.checked);
         applyChatHiding();
         updatePhoneInjection();
-        toast(this.checked ? 'Теперь знает тебя как обычного человека' : 'Снова знает только по анкете', 'fa-fire');
+        toast(this.checked ? 'Now they know you like anyone else' : 'Back to knowing only your profile', 'fa-fire');
     });
     screen.querySelector('#gp-tin-write')?.addEventListener('click', () => openTinderThread(p));
     screen.querySelector('#gp-tin-number')?.addEventListener('click', () => {
-        if (!confirm(`Дать ${p.name.split(' ')[0]} свой номер?\nПереписка переедет в «Сообщения».`)) return;
+        if (!confirm(`Give ${p.name.split(' ')[0]} your number?
+The chat will move to Messages.`)) return;
         giveNumberTo(p.id);
         applyChatHiding();
         updatePhoneInjection();
-        toast('Номер отправлен — теперь вы в «Сообщениях»', 'fa-phone');
+        toast('Number sent — you are in Messages now', 'fa-phone');
         render();
     });
 }
@@ -5386,15 +5389,15 @@ function tinMatchHtml(p) {
     const myName = me?.name || getUserName();
     return `
     <div class="gp-tin-match">
-        <div class="gp-tin-match-title gp-tin-flame">Это мэтч</div>
+        <div class="gp-tin-match-title gp-tin-flame">It's a match</div>
         <div class="gp-tin-match-pair">
             ${avatarHtml(myName, me?.photo || avatarForAuthor('user'), 'gp-tin-match-ava')}
             ${avatarHtml(p.name, p.image, 'gp-tin-match-ava')}
         </div>
-        <div class="gp-tin-match-sub">Вы понравились друг другу. Переписка — здесь, в Тиндере: номерами вы пока не обменивались.</div>
+        <div class="gp-tin-match-sub">You liked each other. You chat here in Tinder; you haven't swapped numbers yet.</div>
         <div class="gp-tin-match-btns">
-            <button class="gp-tin-match-go" id="gp-tin-matchgo">${ic('fa-paper-plane')} Начать разговор</button>
-            <button class="gp-tin-match-skip" id="gp-tin-matchskip">Свайпать дальше</button>
+            <button class="gp-tin-match-go" id="gp-tin-matchgo">${ic('fa-paper-plane')} Start talking</button>
+            <button class="gp-tin-match-skip" id="gp-tin-matchskip">Keep swiping</button>
         </div>
     </div>`;
 }
@@ -5418,22 +5421,22 @@ function renderTinMatches(screen) {
             ${avatarHtml(m.name, m.image, 'gp-tin-matchava')}
             <span class="gp-tin-matchbody">
                 <b>${esc(m.name.split(' ')[0])}, ${m.age}</b>
-                <span>${esc(m.job || '')}${m.irl ? ' · знакомы вживую' : ''}</span>
+                <span>${esc(m.job || '')}${m.irl ? ' · met in person' : ''}</span>
             </span>
             ${m.opened ? '' : '<span class="gp-tin-new">new</span>'}
-            <button class="gp-iconbtn gp-danger" data-tindel="${esc(m.id)}" title="Убрать мэтч">${ic('fa-xmark')}</button>
+            <button class="gp-iconbtn gp-danger" data-tindel="${esc(m.id)}" title="Remove match">${ic('fa-xmark')}</button>
         </div>`;
     screen.innerHTML = `
         <div class="gp-tin-skin">
             <div class="gp-header gp-thread-header gp-tin-head">
                 <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
-                <div class="gp-title gp-title-app">Мэтчи</div>
+                <div class="gp-title gp-title-app">Matches</div>
             </div>
             <div class="gp-tin-sheet">
                 ${matches.length === 0
-                    ? `<div class="gp-empty"><div class="gp-empty-icon"><i class="fa-solid fa-fire gp-tin-flame"></i></div><div class="gp-empty-text">Пока пусто.<br>Лайкай — кто-то ответит взаимностью</div></div>`
-                    : `${fresh.length ? `<div class="gp-tin-sect">Новые — ещё не писали</div>${fresh.map(row).join('')}` : ''}
-                       ${talked.length ? `<div class="gp-tin-sect">Переписка</div>${talked.map(row).join('')}` : ''}`}
+                    ? `<div class="gp-empty"><div class="gp-empty-icon"><i class="fa-solid fa-fire gp-tin-flame"></i></div><div class="gp-empty-text">Nothing yet.<br>Keep liking; someone will like you back</div></div>`
+                    : `${fresh.length ? `<div class="gp-tin-sect">New: no messages yet</div>${fresh.map(row).join('')}` : ''}
+                       ${talked.length ? `<div class="gp-tin-sect">Chats</div>${talked.map(row).join('')}` : ''}`}
             </div>
         </div>`;
     screen.querySelector('#gp-back')?.addEventListener('click', () => goto('tinder'));
@@ -5444,7 +5447,7 @@ function renderTinMatches(screen) {
     }));
     screen.querySelectorAll('[data-tindel]').forEach(b => b.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (!confirm('Убрать мэтч? Контакт в «Сообщениях» останется.')) return;
+        if (!confirm('Remove the match? The contact in Messages stays.')) return;
         deleteMatch(b.getAttribute('data-tindel'));
         updatePhoneInjection();
         render();
@@ -5459,28 +5462,28 @@ function renderTinMe(screen) {
         <div class="gp-tin-skin">
             <div class="gp-header gp-thread-header gp-tin-head">
                 <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
-                <div class="gp-title gp-title-app">Моя анкета</div>
-                <button class="gp-iconbtn" id="gp-tin-save" title="Сохранить">${ic('fa-check')}</button>
+                <div class="gp-title gp-title-app">My profile</div>
+                <button class="gp-iconbtn" id="gp-tin-save" title="Save">${ic('fa-check')}</button>
             </div>
             <div class="gp-tin-form">
                 <div class="gp-tin-myphoto" id="gp-tin-mypick">
                     ${_tinMePhoto || me.photo
                         ? `<img src="${esc(_tinMePhoto || me.photo)}" alt="">
-                           <button class="gp-img-regen gp-tin-regen" id="gp-tin-myregen" title="Перерисовать фото" ${busy ? 'disabled' : ''}>${ic(busy ? 'fa-spinner fa-spin' : 'fa-rotate-right')}</button>`
-                        : `${ic(busy ? 'fa-spinner fa-spin' : 'fa-camera')}<span>Загрузить фото</span>`}
+                           <button class="gp-img-regen gp-tin-regen" id="gp-tin-myregen" title="Redraw photo" ${busy ? 'disabled' : ''}>${ic(busy ? 'fa-spinner fa-spin' : 'fa-rotate-right')}</button>`
+                        : `${ic(busy ? 'fa-spinner fa-spin' : 'fa-camera')}<span>Upload photo</span>`}
                 </div>
                 <input type="file" id="gp-tin-myfile" accept="image/*" style="display:none">
                 <div class="gp-tin-row">
-                    <label class="gp-field"><span>Имя</span><input type="text" id="gp-tin-name" maxlength="40" value="${esc(me.name || getUserName())}"></label>
-                    <label class="gp-field gp-tin-age"><span>Возраст</span><input type="number" id="gp-tin-age" min="18" max="99" value="${me.age || 25}"></label>
+                    <label class="gp-field"><span>Name</span><input type="text" id="gp-tin-name" maxlength="40" value="${esc(me.name || getUserName())}"></label>
+                    <label class="gp-field gp-tin-age"><span>Age</span><input type="number" id="gp-tin-age" min="18" max="99" value="${me.age || 25}"></label>
                 </div>
-                <label class="gp-field"><span>Работа</span><input type="text" id="gp-tin-job" maxlength="80" value="${esc(me.job || '')}" placeholder="чем занимаешься"></label>
-                <label class="gp-field"><span>О себе</span><input type="text" id="gp-tin-bio" maxlength="300" value="${esc(me.bio || '')}" placeholder="строчка, которую увидят первой"></label>
-                <label class="gp-field"><span>Кого ищу</span><input type="text" id="gp-tin-looking" maxlength="120" value="${esc(me.looking || '')}" placeholder="кого и зачем"></label>
-                <label class="gp-field"><span>Что мне нравится в постели</span><input type="text" id="gp-tin-bed" maxlength="300" value="${esc(me.bed || '')}" placeholder="видят только те, с кем мэтч"></label>
-                <label class="gp-field"><span>Как я выгляжу <i>(для рисования фото)</i></span><input type="text" id="gp-tin-look" maxlength="600" value="${esc(me.look || '')}" placeholder="рост, сложение, волосы, как одеваешься"></label>
-                <button class="gp-secondary" id="gp-tin-mydraw" ${busy ? 'disabled' : ''}>${ic(busy ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles')} Нарисовать фото</button>
-                <div class="gp-add-hint">Это единственное, что о тебе знают до знакомства. В ролевой анкета настоящая: персонаж может на неё наткнуться.</div>
+                <label class="gp-field"><span>Job</span><input type="text" id="gp-tin-job" maxlength="80" value="${esc(me.job || '')}" placeholder="what you do"></label>
+                <label class="gp-field"><span>About me</span><input type="text" id="gp-tin-bio" maxlength="300" value="${esc(me.bio || '')}" placeholder="the first line people see"></label>
+                <label class="gp-field"><span>Looking for</span><input type="text" id="gp-tin-looking" maxlength="120" value="${esc(me.looking || '')}" placeholder="who and why"></label>
+                <label class="gp-field"><span>What I like in bed</span><input type="text" id="gp-tin-bed" maxlength="300" value="${esc(me.bed || '')}" placeholder="only your matches see this"></label>
+                <label class="gp-field"><span>How I look <i>(for drawing photos)</i></span><input type="text" id="gp-tin-look" maxlength="600" value="${esc(me.look || '')}" placeholder="height, build, hair, how you dress"></label>
+                <button class="gp-secondary" id="gp-tin-mydraw" ${busy ? 'disabled' : ''}>${ic(busy ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles')} Draw photo</button>
+                <div class="gp-add-hint">This is all anyone knows about you before you meet. In the roleplay the profile is real: a character might come across it.</div>
             </div>
         </div>`;
 
@@ -5500,7 +5503,7 @@ function renderTinMe(screen) {
         saveTinderMe(collect());
         _tinMePhoto = null;
         updatePhoneInjection();
-        toast('Анкета сохранена', 'fa-fire');
+        toast('Profile saved', 'fa-fire');
         goto('tinder');
     });
     const file = screen.querySelector('#gp-tin-myfile');
@@ -5514,12 +5517,12 @@ function renderTinMe(screen) {
         try {
             _tinMePhoto = await compressImage(f, 720, 0.82);
             render();
-        } catch (e) { toast('Не удалось загрузить фото', 'fa-circle-exclamation'); }
+        } catch (e) { toast('Failed to load the photo', 'fa-circle-exclamation'); }
     });
     const drawMine = async () => {
         const draft = saveTinderMe(collect());
-        if (!draft.look) { toast('Опиши, как выглядишь', 'fa-circle-exclamation'); return; }
-        if (!(await isImageGenAvailable())) { toast('Генерация картинок не настроена', 'fa-circle-exclamation'); return; }
+        if (!draft.look) { toast('Describe how you look', 'fa-circle-exclamation'); return; }
+        if (!(await isImageGenAvailable())) { toast('Image generation is not set up', 'fa-circle-exclamation'); return; }
         _imgGenBusy.add('tin:me');
         render();
         try {
@@ -5548,17 +5551,17 @@ let _planDay = '';     // выбранный день
 function planRowHtml(p) {
     return `
     <div class="gp-plan${p.done ? ' gp-done' : ''}${p.cancelled ? ' gp-plan-cancelled' : ''}">
-        ${p.kind === 'birthday' ? `<span class="gp-plan-birthday-icon" aria-label="${tr('День рождения')}">${ic('fa-cake-candles')}</span>` : `<label class="gp-plan-check"><input type="checkbox" data-plantoggle="${esc(p.id)}" aria-label="${esc(p.text)}" ${p.done ? 'checked' : ''}></label>`}
+        ${p.kind === 'birthday' ? `<span class="gp-plan-birthday-icon" aria-label="${tr('Birthday')}">${ic('fa-cake-candles')}</span>` : `<label class="gp-plan-check"><input type="checkbox" data-plantoggle="${esc(p.id)}" aria-label="${esc(p.text)}" ${p.done ? 'checked' : ''}></label>`}
         <div class="gp-plan-body">
             <div class="gp-plan-text">${esc(p.text)}</div>
             <div class="gp-plan-meta">
                 <span>${esc(fmtPlanDate(p.date))}${p.time ? ` · ${esc(p.time)}` : ''}</span>
                 <span class="gp-plan-who">${p.kind === 'birthday' ? (lang() === 'en' ? 'Every year' : 'Каждый год') : esc(PLAN_WHO[p.who] || PLAN_WHO.user)}</span>
-                ${p.cancelled ? '<span class="gp-plan-status">'+tr('Отменено')+'</span>' : p.done ? '<span class="gp-plan-status">'+tr('Выполнено')+'</span>' : ''}
-                ${p.source === 'rp' ? `<span class="gp-plan-src" title="Из ролевой">${ic('fa-comment')}</span>` : ''}
+                ${p.cancelled ? '<span class="gp-plan-status">'+tr('Cancelled')+'</span>' : p.done ? '<span class="gp-plan-status">'+tr('Completed')+'</span>' : ''}
+                ${p.source === 'rp' ? `<span class="gp-plan-src" title="From the roleplay">${ic('fa-comment')}</span>` : ''}
             </div>
         </div>
-        <button class="gp-bank-tx-del" data-plandel="${esc(p.id)}" title="Удалить">${ic('fa-xmark')}</button>
+        <button class="gp-bank-tx-del" data-plandel="${esc(p.id)}" title="Delete">${ic('fa-xmark')}</button>
     </div>`;
 }
 
@@ -5590,36 +5593,36 @@ function renderPlans(screen) {
     setHtmlKeepScroll(screen, '.gp-notes-scroll', `
         <div class="gp-header gp-thread-header">
             <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
-            <div class="gp-title gp-title-app gp-notes-title">Календарь</div>
+            <div class="gp-title gp-title-app gp-notes-title">Calendar</div>
             <span style="width:32px"></span>
         </div>
         
         <div class="gp-notes-scroll">
             <div class="gp-cal">
                 <div class="gp-cal-head">
-                    <button class="gp-iconbtn" id="gp-cal-prev" title="Прошлый месяц">${ic('fa-chevron-left')}</button>
+                    <button class="gp-iconbtn" id="gp-cal-prev" title="Last month">${ic('fa-chevron-left')}</button>
                     <b>${esc(title)} ${my}</b>
-                    <button class="gp-iconbtn" id="gp-cal-next" title="Следующий месяц">${ic('fa-chevron-right')}</button>
+                    <button class="gp-iconbtn" id="gp-cal-next" title="Next month">${ic('fa-chevron-right')}</button>
                 </div>
                 <div class="gp-cal-week">${week.map(d => `<span>${d}</span>`).join('')}</div>
                 <div class="gp-cal-grid">${grid}</div>
             </div>
             <button type="button" class="gp-cal-birthdays-button" id="gp-birthdays-open">${ic('fa-cake-candles')}<span>${lang() === 'en' ? 'Birthdays' : 'Дни рождения'}</span><small>${getBirthdays().length}</small>${ic('fa-chevron-right')}</button>
-            <div class="gp-chan-section">${_planDay === today ? 'Сегодня' : esc(fmtPlanDate(_planDay))}</div>
-            ${planList(dayPlans, 'В этот день пусто')}
+            <div class="gp-chan-section">${_planDay === today ? 'Today' : esc(fmtPlanDate(_planDay))}</div>
+            ${planList(dayPlans, 'Nothing on this day')}
             <div class="gp-notes-editor gp-plan-editor">
-                <input type="text" id="gp-plan-text" placeholder="Что запланировано на ${esc(fmtPlanDate(_planDay))}…">
+                <input type="text" id="gp-plan-text" placeholder="What's planned for ${esc(fmtPlanDate(_planDay))}…">
                 <div class="gp-plan-form">
                     <input type="text" id="gp-plan-time" placeholder="19:00" value="">
                     <select id="gp-plan-who">
-                        <option value="user">я</option>
-                        <option value="char">он/она</option>
-                        <option value="both">вместе</option>
+                        <option value="user">me</option>
+                        <option value="char">them</option>
+                        <option value="both">together</option>
                     </select>
-                    <button class="gp-primary" id="gp-plan-add">${ic('fa-plus')} Добавить</button>
+                    <button class="gp-primary" id="gp-plan-add">${ic('fa-plus')} Add</button>
                 </div>
             </div>
-            ${soon.length ? `<div class="gp-chan-section">Ближайшее</div>${soon.map(planRowHtml).join('')}` : ''}
+            ${soon.length ? `<div class="gp-chan-section">Coming up</div>${soon.map(planRowHtml).join('')}` : ''}
         </div>`);
 
     screen.querySelector('#gp-back')?.addEventListener('click', () => goto('home'));
@@ -5715,7 +5718,7 @@ function fmtSubs(n) {
 }
 
 function subsLine(ch) {
-    return `${fmtSubs(ch.subs)} ${plural(ch.subs, 'подписчик', 'подписчика', 'подписчиков')}`;
+    return `${fmtSubs(ch.subs)} ${plural(ch.subs, 'follower', 'followers', 'followers')}`;
 }
 
 // Пост канала — входящий пузырь: медиа сверху, реакции и просмотры в подвале,
@@ -5726,10 +5729,10 @@ function anonTagHtml(post) {
     if (!post?.anon) return '';
     if (post.byUser) {
         return post.bustedBy
-            ? `<span class="gp-chan-tag">${esc(post.bustedBy)} знает, что это ты</span><br>`
-            : `<span class="gp-chan-tag gp-chan-tag-mine">твой пост</span><br>`;
+            ? `<span class="gp-chan-tag">${esc(post.bustedBy)} knows it's you</span><br>`
+            : `<span class="gp-chan-tag gp-chan-tag-mine">your post</span><br>`;
     }
-    if (anonPostToUser(post)) return `<span class="gp-chan-tag">тебе</span><br>`;
+    if (anonPostToUser(post)) return `<span class="gp-chan-tag">to you</span><br>`;
     return '';
 }
 
@@ -5745,7 +5748,7 @@ function chanPostHtml(ch, post) {
     let media = '';
     if (post.image) {
         media = `<div class="gp-chan-img">${phoneMediaHtml(post.image)}
-            <button class="gp-img-regen" data-chanimg="${esc(post.id)}" title="Перегенерировать фото" ${busy ? 'disabled' : ''}>${ic(busy ? 'fa-spinner fa-spin' : 'fa-rotate-right')}</button>
+            <button class="gp-img-regen" data-chanimg="${esc(post.id)}" title="Regenerate photo" ${busy ? 'disabled' : ''}>${ic(busy ? 'fa-spinner fa-spin' : 'fa-rotate-right')}</button>
             ${busy ? stopGenBtn(post.id) : ''}</div>`;
     } else if (post.imgDesc) {
         media = `<button class="gp-chan-img gp-chan-img-gen" data-chanimg="${esc(post.id)}" ${busy ? 'disabled' : ''}>
@@ -5765,18 +5768,18 @@ function chanPostHtml(ch, post) {
                 <span class="gp-chan-views">${ic('fa-eye')} ${fmtSubs(post.views)} · ${esc(timeAgo(post.time,post.rpAt))}</span>
             </div>
         </div>
-        ${ch.mine&&post.feedbackState!=='complete'&&(post.feedbackState||(!post.reacts?.length&&!post.comments?.length))?`<button type="button" class="gp-chan-feedback-retry" data-chanretry="${esc(post.id)}" ${_chanBusy?'disabled':''}>${ic(_chanBusy?'fa-spinner fa-spin':'fa-rotate-right')} ${_chanBusy?'Ожидание ответа':'Повторить ответ'}</button>`:''}
+        ${ch.mine&&post.feedbackState!=='complete'&&(post.feedbackState||(!post.reacts?.length&&!post.comments?.length))?`<button type="button" class="gp-chan-feedback-retry" data-chanretry="${esc(post.id)}" ${_chanBusy?'disabled':''}>${ic(_chanBusy?'fa-spinner fa-spin':'fa-rotate-right')} ${_chanBusy?'Waiting for a reply':'Retry reply'}</button>`:''}
         <div class="gp-chan-bar${post.commentsOn ? '' : ' gp-off'}">
             ${post.commentsOn
                 ? `<button class="gp-chan-comments" data-chanopen="${esc(post.id)}">
-                       ${ic('fa-comment')} ${n ? `${n} ${plural(n, 'комментарий', 'комментария', 'комментариев')}` : 'Обсудить'}
+                       ${ic('fa-comment')} ${n ? `${n} ${plural(n, 'comment', 'comments', 'comments')}` : 'Discuss'}
                    </button>`
-                : `<span class="gp-chan-comments">${ic('fa-comment-slash')} обсуждение выключено</span>`}
+                : `<span class="gp-chan-comments">${ic('fa-comment-slash')} discussion off</span>`}
             <span class="gp-chan-tools">
-                <button class="gp-chan-tool" data-chanshare="${esc(post.id)}" title="Отправить в лс">${ic('fa-share')}</button>
-                ${canDraw ? `<button class="gp-chan-tool" data-chanimg="${esc(post.id)}" title="Нарисовать фото" ${busy ? 'disabled' : ''}>${ic(busy ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles')}</button>` : ''}
-                ${ch.mine ? `<button class="gp-chan-tool" data-chantoggle="${esc(post.id)}" title="${post.commentsOn ? 'Выключить обсуждение' : 'Включить обсуждение'}">${ic(post.commentsOn ? 'fa-comment-slash' : 'fa-comment')}</button>
-                <button class="gp-chan-tool gp-danger" data-chandel="${esc(post.id)}" title="Удалить пост">${ic('fa-xmark')}</button>` : ''}
+                <button class="gp-chan-tool" data-chanshare="${esc(post.id)}" title="Send in a DM">${ic('fa-share')}</button>
+                ${canDraw ? `<button class="gp-chan-tool" data-chanimg="${esc(post.id)}" title="Draw photo" ${busy ? 'disabled' : ''}>${ic(busy ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles')}</button>` : ''}
+                ${ch.mine ? `<button class="gp-chan-tool" data-chantoggle="${esc(post.id)}" title="${post.commentsOn ? 'Turn the discussion off' : 'Turn the discussion on'}">${ic(post.commentsOn ? 'fa-comment-slash' : 'fa-comment')}</button>
+                <button class="gp-chan-tool gp-danger" data-chandel="${esc(post.id)}" title="Delete post">${ic('fa-xmark')}</button>` : ''}
             </span>
         </div>
     </div>`;
@@ -5792,14 +5795,14 @@ function chanAvatarSheet(ch) {
     overlay.innerHTML = `
         <div class="gp-member-overlay-panel gp-chan-avasheet-panel">
             <div class="gp-member-overlay-header">
-                <span>Аватарка канала</span>
+                <span>Channel picture</span>
                 <button class="gp-iconbtn" id="gp-chanava-close">${ic('fa-xmark')}</button>
             </div>
             <div class="gp-chan-avasheet">
                 <input type="file" id="gp-chanava-file" accept="image/*" style="display:none">
-                <button class="gp-secondary" id="gp-chanava-pick">${ic('fa-image')} Загрузить фото</button>
-                <button class="gp-primary" id="gp-chanava-draw" ${_chanBusy ? 'disabled' : ''}>${ic(_chanBusy ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles')} Нарисовать</button>
-                ${ch.avatar ? `<button class="gp-secondary gp-danger" id="gp-chanava-clear">${ic('fa-trash-can')} Убрать</button>` : ''}
+                <button class="gp-secondary" id="gp-chanava-pick">${ic('fa-image')} Upload photo</button>
+                <button class="gp-primary" id="gp-chanava-draw" ${_chanBusy ? 'disabled' : ''}>${ic(_chanBusy ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles')} Draw</button>
+                ${ch.avatar ? `<button class="gp-secondary gp-danger" id="gp-chanava-clear">${ic('fa-trash-can')} Remove</button>` : ''}
             </div>
         </div>`;
     screen.appendChild(overlay);
@@ -5816,8 +5819,8 @@ function chanAvatarSheet(ch) {
             setChannelAvatar(ch.id, await compressImage(f, 320, 0.85));
             close();
             render();
-            toast('Аватарка канала обновлена', 'fa-image');
-        } catch (e) { toast('Не удалось загрузить фото', 'fa-circle-exclamation'); }
+            toast('Channel picture updated', 'fa-image');
+        } catch (e) { toast('Failed to load the photo', 'fa-circle-exclamation'); }
     });
 
     overlay.querySelector('#gp-chanava-clear')?.addEventListener('click', () => {
@@ -5830,14 +5833,14 @@ function chanAvatarSheet(ch) {
         close();
         if (!_imgGenReady) {
             const ready = await isImageGenAvailable();
-            if (!ready) { toast('Картинко-расширение не установлено — генерация недоступна', 'fa-circle-exclamation'); return; }
+            if (!ready) { toast('No image extension installed — image generation unavailable', 'fa-circle-exclamation'); return; }
             _imgGenReady = true;
         }
         await chanBusyRun(async () => {
             const src = await drawChannelAvatar(ch);
-            if (!src) throw new Error('Аватарка не нарисовалась');
+            if (!src) throw new Error('The picture did not come out');
             setChannelAvatar(ch.id, src);
-            toast('Аватарка канала готова', 'fa-image');
+            toast('Channel picture is ready', 'fa-image');
         });
     });
 }
@@ -5870,16 +5873,16 @@ function renderChannels(screen) {
             const owner=getMeta(), arr=await generateChannels(allChannels().map(x=>x.name));
             if(getMeta()!==owner)return;
             const count=addFoundChannels(arr);
-            if(!count)throw new Error(tr('Каналов не нашлось — попробуй ещё раз'));
-            toast(tr('Найдено каналов')+': '+count,'fa-paper-plane');
+            if(!count)throw new Error(tr('No channels found — try again'));
+            toast(tr('Channels found')+': '+count,'fa-paper-plane');
         }),
         addPerson:who=>chanBusyRun(async()=>{
             const owner=getMeta(), gen=await generatePersonChannel(who);
             if(getMeta()!==owner)return;
-            if(!gen||!gen.name)throw new Error(who+' '+tr('не ведёт канал — попробуй ещё раз'));
+            if(!gen||!gen.name)throw new Error(who+' '+tr('doesn\'t run a channel. Try again'));
             const ch=addPersonChannel(who,gen);_chanId=ch.id;
             updatePhoneInjection();applyChatHiding();goto('chan');
-            toast(tr('Канал добавлен'),'fa-paper-plane');
+            toast(tr('Channel added'),'fa-paper-plane');
         }),
     });
 }
@@ -5891,7 +5894,7 @@ async function requestChannelFeedback(ch,post){
         try{
             const r = await generateMyChannelFeedback(ch, post);
             if(getMeta()!==owner)return;
-            if (!r) throw new Error('Подписчики молчат — реакции не пришли');
+            if (!r) throw new Error('Subscribers are quiet — no reactions arrived');
             if (r.photo && !post.imgDesc) post.imgDesc = String(r.photo).slice(0, 300);
             addReacts(post, r.reactions);
             if (post.commentsOn) addComments(post, r.comments, { channel: ch });
@@ -5899,7 +5902,7 @@ async function requestChannelFeedback(ch,post){
             if (delta) addSubs(ch, delta);
             post.feedbackState='complete';saveMeta();
             // Журнал: описание фото уже готово, сам снимок в чат не уходит
-            logSocialToChat('Подписчики отвечают на пост в канале «'+ch.name+'».');
+            logSocialToChat('Followers reply to a post in the channel “'+ch.name+'».');
             applyChatHiding();
             // Личка от тех, кто не стал писать при всех
             for (const dm of (Array.isArray(r.dms) ? r.dms : []).slice(0, 2)) {
@@ -5911,7 +5914,7 @@ async function requestChannelFeedback(ch,post){
                 });
             }
             updatePhoneInjection();
-            toast(`Ответ получен${delta ? ` · ${delta > 0 ? '+' : ''}${delta} подписчиков` : ''}`, 'fa-paper-plane');
+            toast(`Reply received${delta ? ` · ${delta > 0 ? '+' : ''}${delta} followers` : ''}`, 'fa-paper-plane');
         }catch(error){if(getMeta()===owner&&post.feedbackState!=='complete'){post.feedbackState='failed';saveMeta();}throw error;}
     });
 }
@@ -5934,42 +5937,42 @@ function renderChannel(screen) {
     // Анонимка: подписки нет (канал системный), вместо неё — своя анонимка
     const composer = ch.system ? `
         <div class="gp-chan-composer">
-            <button class="gp-primary" id="gp-anon-new">${ic('fa-feather')} Написать анонимно</button>
+            <button class="gp-primary" id="gp-anon-new">${ic('fa-feather')} Write anonymously</button>
         </div>` : ch.mine ? `
         <div class="gp-chan-composer">
-            ${_chanDraftImage ? `<div class="gp-sms-attach">${phoneMediaHtml(_chanDraftImage,{zoom:false})}<span>Медиа приложено</span><button class="gp-iconbtn gp-danger" id="gp-chan-imgclear">${ic('fa-xmark')}</button></div>` : ''}
-            <textarea id="gp-chan-text" rows="2" placeholder="Написать в канал…"></textarea>
+            ${_chanDraftImage ? `<div class="gp-sms-attach">${phoneMediaHtml(_chanDraftImage,{zoom:false})}<span>Media attached</span><button class="gp-iconbtn gp-danger" id="gp-chan-imgclear">${ic('fa-xmark')}</button></div>` : ''}
+            <textarea id="gp-chan-text" rows="2" placeholder="Write in the channel…"></textarea>
             <div class="gp-chan-composer-row">
                 <input type="file" id="gp-chan-file" accept="image/*,video/mp4,video/webm,video/quicktime" style="display:none">
-                <button class="gp-iconbtn" id="gp-chan-pick" title="Приложить фото">${ic('fa-image')}</button>
-                <button class="gp-iconbtn" id="gp-chan-draw" title="Нарисовать по описанию">${ic('fa-wand-magic-sparkles')}</button>
-                <button class="gp-primary" id="gp-chan-post" ${_chanBusy ? 'disabled' : ''}>${_chanBusy ? ic('fa-spinner fa-spin') : ic('fa-paper-plane')} Опубликовать</button>
+                <button class="gp-iconbtn" id="gp-chan-pick" title="Attach photo">${ic('fa-image')}</button>
+                <button class="gp-iconbtn" id="gp-chan-draw" title="Draw from a description">${ic('fa-wand-magic-sparkles')}</button>
+                <button class="gp-primary" id="gp-chan-post" ${_chanBusy ? 'disabled' : ''}>${_chanBusy ? ic('fa-spinner fa-spin') : ic('fa-paper-plane')} Post</button>
             </div>
         </div>` : `
         <div class="gp-chan-composer">
-            <button class="${ch.subscribed ? 'gp-secondary' : 'gp-primary'}" id="gp-chan-sub">${ic(ch.subscribed ? 'fa-bell-slash' : 'fa-bell')} ${ch.subscribed ? 'Отписаться' : 'Подписаться'}</button>
+            <button class="${ch.subscribed ? 'gp-secondary' : 'gp-primary'}" id="gp-chan-sub">${ic(ch.subscribed ? 'fa-bell-slash' : 'fa-bell')} ${ch.subscribed ? 'Unsubscribe' : 'Subscribe'}</button>
         </div>`;
 
     setHtmlKeepScroll(screen, '.gp-chan-scroll', `<div class="gp-telegram">
         <div class="gp-header gp-thread-header">
             <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
-            <button class="gp-chan-avabtn" id="gp-chan-ava" title="Аватарка канала">${chanAvatar(ch)}</button>
+            <button class="gp-chan-avabtn" id="gp-chan-ava" title="Channel picture">${chanAvatar(ch)}</button>
             <div class="gp-thread-title">
                 <div class="gp-row-name">${esc(ch.name)}</div>
-                <div class="gp-thread-number">${ch.mine ? 'мой канал · ' : ''}${subsLine(ch)}${ch.author && !ch.mine ? ` · ${esc(ch.author)}` : ''}</div>
+                <div class="gp-thread-number">${ch.mine ? 'my channel · ' : ''}${subsLine(ch)}${ch.author && !ch.mine ? ` · ${esc(ch.author)}` : ''}</div>
             </div>
             ${ch.mine
-                ? `<button class="gp-iconbtn gp-danger" id="gp-chan-drop" title="Удалить канал">${ic('fa-trash-can')}</button>`
+                ? `<button class="gp-iconbtn gp-danger" id="gp-chan-drop" title="Delete channel">${ic('fa-trash-can')}</button>`
                 : ch.system
-                    ? `<button class="gp-iconbtn" id="gp-chan-refresh" title="Что там нового" ${_chanBusy ? 'disabled' : ''}>${ic(_chanBusy ? 'fa-spinner fa-spin' : 'fa-rotate')}</button>`
-                    : `<button class="gp-iconbtn" id="gp-chan-refresh" title="Свежие посты" ${_chanBusy ? 'disabled' : ''}>${ic(_chanBusy ? 'fa-spinner fa-spin' : 'fa-rotate')}</button>
-                   <button class="gp-iconbtn gp-danger" id="gp-chan-drop" title="Убрать канал">${ic('fa-trash-can')}</button>`}
+                    ? `<button class="gp-iconbtn" id="gp-chan-refresh" title="What's new" ${_chanBusy ? 'disabled' : ''}>${ic(_chanBusy ? 'fa-spinner fa-spin' : 'fa-rotate')}</button>`
+                    : `<button class="gp-iconbtn" id="gp-chan-refresh" title="Fresh posts" ${_chanBusy ? 'disabled' : ''}>${ic(_chanBusy ? 'fa-spinner fa-spin' : 'fa-rotate')}</button>
+                   <button class="gp-iconbtn gp-danger" id="gp-chan-drop" title="Remove channel">${ic('fa-trash-can')}</button>`}
         </div>
         <div class="gp-chan-scroll">
             ${ch.desc ? `<div class="gp-chan-desc">${esc(ch.desc)}</div>` : ''}
             ${(ch.posts || []).map(p => chanPostHtml(ch, p)).join('') || `
                 <div class="gp-empty"><div class="gp-empty-icon">${ic('fa-paper-plane')}</div>
-                <div class="gp-empty-text">${ch.system ? 'Нажми ↻ — город начнёт сплетничать' : ch.mine ? 'Напиши первый пост — подписчики<br>отреагируют сами' : 'Нажми ↻ — канал наполнится'}</div></div>`}
+                <div class="gp-empty-text">${ch.system ? 'Tap ↻ and the town starts talking' : ch.mine ? 'Write the first post. Followers<br>will react on their own' : 'Tap ↻ — the channel will fill up'}</div></div>`}
         </div>
         ${composer}</div>`);
 
@@ -5982,16 +5985,16 @@ function renderChannel(screen) {
         if (ch.system) {
             const arr = await generateAnonFeed(ch.name, (ch.posts || []).slice(0, 6).map(x => x.text), getUserHandle());
             const n = addAnonPosts(arr);
-            if (!n) throw new Error('Город молчит — попробуй ещё раз');
+            if (!n) throw new Error('The town is quiet — try again');
             markChannelRead(ch.id);
-            toast(`Новых анонимок: ${n}`, 'fa-user-secret');
+            toast(`New anonymous posts: ${n}`, 'fa-user-secret');
             return;
         }
         const arr = await generateChannelPosts(ch, (ch.posts || []).slice(0, 5).map(x => x.text || x.imgDesc));
         const n = addChannelPosts(ch.id, arr);
-        if (!n) throw new Error('Канал молчит — попробуй ещё раз');
+        if (!n) throw new Error('The channel is quiet — try again');
         markChannelRead(ch.id);
-        toast(`Новых постов: ${n}`, 'fa-paper-plane');
+        toast(`New posts: ${n}`, 'fa-paper-plane');
     }));
 
     screen.querySelector('#gp-chan-sub')?.addEventListener('click', () => {
@@ -5999,15 +6002,15 @@ function renderChannel(screen) {
         updatePhoneInjection();
         applyChatHiding();
         render();
-        toast(on ? 'Подписка оформлена' : 'Отписались', on ? 'fa-bell' : 'fa-bell-slash');
+        toast(on ? 'Subscribed' : 'Unsubscribed', on ? 'fa-bell' : 'fa-bell-slash');
     });
 
     screen.querySelector('#gp-chan-drop')?.addEventListener('click', () => {
         if (ch.mine) {
-            if (!confirm('Удалить свой канал вместе со всеми постами?')) return;
+            if (!confirm('Delete your channel along with all of its posts?')) return;
             deleteMyChannel();
         } else {
-            if (!confirm(`Убрать канал «${ch.name}» из телефона?`)) return;
+            if (!confirm(`Remove the channel “${ch.name}” from the phone?`)) return;
             deleteChannel(ch.id);
         }
         updatePhoneInjection();
@@ -6027,28 +6030,28 @@ function renderChannel(screen) {
             if(getMeta()!==owner||!screen.contains(file)||!isPhoneAppInstalled('chans'))return;
             _chanDraftImage = image;
             render();
-        } catch (e) { toast('Не удалось загрузить фото', 'fa-circle-exclamation'); }
+        } catch (e) { toast('Failed to load the photo', 'fa-circle-exclamation'); }
     });
     screen.querySelector('#gp-chan-imgclear')?.addEventListener('click', () => { _chanDraftImage = null; render(); });
     screen.querySelector('#gp-chan-draw')?.addEventListener('click', async () => {
         const desc = (screen.querySelector('#gp-chan-text')?.value || '').trim();
-        if (!desc) { toast('Сначала напиши текст поста — по нему и рисуем', 'fa-circle-exclamation'); return; }
+        if (!desc) { toast('Write the post text first — the picture follows it', 'fa-circle-exclamation'); return; }
         if (!_imgGenReady) {
             const ready = await isImageGenAvailable();
-            if (!ready) { toast('Картинко-расширение не установлено — генерация недоступна', 'fa-circle-exclamation'); return; }
+            if (!ready) { toast('No image extension installed — image generation unavailable', 'fa-circle-exclamation'); return; }
             _imgGenReady = true;
         }
         await chanBusyRun(async () => {
             _chanDraftImage = await generatePostImage(
                 { ak: 'user', kind: 'ig', author: getUserName(), imgDesc: desc, aspect: '3:2' }, null, 'chan-draft');
-            toast('Фото готово', 'fa-image');
+            toast('Photo ready', 'fa-image');
         });
     });
 
     screen.querySelector('#gp-chan-post')?.addEventListener('click', async () => {
         const box = screen.querySelector('#gp-chan-text');
         const text = (box?.value || '').trim();
-        if (!text && !_chanDraftImage) { toast('Пустой пост', 'fa-circle-exclamation'); return; }
+        if (!text && !_chanDraftImage) { toast('Empty post', 'fa-circle-exclamation'); return; }
         let post;
         try {
             post = publishToMyChannel({ text, image: _chanDraftImage, imgDesc: '' });
@@ -6058,7 +6061,7 @@ function renderChannel(screen) {
         if (box) box.value = '';
         clearDraft('gp-chan-text');
         render();
-        logSocialToChat(getUserName()+' публикует пост в своём канале «'+ch.name+'»: '+(post.text||post.imgDesc||'Фото'),{rpAt:post.rpAt});
+        logSocialToChat(getUserName()+' posts in their channel “'+ch.name+'»: '+(post.text||post.imgDesc||'Photo'),{rpAt:post.rpAt});
         await requestChannelFeedback(ch,post);
     });
 }
@@ -6081,7 +6084,7 @@ function bindChanPostActions(root, ch) {
         picker.className = 'gp-chan-react-picker';
         let expanded=false;
         const paint=()=>{
-        picker.innerHTML = (expanded?CHAN_REACTS:CHAN_REACTS.slice(0,5)).map(x => `<button data-chanreact="${esc(pid)}|${esc(x)}" aria-label="${esc(x)}">${appleReaction(x)}</button>`).join('')+`<button type="button" data-chanreact-more aria-expanded="${expanded}" aria-label="Все реакции">${expanded?'⌃':'…'}</button>`;
+        picker.innerHTML = (expanded?CHAN_REACTS:CHAN_REACTS.slice(0,5)).map(x => `<button data-chanreact="${esc(pid)}|${esc(x)}" aria-label="${esc(x)}">${appleReaction(x)}</button>`).join('')+`<button type="button" data-chanreact-more aria-expanded="${expanded}" aria-label="All reactions">${expanded?'⌃':'…'}</button>`;
         picker.querySelector('[data-chanreact-more]').onclick=ev=>{ev.stopPropagation();expanded=!expanded;paint();};
         picker.querySelectorAll('[data-chanreact]').forEach(x => x.addEventListener('click', (ev) => {
             ev.stopPropagation();
@@ -6101,11 +6104,11 @@ function bindChanPostActions(root, ch) {
         e.stopPropagation();
         const on = toggleComments(ch.id, b.getAttribute('data-chantoggle'));
         render();
-        toast(on ? 'Обсуждение включено' : 'Обсуждение выключено', on ? 'fa-comment' : 'fa-comment-slash');
+        toast(on ? 'Discussion is on' : 'Discussion is off', on ? 'fa-comment' : 'fa-comment-slash');
     }));
     root.querySelectorAll('[data-chandel]').forEach(b => b.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (!confirm('Удалить пост из канала?')) return;
+        if (!confirm('Delete this post from the channel?')) return;
         deleteChanPost(ch.id, b.getAttribute('data-chandel'));
         render();
     }));
@@ -6122,7 +6125,7 @@ function bindChanPostActions(root, ch) {
         if (!post || !imgDesc || _imgGenBusy.has(post.id)) return;
         if (!_imgGenReady) {
             const ready = await isImageGenAvailable();
-            if (!ready) { toast('Картинко-расширение не установлено — генерация недоступна', 'fa-circle-exclamation'); return; }
+            if (!ready) { toast('No image extension installed — image generation unavailable', 'fa-circle-exclamation'); return; }
             _imgGenReady = true;
         }
         _imgGenBusy.add(post.id);
@@ -6141,10 +6144,10 @@ function bindChanPostActions(root, ch) {
                 },
                 null, post.id);
             saveMeta();
-            toast('Фото готово', 'fa-image');
+            toast('Photo ready', 'fa-image');
         } catch (err) {
-            if (err?.name === 'ImageGenCancelled' || err?.name === 'AbortError') toast('Генерация остановлена', 'fa-circle-stop');
-            else toast(`Не получилось: ${String(err?.message || err).slice(0, 60)}`, 'fa-circle-exclamation');
+            if (err?.name === 'ImageGenCancelled' || err?.name === 'AbortError') toast('Generation stopped', 'fa-circle-stop');
+            else toast(`Failed: ${String(err?.message || err).slice(0, 60)}`, 'fa-circle-exclamation');
         } finally {
             _imgGenBusy.delete(post.id);
             render();
@@ -6163,14 +6166,14 @@ function anonBuySheet(post) {
     overlay.innerHTML = `
         <div class="gp-member-overlay-panel">
             <div class="gp-anon-pay">
-                <b>Пробить автора</b>
+                <b>Unmask the author</b>
                 <div class="gp-anon-pay-sum">${esc(fmtMoney(price))}</div>
-                <p>Админ канала сольёт, кто прислал этот пост. Узнаешь только ты — в канале ничего не изменится, и автор не поймёт, что его вычислили.</p>
+                <p>The channel admin will leak who sent this post. Only you will know: nothing changes in the channel, and the author won't realize they were found out.</p>
                 <div class="gp-anon-pay-row">
-                    <button class="gp-anon-pay-no" id="gp-anonpay-no">Не надо</button>
-                    <button class="gp-anon-pay-yes" id="gp-anonpay-yes">Заплатить</button>
+                    <button class="gp-anon-pay-no" id="gp-anonpay-no">Never mind</button>
+                    <button class="gp-anon-pay-yes" id="gp-anonpay-yes">Pay</button>
                 </div>
-                <small>На карте ${esc(fmtMoney(getBank().balance))}</small>
+                <small>On your card ${esc(fmtMoney(getBank().balance))}</small>
             </div>
         </div>`;
     screen.appendChild(overlay);
@@ -6189,7 +6192,7 @@ function anonBuySheet(post) {
         // Деньги уже списаны, поэтому имя обязано появиться.
         let info = {};
         if (anonAuthorNeedsLookup(post.id)) {
-            if (yes) { yes.disabled = true; yes.innerHTML = `${ic('fa-spinner fa-spin')} Пробиваю…`; }
+            if (yes) { yes.disabled = true; yes.innerHTML = `${ic('fa-spinner fa-spin')} Digging…`; }
             try {
                 info = (await resolveAnonAuthor(ANON_NAME, post)) || {};
             } catch (e) {
@@ -6202,7 +6205,7 @@ function anonBuySheet(post) {
         updatePhoneInjection();
         render();
         const who = findChanPost(ANON_ID, post.id)?.realAuthor;
-        toast(who ? `Автор: ${who}` : 'Автора не нашли', 'fa-user-secret');
+        toast(who ? `Author: ${who}` : 'The sender was never found', 'fa-user-secret');
     });
 }
 
@@ -6210,33 +6213,33 @@ function anonBuySheet(post) {
 // Пока не заплачено — имени нет нигде, даже в разметке.
 function anonHeadHtml(post) {
     if (!post?.anon) return '';
-    const label = post.byUser ? 'анонимно · от тебя' : (anonPostToUser(post) ? 'анонимно · тебе' : 'анонимно');
+    const label = post.byUser ? 'anonymous · from you' : (anonPostToUser(post) ? 'anonymous · to you' : 'anonymous');
     let action;
     if (post.byUser) {
         action = post.bustedBy
             ? `<div class="gp-anon-known">
                 <span class="gp-anon-known-ava">${esc(String(post.bustedBy).slice(0, 1).toUpperCase())}</span>
                 <span class="gp-anon-known-text">
-                    <b>${esc(post.bustedBy)} тебя пробил</b>
-                    <small>заплатил админу и знает, что это писала ты</small>
+                    <b>${esc(post.bustedBy)} unmasked you</b>
+                    <small>paid the admin and knows you wrote it</small>
                 </span>
             </div>`
-            : `<div class="gp-anon-note">Это твой пост. Имени в канале нет — но его можно пробить за деньги, как и любой другой.</div>`;
+            : `<div class="gp-anon-note">This is your post. No name is shown in the channel, but it can be unmasked for money like any other.</div>`;
     } else if (post.revealed) {
-        const who = post.realAuthor || 'автор так и не найден';
+        const who = post.realAuthor || 'the author was never found';
         action = `
         <div class="gp-anon-known">
             <span class="gp-anon-known-ava">${esc(who.slice(0, 1).toUpperCase())}</span>
             <span class="gp-anon-known-text">
                 <b>${esc(who)}</b>
-                <small>${post.realWho ? `${esc(post.realWho)} · ` : ''}знаешь только ты</small>
+                <small>${post.realWho ? `${esc(post.realWho)} · ` : ''}only you know</small>
             </span>
         </div>`;
     } else {
         const price = anonRevealPrice();
         const can = canAffordAnonReveal();
         action = `<button class="gp-anon-buy${can ? '' : ' gp-anon-buy-off'}" data-anonbuy="${esc(post.id)}" ${can ? '' : 'disabled'}>
-            ${ic('fa-user-secret')} ${can ? 'Узнать, кто написал' : 'Не хватает денег'} — <b>${esc(fmtMoney(price))}</b>
+            ${ic('fa-user-secret')} ${can ? 'Find out who sent it' : 'Not enough money'} — <b>${esc(fmtMoney(price))}</b>
         </button>`;
     }
     return `
@@ -6254,33 +6257,33 @@ function renderAnonNew(screen) {
     screen.innerHTML = `
         <div class="gp-header gp-thread-header">
             <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
-            <div class="gp-title gp-title-app">Написать анонимно</div>
+            <div class="gp-title gp-title-app">Write anonymously</div>
             <span style="width:32px"></span>
         </div>
         <div class="gp-anon-write">
-            <textarea id="gp-anon-text" rows="6" maxlength="900" placeholder="Что рассказать городу…"></textarea>
+            <textarea id="gp-anon-text" rows="6" maxlength="900" placeholder="What do you want to tell the town…"></textarea>
             <div class="gp-anon-to">
-                <span>Кому (необязательно)</span>
-                <input type="text" id="gp-anon-to" maxlength="24" placeholder="@ник">
+                <span>To (optional)</span>
+                <input type="text" id="gp-anon-to" maxlength="24" placeholder="@handle">
             </div>
-            <button class="gp-primary" id="gp-anon-send">${ic('fa-paper-plane')} Отправить в канал</button>
+            <button class="gp-primary" id="gp-anon-send">${ic('fa-paper-plane')} Send to the channel</button>
             <div class="gp-anon-note">
-                Пост выйдет от «Анонима» — ни имени, ни ника. В ролевой это правда: слух пойдёт по городу.
-                Но автора тут продают за деньги, так что при желании это могут пробить и прийти к тебе.
+                The post goes out as “Anonymous”: no name, no handle. In the roleplay it's real: the rumor spreads around town.
+                But authors get sold out here for money, so someone could unmask you and come find you.
             </div>
         </div>`;
     screen.querySelector('#gp-back')?.addEventListener('click', () => goto('chan'));
     screen.querySelector('#gp-anon-send')?.addEventListener('click', () => {
         const text = screen.querySelector('#gp-anon-text')?.value.trim() || '';
         const to = screen.querySelector('#gp-anon-to')?.value.trim() || '';
-        if (!text) { toast('Напиши текст', 'fa-circle-exclamation'); return; }
+        if (!text) { toast('Write something', 'fa-circle-exclamation'); return; }
         try {
             postAnonAsUser(text, to);
             clearDraft('gp-anon-text');
             _chanId = ch.id;
             applyChatHiding();
             goto('chan');
-            toast('Анонимка ушла в канал', 'fa-user-secret');
+            toast('Your anonymous post is live', 'fa-user-secret');
         } catch (e) {
             toast(String(e?.message || e).slice(0, 60), 'fa-circle-exclamation');
         }
@@ -6315,9 +6318,9 @@ function renderChanPost(screen) {
         // pre-wrap, и отступы разметки превратились бы в пустые строки в тексте
         const sender = mine ? '' : `<div class="gp-bubble-sender" style="color:${senderColor(c.author)}">${esc(c.author)}${c.handle ? ` <i>${esc(c.handle)}</i>` : ''}</div>`;
         const quote = c.replyTo
-            ? `<div class="gp-chan-quote"><b>${esc(c.replyTo)}</b><span>${esc(String(quoted?.text || 'комментарий').slice(0, 70))}</span></div>`
+            ? `<div class="gp-chan-quote"><b>${esc(c.replyTo)}</b><span>${esc(String(quoted?.text || 'comment').slice(0, 70))}</span></div>`
             : '';
-        const foot = `${esc(fmtTime(realToRpDate(new Date(c.ts))))}${mine ? '' : `<button data-chanreply="${esc(c.author)}">Ответить</button>`}<button class="gp-danger" data-chancdel="${esc(c.id)}">Удалить</button>`;
+        const foot = `${esc(fmtTime(realToRpDate(new Date(c.ts))))}${mine ? '' : `<button data-chanreply="${esc(c.author)}">Reply</button>`}<button class="gp-danger" data-chancdel="${esc(c.id)}">Delete</button>`;
         return `
         <div class="gp-bubble-wrap ${mine ? 'gp-out' : 'gp-in'}">
             <div class="gp-bubble">${sender}${quote}${esc(c.text)}</div>
@@ -6329,20 +6332,20 @@ function renderChanPost(screen) {
         <div class="gp-header gp-thread-header">
             <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
             <div class="gp-thread-title">
-                <div class="gp-row-name">Обсуждение</div>
-                <div class="gp-thread-number">${esc((post.text || post.imgDesc || 'пост').slice(0, 40))}</div>
+                <div class="gp-row-name">Discussion</div>
+                <div class="gp-thread-number">${esc((post.text || post.imgDesc || 'post').slice(0, 40))}</div>
             </div>
-            <button class="gp-iconbtn" id="gp-chan-more" title="Ещё комментарии" ${_chanBusy ? 'disabled' : ''}>${ic(_chanBusy ? 'fa-spinner fa-spin' : 'fa-rotate')}</button>
+            <button class="gp-iconbtn" id="gp-chan-more" title="More comments" ${_chanBusy ? 'disabled' : ''}>${ic(_chanBusy ? 'fa-spinner fa-spin' : 'fa-rotate')}</button>
         </div>
         ${anonHeadHtml(post)}
         <div class="gp-msgs">
             ${comments || `<div class="gp-empty"><div class="gp-empty-icon">${ic('fa-comment')}</div>
-                <div class="gp-empty-text">Пока тихо. Напиши первым<br>или нажми ↻</div></div>`}
+                <div class="gp-empty-text">Quiet so far. Write first<br>or tap ↻</div></div>`}
         </div>
         <div class="gp-chan-composer">
-            ${_chanReplyTo ? `<div class="gp-chan-replychip">${ic('fa-reply')}<span>Ответ ${esc(_chanReplyTo)}</span><button id="gp-chan-replyoff">${ic('fa-xmark')}</button></div>` : ''}
+            ${_chanReplyTo ? `<div class="gp-chan-replychip">${ic('fa-reply')}<span>Replying to ${esc(_chanReplyTo)}</span><button id="gp-chan-replyoff">${ic('fa-xmark')}</button></div>` : ''}
             <div class="gp-chan-composer-row">
-                <textarea id="gp-chan-comment" rows="1" placeholder="Написать в обсуждение…"></textarea>
+                <textarea id="gp-chan-comment" rows="1" placeholder="Write in the discussion…"></textarea>
                 <button class="gp-chan-send" id="gp-chan-send" ${_chanBusy ? 'disabled' : ''}>${_chanBusy ? ic('fa-spinner fa-spin') : ic('fa-paper-plane')}</button>
             </div>
         </div></div>`);
@@ -6363,8 +6366,8 @@ function renderChanPost(screen) {
         const n = addComments(post, ch.system
             ? await generateAnonComments(ch.name, post)
             : await generateChannelComments(ch, post), { channel: ch });
-        if (!n) throw new Error('Обсуждение молчит — попробуй ещё раз');
-        toast(`Новых комментариев: ${n}`, 'fa-comment');
+        if (!n) throw new Error('The discussion is quiet — try again');
+        toast(`New comments: ${n}`, 'fa-comment');
     }));
 
     screen.querySelector('#gp-chan-send')?.addEventListener('click', async () => {
@@ -6377,8 +6380,8 @@ function renderChanPost(screen) {
         if (box) box.value = '';
         clearDraft('gp-chan-comment');
         logSocialToChat(replyTo
-            ? `${getUserName()} отвечает ${replyTo} в обсуждении канала «${ch.name}»: «${text}»`
-            : `${getUserName()} пишет в обсуждении канала «${ch.name}» (пост «${String(post.text || post.imgDesc || '').slice(0, 60)}»): «${text}»`);
+            ? `${getUserName()} replies to ${replyTo} in the channel's discussion “${ch.name}»: «${text}»`
+            : `${getUserName()} writes in the channel's discussion “${ch.name}” (post “${String(post.text || post.imgDesc || '').slice(0, 60)}»): «${text}»`);
         applyChatHiding();
         render();
         await chanBusyRun(async () => {
@@ -6399,7 +6402,7 @@ function openZoom(src) {
     document.getElementById('gp-zoom')?.remove();
     const box = document.createElement('div');
     box.id = 'gp-zoom';
-    box.innerHTML = `<button class="gp-zoom-close" title="Закрыть">${ic('fa-xmark')}</button><img src="${esc(src)}" alt="">`;
+    box.innerHTML = `<button class="gp-zoom-close" title="Close">${ic('fa-xmark')}</button><img src="${esc(src)}" alt="">`;
     (document.getElementById('gp-overlay') || document.body).appendChild(box);
 
     const img = box.querySelector('img');
@@ -6532,11 +6535,11 @@ function bindZoom(screen) {
 // тап открывает исходный пост в его приложении.
 
 const SHOT_APPS = {
-    tw: { icon: 'fa-x-twitter', label: 'твиттер' },
-    ig: { icon: 'fa-instagram', label: 'инстаграм' },
-    st: { icon: 'fa-circle-play', label: 'сторис' },
+    tw: { icon: 'fa-x-twitter', label: 'Twitter' },
+    ig: { icon: 'fa-instagram', label: 'Instagram' },
+    st: { icon: 'fa-circle-play', label: 'story' },
     of: { icon: 'fa-lock', label: 'OnlyFans' },
-    ch: { icon: 'fa-paper-plane', label: 'канал' },
+    ch: { icon: 'fa-paper-plane', label: 'channel' },
 };
 
 // Короткая подпись скрина для видимой строки и для промпта
@@ -6546,7 +6549,7 @@ function shotLabel(shot) {
     const meta = SHOT_APPS[String(shot?.app || '').toLowerCase()];
     const who = shot?.author ? ` ${shot.author}` : '';
     const txt = shot?.text ? `: «${String(shot.text).slice(0, 100)}»` : '';
-    return `${meta ? meta.label : 'пост'}${who}${txt}`;
+    return `${meta ? meta.label : 'post'}${who}${txt}`;
 }
 
 // Что именно прислали: ищем пост по id, а если модель его выдумала — по автору
@@ -6584,7 +6587,7 @@ function shotHtml(m) {
     const shot = m.shot;
     if (!shot || !shot.app) return '';
     if (shot.app === 'msg') return messageForwardHtml(shot, lang() === 'en' ? 'Forwarded messages' : 'Пересланные сообщения');
-    const meta = SHOT_APPS[String(shot.app).toLowerCase()] || { icon: 'fa-image', label: 'пост' };
+    const meta = SHOT_APPS[String(shot.app).toLowerCase()] || { icon: 'fa-image', label: 'post' };
     const found = resolveShot(shot);
     const author = shot.author || found?.author || '';
     const text = String(found?.text || found?.caption || shot.text || found?.imgDesc || '').slice(0, 220);
@@ -6594,7 +6597,7 @@ function shotHtml(m) {
     const head = `<div class="gp-shot-head">${ic(meta.icon)} ${esc(meta.label)}${author ? ` · ${esc(author)}` : ''}</div>`;
     const pic = img ? `<div class="gp-shot-img">${phoneMediaHtml(img)}</div>` : '';
     const body = text ? `<div class="gp-shot-text">${esc(text)}</div>` : '';
-    const dead = found ? '' : `<div class="gp-shot-dead">${ic('fa-link-slash')} поста нет в телефоне</div>`;
+    const dead = found ? '' : `<div class="gp-shot-dead">${ic('fa-link-slash')} post isn't on the phone</div>`;
     const link = found ? ` data-shot="${esc(JSON.stringify({ app: shot.app, id: found.id, chan: found._chanId || '' }))}"` : '';
     return `<div class="gp-shot${found ? ' gp-shot-live' : ''}"${link}>${head}${pic}${body}${dead}</div>`;
 }
@@ -6608,7 +6611,7 @@ function openShot(raw) {
     else if (app === 'of') { currentPostId = j.id; goto('ofview'); }
     else if (app === 'st') {
         const stories=allStoriesOrdered(),index=stories.findIndex(story=>story.id===j.id);
-        if(index<0){toast('История уже истекла. Её содержимое осталось в пересылке.','fa-instagram');return;}
+        if(index<0){toast('This story has expired. Its content is preserved in the forward.','fa-instagram');return;}
         _storyAuthor=null;_storyIdx=index;goto('igstory');
     }
     else if (app === 'ch') {
@@ -6666,8 +6669,8 @@ async function deleteSmsFromChat(msg) {
         const ctx = SillyTavern.getContext();
         const chatMsg = ctx?.chat?.[msg.idx];
         if (!chatMsg || typeof chatMsg.mes !== 'string') {
-            logFail('удаление смс', `нет сообщения #${msg.idx}`);
-            toast('Сообщение не найдено — история изменилась', 'fa-circle-exclamation');
+            logFail('text deleted', `no message #${msg.idx}`);
+            toast('Message not found — the history has changed', 'fa-circle-exclamation');
             return false;
         }
 
@@ -6701,8 +6704,8 @@ async function deleteSmsFromChat(msg) {
             if (hit) { removedTag = hit[0]; text = text.slice(0, hit.index) + text.slice(hit.index + hit[0].length); cut = true; }
         }
         if (!cut) {
-            logFail('удаление смс', 'тег не найден (правка/свайп?)');
-            toast('Не нашла это сообщение в истории', 'fa-circle-exclamation');
+            logFail('text deleted', 'tag not found (edit/swipe?)');
+            toast('Could not find this message in the history', 'fa-circle-exclamation');
             return false;
         }
 
@@ -6717,7 +6720,7 @@ async function deleteSmsFromChat(msg) {
 
         if (!otherTags && !visible) {
             await removeChatMessage(ctx, msg.idx);
-            logOk('удаление смс', `сообщение #${msg.idx} целиком`);
+            logOk('text deleted', `message #${msg.idx} whole`);
         } else {
             if (msg.dir === 'out' && removedTag) {
                 try {
@@ -6733,14 +6736,14 @@ async function deleteSmsFromChat(msg) {
             if (!replacePhoneMessageTag(chatMsg, removedTag, '')) return false;
             invalidateChatCache();
             await saveChatConditional();
-            logOk('удаление смс', `тег в #${msg.idx}`);
+            logOk('text deleted', `tag in #${msg.idx}`);
         }
         invalidateChatCache();
         return true;
     } catch (e) {
         console.error('[GlassPhone] deleteSmsFromChat failed:', e);
-        logFail('удаление смс', String(e?.message || e));
-        toast('Не удалось удалить', 'fa-circle-exclamation');
+        logFail('text deleted', String(e?.message || e));
+        toast('Failed to delete', 'fa-circle-exclamation');
         return false;
     }
 }
@@ -6862,7 +6865,7 @@ async function doSend(key,opts={}) {
         const name=thread.originalName||thread.name||key;
         const reply=await generatePrivateSmsReply({threadKey:key,contactName:name,isGroup:!!thread.isGroup,members:thread.members||[],image:images.length?images:null});
         if(getMeta()===owner&&phoneActivityAllowed(version))await insertGhostReply(name,privateSmsReplyTags(thread,reply));
-    }catch(error){console.warn('[GlassPhone] SMS batch:',error);if(getMeta()===owner)toast('Серия отправлена, но ответ не получен — нажми перегенерацию','fa-circle-exclamation');}
+    }catch(error){console.warn('[GlassPhone] SMS batch:',error);if(getMeta()===owner)toast('Messages sent, but no reply received — tap Retry','fa-circle-exclamation');}
     finally{batchSending=false;sending=false;typingKey=null;render();updateFabBadge();applyChatHiding();}
 }
 
@@ -6888,7 +6891,7 @@ async function sendSmsSingle(key, opts = {}) {
     if (input && fromInput) input.value = '';
 
     // Сообщение чата: скрытый маркер + видимый текст (модель и без инжекции поймёт формат)
-    const markerBase = isGroup ? { to: `группа:${name}` } : { to: name, contactKey:key };
+    const markerBase = isGroup ? { to: `group:${name}` } : { to: name, contactKey:key };
     markerBase.text=text;
     if(attachment?.description)markerBase.photo=attachment.description;
     if(attachment?.mediaKind)markerBase.mediaKind=attachment.mediaKind;
@@ -6956,7 +6959,7 @@ async function sendSmsSingle(key, opts = {}) {
         if (e.name === 'AbortError') return;
         if(!outgoingSent&&attachment&&getMeta()===owner&&!getSmsAttachment(key))setSmsAttachment(key,attachment);
         console.error('[GlassPhone] send failed:', e);
-        toast('Не удалось получить ответ — нажми перегенерацию', 'fa-circle-exclamation');
+        toast('Could not get a reply — tap Retry', 'fa-circle-exclamation');
         return false;
     } finally {
         sending = false;
@@ -7019,7 +7022,7 @@ function toastStyleId() {
 function showPhoneNotificationPreview(){
     notificationHost().querySelectorAll('[data-toast-preview]').forEach(element=>element.remove());
     const demo=getThreadList().find(item=>!item.isGroup&&item.name);
-    const element=demo?toast(`${demo.name}: так выглядят уведомления`,'fa-comment-dots',demo.key):toast('Курьер в пути · Артём К., ~15 мин','fa-truck-fast');
+    const element=demo?toast(`${demo.name}: this is how notifications look`,'fa-comment-dots',demo.key):toast('Courier on the way · Alex K., ~15 min','fa-truck-fast');
     if(element)element.dataset.toastPreview='true';
 }
 
@@ -7094,7 +7097,7 @@ export function checkNewIncoming({ silent = false } = {}) {
                 // прилетал тост о том, что она давно прочитала. Сверяемся с
                 // курсором прочтения, а не только с прошлым замером.
                 if (!isViewing && lastIn && t.unread > 0) {
-                    const preview=lastIn.text||(lastIn.shot?(lastIn.shot.app==='st'?'Присылает историю':'Присылает публикацию'):lastIn.photoDesc?'Фото':'Новое сообщение');
+                    const preview=lastIn.text||(lastIn.shot?(lastIn.shot.app==='st'?'Sent a story':'Sent a post'):lastIn.photoDesc?'Photo':'New message');
                     toast(`${t.name}: ${preview.slice(0, 70)}`, 'fa-comment-dots', key);
                 }
             }

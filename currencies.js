@@ -5,7 +5,7 @@ import { lang } from './i18n.js';
 export const CURRENCY_SOURCE_DATE = '2026-09-17';
 const SPECIAL_CODES = new Set('BOV CHE CHW CLF COU MXV USN UYI UYW XAD XAG XAU XBA XBB XBC XBD XDR XPD XPT XSU XUA'.split(' '));
 const LEGACY = { '₽':'RUB', 'р':'RUB', 'руб':'RUB', '$':'USD', '€':'EUR', '£':'GBP', '¥':'JPY', '￥':'JPY', 'yen':'JPY', '₩':'KRW', '元':'CNY', 'юань':'CNY', 'иена':'JPY', 'вона':'KRW' };
-const RU_NAMES = { JPY:'Японская иена', CNY:'Китайский юань', KRW:'Южнокорейская вона', KPW:'Северокорейская вона', XCG:'Карибский гульден', ZWG:'Зимбабвийское золото', XAD:'Арабский расчётный динар', VED:'Венесуэльский боливар (цифровой)', VES:'Венесуэльский боливар' };
+const RU_NAMES = { JPY:'Japanese yen', CNY:'Chinese yuan', KRW:'South Korean won', KPW:'North Korean won', XCG:'Caribbean guilder', ZWG:'Zimbabwe gold', XAD:'Arab accounting dinar', VED:'Venezuelan bolívar (digital)', VES:'Venezuelan bolívar' };
 const SYMBOLS = { RUB:'₽', USD:'$', EUR:'€', GBP:'£', JPY:'¥', CNY:'CN¥', KRW:'₩', KPW:'KPW', INR:'₹', TRY:'₺', UAH:'₴', KZT:'₸', VND:'₫', THB:'฿', PHP:'₱', ILS:'₪', TWD:'NT$', HKD:'HK$', SGD:'S$', CAD:'CA$', AUD:'A$', NZD:'NZ$', BRL:'R$', MXN:'MX$', ZAR:'R' };
 
 export function normalizeCurrency(value) {

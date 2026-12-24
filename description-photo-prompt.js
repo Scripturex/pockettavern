@@ -4,7 +4,7 @@ import { matchesImageIdentity } from './image-subjects.js';
 // macros here: they can read chat history, previous images or the main prompt.
 export function descriptionBlockMessages(block, post, imageContext = '', identities = {}) {
     const scene = String(post.imgDesc || '').trim();
-    if (!scene) throw new Error('Опиши, что должно быть на фото.');
+    if (!scene) throw new Error('Describe what should be in the photo.');
     const values = {
         phoneScene: scene, phoneAuthor: post.author || '', phoneApp: post.kind || 'ig',
         phoneCaption: '', phoneImageContext: imageContext, user: post.author || '', char: '',

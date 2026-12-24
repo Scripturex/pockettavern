@@ -15,21 +15,21 @@ export function messageForward(value) {
     if (!messages.length) return null;
     return { app: 'msg', sourceApp: ['instagram', 'discord'].includes(value.sourceApp) ? value.sourceApp : 'sms',
         author: clean(value.author || messages[0].author, 100),
-        text: clean(value.text || messages.map(message => message.author + ': ' + (message.text || message.photo || 'Фото')).join('\n'), 600), messages };
+        text: clean(value.text || messages.map(message => message.author + ': ' + (message.text || message.photo || 'Photo')).join('\n'), 600), messages };
 }
 
 export function messageForwardText(value) {
     const forward = messageForward(value);
     return forward ? forward.messages.map(message => message.author + ': ' +
-        (message.voice ? '[голосовое] ' : '') + message.text + (message.photo ? ' [фото: ' + message.photo + ']' : '')).join('\n') : '';
+        (message.voice ? '[voice] ' : '') + message.text + (message.photo ? ' [photo: ' + message.photo + ']' : '')).join('\n') : '';
 }
 
-export function messageForwardHtml(value, title = 'Пересланные сообщения') {
+export function messageForwardHtml(value, title = 'Forwarded messages') {
     const forward = messageForward(value);
     if (!forward) return '';
     return '<div class="gp-message-forward"><small>' + esc(title) + '</small>' + forward.messages.map(message =>
         '<div><b>' + esc(message.author) + '</b>' + (message.image ? '<img src="' + esc(message.image) + '" alt="">' : '') +
-        '<p>' + (message.voice ? '◖ ' : '') + esc(message.text || message.photo || 'Фото') + '</p></div>').join('') + '</div>';
+        '<p>' + (message.voice ? '◖ ' : '') + esc(message.text || message.photo || 'Photo') + '</p></div>').join('') + '</div>';
 }
 
 export function forwardMessageSnapshot(message, { user, peer } = {}) {

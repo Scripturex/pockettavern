@@ -84,14 +84,14 @@ const rate = () => RATES[String(getBank().currency || 'USD').toUpperCase()] || 1
 export const local = (usd) => Math.round(usd * rate() * 100) / 100;
 export const money = (usd) => fmtMoney(local(usd));
 export const balance = () => getBank().balance;
-export function spend(usd, label, category = 'покупки') {
+export function spend(usd, label, category = 'shopping') {
     const amt = local(usd);
     if (!(amt > 0)) throw new Error('Enter an amount.');
     if (getBank().balance < amt) throw new Error(`Not enough money (${fmtMoney(amt)} needed).`);
     addTransaction({ amount: -amt, label: str(label, 60), category, appPurchase: true });
     return amt;
 }
-export function earn(usd, label, category = 'доход') {
+export function earn(usd, label, category = 'income') {
     const amt = local(usd);
     if (amt > 0) addTransaction({ amount: amt, label: str(label, 60), category });
     return amt;
@@ -472,14 +472,14 @@ export function trade(sym, usd, side) {
     const h = g.holdings[sym] || (g.holdings[sym] = { qty: 0, cost: 0 });
     if (side === 'buy') {
         const amt = Math.abs(num(usd)); if (!amt) throw new Error('Enter an amount.');
-        spend(amt, `Bought ${sym}`, 'инвестиции');
+        spend(amt, `Bought ${sym}`, 'investments');
         h.qty += amt / p; h.cost += amt;
         logAction('stocks', `bought $${amt.toFixed(2)} of ${sym}.`);
     } else {
         const want = usd === 'all' ? h.qty * p : Math.abs(num(usd));
         if (!(h.qty > 0)) throw new Error(`You don't own any ${sym}.`);
         const sell = Math.min(want, h.qty * p); const frac = sell / (h.qty * p);
-        earn(sell, `Sold ${sym}`, 'инвестиции');
+        earn(sell, `Sold ${sym}`, 'investments');
         h.cost -= h.cost * frac; h.qty -= h.qty * frac;
         if (h.qty * p < .01) delete g.holdings[sym];
         logAction('stocks', `sold $${sell.toFixed(2)} of ${sym}.`);
@@ -519,7 +519,7 @@ export function placeBet(gameId, pick, usd) {
     if (sl.n !== Math.floor(chatLen() / SLATE)) throw new Error('Betting on that game has closed.');
     const game = sl.games.find((x) => x.id === gameId); if (!game) throw new Error('No such game.');
     const odds = pick === game.home ? game.homeOdds : game.awayOdds;
-    const amt = spend(Math.abs(num(usd)), `Bet: ${pick}`, 'ставки');
+    const amt = spend(Math.abs(num(usd)), `Bet: ${pick}`, 'bets');
     const g = dpStore();
     g.bets.unshift({ id: 'bt' + id8(), slate: sl.n, game: gameId, label: `${game.away} @ ${game.home}`, pick, stake: amt, odds, ...stamp(), settled: false });
     logAction('bets', `bet ${fmtMoney(amt)} on the ${pick} (${game.sport}).`);
@@ -532,7 +532,7 @@ export function settleBets() {
         if (b.settled || b.slate >= cur) continue;
         const game = slate(b.slate).games.find((x) => x.id === b.game);
         b.settled = true; b.won = game?.winner === b.pick; b.result = game ? `${game.winner} won ${game.score}` : '';
-        if (b.won) { b.payout = Math.round(b.stake * b.odds * 100) / 100; addTransaction({ amount: b.payout, label: `Bet won: ${b.pick}`, category: 'ставки' }); out.push({ text: `Bet won! +${fmtMoney(b.payout)} on the ${b.pick}`, icon: 'fa-sack-dollar', app: 'bets' }); }
+        if (b.won) { b.payout = Math.round(b.stake * b.odds * 100) / 100; addTransaction({ amount: b.payout, label: `Bet won: ${b.pick}`, category: 'bets' }); out.push({ text: `Bet won! +${fmtMoney(b.payout)} on the ${b.pick}`, icon: 'fa-sack-dollar', app: 'bets' }); }
         else out.push({ text: `Bet lost: ${b.result}`, icon: 'fa-face-frown', app: 'bets' });
     }
     if (out.length) saveMeta();
@@ -788,7 +788,7 @@ export const SCRATCH = [
 ];
 export function buyTicket(gameId) {
     const game = SCRATCH.find((x) => x.id === gameId); if (!game) return null;
-    spend(game.cost, `Scratch-off: ${game.name}`, 'ставки');
+    spend(game.cost, `Scratch-off: ${game.name}`, 'bets');
     const r = seeded(id8() + Math.random());
     // weighted: big prizes are very rare
     const weights = game.prizes.map((p) => (p === 0 ? 30 : p <= game.cost ? 14 : p <= game.cost * 5 ? 4 : p <= game.cost * 50 ? .7 : .02));
@@ -813,7 +813,7 @@ export function revealTicket(id) {
     const g = dpStore(); const t = g.tickets.find((x) => x.id === id); if (!t || t.scratched) return 0;
     t.scratched = true;
     if (t.prize > 0) {
-        earn(t.prize, `Scratch-off win: ${SCRATCH.find((x) => x.id === t.game)?.name}`, 'ставки');
+        earn(t.prize, `Scratch-off win: ${SCRATCH.find((x) => x.id === t.game)?.name}`, 'bets');
         if (t.prize >= 100) logAction('scratch', `won $${t.prize.toLocaleString()} on a scratch-off ticket!`);
     }
     saveMeta();

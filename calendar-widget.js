@@ -5,7 +5,7 @@ export function calendarWidgetHtml(today,entries=[],language='ru') {
     const label=date.toLocaleDateString(language==='en'?'en-US':'ru-RU',{month:'long'});
     const offset=(new Date(year,month-1,1,12).getDay()+6)%7;
     const count=new Date(year,month,0,12).getDate(),rows=Math.ceil((offset+count)/7);
-    const weekdays=language==='en'?['M','T','W','T','F','S','S']:['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+    const weekdays=language==='en'?['M','T','W','T','F','S','S']:['Mo','Tu','We','Th','Fr','Sa','Su'];
     const byDate=new Map();for(const entry of entries){if(!byDate.has(entry.date))byDate.set(entry.date,[]);byDate.get(entry.date).push(entry);}
     const cells=Array.from({length:rows*7},(_,index)=>{
         const value=index-offset+1;if(value<1||value>count)return '<span aria-hidden="true"></span>';
