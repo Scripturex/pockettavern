@@ -46,6 +46,7 @@ Open **Appearance** on the phone:
 - **Misty Castle:** the castle through the trees, with glowing charm icons.
 - **Lantern Alley:** a rainy wizarding street, with the same stained-glass icons as Hogwarts Crests.
 - Every picture theme puts each app name on a solid label so it is easy to read.
+- **Chat button cases:** in Appearance, dress the chat button in one of 12 phone cases (four house scarves, Owl Letter, Spellbook, Potion Bottle, Wizard Night, Stained Glass, Misty Castle, Lantern Alley, Dragon Scale). Each does a little move when a new message comes in.
 
 App names glow in the theme's color so they stay readable on any background.
 
