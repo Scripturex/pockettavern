@@ -115,6 +115,7 @@ import {
 } from './plans.js';
 import { tr, trDom, watchPhoneTranslations, lang, DAYS_I18N, MONTHS_I18N } from './i18n.js';
 import { logAct, logOk, logFail } from './debug-log.js';
+import { WIZ_CASES, caseSvg } from './wizard-cases.js';
 
 // Все confirm/prompt модуля идут через перевод (шэдоуинг браузерных диалогов)
 const confirm = (msg) => window.confirm(tr(msg));
@@ -235,6 +236,21 @@ function brand(name) { return `<i class="fa-brands ${name}"></i>`; }
 // touch- и mouse-обработчиками (pointer events на мобильном ST капризничают).
 // Ключевой фикс невидимости на iOS: на тачскринах у кнопки СПЛОШНАЯ заливка
 // без backdrop-filter (blur-поверхность Safari часто рендерит прозрачной).
+// The chat button can wear one of the phone cases from wizard-cases.js (chosen in Appearance).
+function applyFabCase() {
+    const fab = document.getElementById('gp-fab'); if (!fab) return;
+    const c = WIZ_CASES.find(x => x.id === getSettings().fabCase);
+    fab.classList.toggle('gp-fab-cased', !!c);
+    fab.querySelector('.gp-fab-case')?.remove();
+    if (c) fab.insertAdjacentHTML('afterbegin', `<span class="gp-fab-case gp-cmove-${c.move}" aria-hidden="true">${caseSvg(c, 'fab')}</span>`);
+}
+// The case does its little move when a new message comes in
+let _fabLastCount = null;
+function pingFab() {
+    const fab = document.getElementById('gp-fab'); if (!fab) return;
+    fab.classList.remove('gp-fab-ping'); void fab.offsetWidth; fab.classList.add('gp-fab-ping');
+    setTimeout(() => fab.classList.remove('gp-fab-ping'), 2600);
+}
 function createFab() {
     if (document.getElementById('gp-fab')) return;
     const fab = document.createElement('div');
@@ -245,6 +261,7 @@ function createFab() {
     fab.setAttribute('aria-label', 'Open the phone');
     fab.title = 'Open the phone';
     document.body.appendChild(fab);
+    applyFabCase();
 
     // Позиция: сохранённая ВСЕГДА зажимается в текущий вьюпорт (позиция с широкого
     // монитора не должна уносить кнопку за экран телефона). Дефолт — правый край.
@@ -389,6 +406,8 @@ export function updateFabBadge() {
         try { createFab(); } catch (e) { /* ignore */ }
     }
     const n = getTotalUnread() + bankBadgeCount();
+    if (_fabLastCount !== null && n > _fabLastCount) pingFab();
+    _fabLastCount = n;
     const badge = document.getElementById('gp-fab-badge');
     if (badge) {
         if (n > 0) {
@@ -1705,6 +1724,14 @@ function renderAppearance(screen) {
             <div class="gp-theme-carousel" id="gp-theme-carousel">${cards}</div>
             <div class="gp-theme-dots">${dots}</div>
             ${cssMode ? cssEditorHtml : ''}
+            <section class="gp-theme-section gp-case-section">
+                <h3>Chat button</h3>
+                <p class="gp-case-hint">The little phone you tap in the chat to open this phone. Its case does a little move when a new message comes in.</p>
+                <div class="gp-case-pick">
+                    <button type="button" data-fab-case="" class="${!WIZ_CASES.some(c => c.id === s.fabCase) ? 'on' : ''}"><span class="gp-case-brass">${ic('fa-wand-magic-sparkles')}</span><b>Brass Mirror</b></button>
+                    ${WIZ_CASES.map(c => `<button type="button" data-fab-case="${c.id}" class="${s.fabCase === c.id ? 'on' : ''}" title="${esc(c.note)}">${caseSvg(c, 'pick')}<b>${esc(c.name)}</b></button>`).join('')}
+                </div>
+            </section>
             <section class="gp-theme-section">
                 <h3>Мои пресеты</h3>
                 <div class="gp-presets">${chips}</div>
@@ -1858,6 +1885,7 @@ function renderAppearance(screen) {
         renderAppearance(screen);
     };
     screen.querySelectorAll('[data-skin]').forEach(el => el.addEventListener('click', () => chooseSkin(el.dataset.skin)));
+    screen.querySelectorAll('[data-fab-case]').forEach(el => el.addEventListener('click', () => { getSettings().fabCase = el.dataset.fabCase; saveSettingsDebounced(); applyFabCase(); pingFab(); renderAppearance(screen); }));
     // Последний слайд «Свой CSS»: тема не меняется, снизу открывается редактор
     const enterCssMode = () => { _appearanceCssMode = true; _centerActiveTheme = true; renderAppearance(screen); };
     screen.querySelector('#gp-css-card')?.addEventListener('click', enterCssMode);
