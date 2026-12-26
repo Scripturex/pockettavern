@@ -67,7 +67,7 @@ import { phoneMessageSources, replacePhoneMessageTag } from './message-sources.j
 import { roleplaySmsKey } from './roleplay-sms.js';
 import { updatePhoneInjection } from './prompts.js';
 import { getBank, fmtMoney, addTransaction, getBankReminders, bankBadgeCount, harvestBankTags } from './bank.js';
-import { getShop, catById, getCategory, generateCategory, buyItem, findShopItem, getOrders, deleteOrder, advanceOrders, orderLeft, fmtEta, findOrder } from './shop.js';
+import { getShop, catById, getCategory, generateCategory, buyItem, findShopItem, getOrders, deleteOrder, advanceOrders, orderLeft, fmtEta, findOrder, isFavShopStore, toggleFavShopStore, restoreFavShopStore } from './shop.js';
 import {
     getTweets, getIgPosts, postTweet, likeTweet, rtTweet, delTweet, addTweetReply, delTweetReply,
     postIg, likeIg, delIg, addIgComment, delIgComment,
@@ -4077,12 +4077,14 @@ let currentShopCat = null;
 let _shopFocusItem = '';
 const _shopBusy = new Set(); // категории в процессе генерации
 
+let _shopFocusStore = '';
 function renderShop(screen) {
     currentScreen = 'shop';
     renderShopHome(screen, {
         render, toast, home: () => goto('home'),
         orders: () => { notifyDeliveries(); goto('shoporders'); },
         open: (catId, itemId = '') => { currentShopCat = catId; _shopFocusItem = itemId; goto('shopcat'); },
+        openStore: (storeId) => { const catId = restoreFavShopStore(storeId); if (!catId) return; currentShopCat = catId; _shopFocusStore = storeId; goto('shopcat'); },
     });
 }
 
@@ -4121,7 +4123,7 @@ function renderShopCat(screen) {
     } else {
         body = data.stores.map(st => `
             <div class="gp-shop-store">
-                <div class="gp-shop-store-name">${bankIcon('Store')} ${esc(st.name)}</div>
+                <div class="gp-shop-store-name" data-shop-store-id="${esc(st.id)}">${bankIcon('Store')} <span>${esc(st.name)}</span><button type="button" class="gp-shop-fav ${isFavShopStore(st.id) ? 'on' : ''}" data-shopfav="${esc(st.id)}" aria-pressed="${isFavShopStore(st.id)}" aria-label="${isFavShopStore(st.id) ? 'Remove ' + esc(st.name) + ' from favorites' : 'Add ' + esc(st.name) + ' to favorites'}"><i class="fa-${isFavShopStore(st.id) ? 'solid' : 'regular'} fa-heart" aria-hidden="true"></i></button></div>
                 ${st.items.map(it => `
                     <div class="gp-shop-item" data-shop-item-id="${esc(it.id)}">
                         ${shopItemImage(it, st.id)}
@@ -4150,6 +4152,15 @@ function renderShopCat(screen) {
         </div>
         `);
 
+    screen.querySelectorAll('[data-shopfav]').forEach(b => b.addEventListener('click', () => {
+        const on = toggleFavShopStore(cat.id, b.dataset.shopfav);
+        toast(on ? 'Added to favorite stores' : 'Removed from favorites', on ? 'fa-heart' : 'fa-heart-crack'); render();
+    }));
+    if (_shopFocusStore) {
+        const target = [...screen.querySelectorAll('[data-shop-store-id]')].find(el => el.dataset.shopStoreId === _shopFocusStore);
+        if (target) target.scrollIntoView({ block: 'start' });
+        _shopFocusStore = '';
+    }
     if (_shopFocusItem) {
         const target = [...screen.querySelectorAll('[data-shop-item-id]')].find(el => el.dataset.shopItemId === _shopFocusItem);
         if (target) { target.classList.add('gp-shop-focused'); target.scrollIntoView({ block: 'center' }); }

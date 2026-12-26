@@ -60,6 +60,23 @@ export function getShop() {
     return s;
 }
 
+// ── Favorite stores: a heart on each store; they show on the Shop home and survive catalog refreshes ──
+export function favShopStores() { const s = getShop(); if (!Array.isArray(s.favStores)) s.favStores = []; return s.favStores; }
+export function isFavShopStore(storeId) { return favShopStores().some((f) => f.store.id === storeId); }
+export function toggleFavShopStore(catId, storeId) {
+    const s = getShop(), list = favShopStores();
+    if (list.some((f) => f.store.id === storeId)) { s.favStores = list.filter((f) => f.store.id !== storeId); saveMeta(); return false; }
+    const store = s.cats[catId]?.stores?.find((x) => x.id === storeId); if (!store) return false;
+    s.favStores = [{ cat: catId, store, at: Date.now() }, ...list].slice(0, 30); saveMeta(); return true;
+}
+/** Put a favorite back in its category if the catalog no longer has it, so it can be opened and bought from. */
+export function restoreFavShopStore(storeId) {
+    const s = getShop(), f = favShopStores().find((x) => x.store.id === storeId); if (!f) return null;
+    const cat = s.cats[f.cat] || (s.cats[f.cat] = { stores: [], at: Date.now() });
+    if (!cat.stores.some((x) => x.id === storeId)) { cat.stores.unshift(f.store); saveMeta(); }
+    return f.cat;
+}
+
 export function getCategory(catId) {
     return getShop().cats[catId] || null;
 }
@@ -116,7 +133,9 @@ async function _generateCategory(catId, onStatus) {
         })),
     })).filter(st => st.items.length > 0);
     if (stores.length === 0) throw new Error('The catalog is empty');
-    getShop().cats[catId] = { stores, at: Date.now() };
+    // Favorite stores stay in the catalog when it is refreshed
+    const keep = favShopStores().filter((f) => f.cat === catId && !stores.some((x) => x.name === f.store.name)).map((f) => f.store);
+    getShop().cats[catId] = { stores: [...keep, ...stores], at: Date.now() };
     saveMeta();
     return stores;
 }
