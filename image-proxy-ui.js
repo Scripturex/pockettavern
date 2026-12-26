@@ -1,0 +1,54 @@
+// Settings → Image proxy: one place for the image API that every picture-making app uses
+// (Camera, photos in texts, Instagram, Snapchat, stores, stickers…). Saved in the phone settings.
+import { getSettings } from './state.js';
+import { saveSettingsDebounced } from '../../../../script.js';
+import { resetImageExtCache, phoneImageCfg } from './social.js';
+import { openPhoneSheet, closePhoneSheet } from './phone-modal.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const TYPES = [
+    ['openai', 'OpenAI-style images', 'Proxies with /v1/images/generations (gpt-image, DALL·E, Flux…)'],
+    ['chat', 'Chat model that draws', 'OpenRouter and similar: /v1/chat/completions with an image model (Gemini image, GPT image…)'],
+    ['gemini', 'Gemini (Google style)', 'Proxies with /v1beta/models/…:generateContent'],
+];
+export function imageProxySummary() {
+    const p = getSettings().phoneImage;
+    if (phoneImageCfg()) return `On · ${p.model}`;
+    return p?.enabled ? 'On, but missing a URL, key or model' : 'Off · using your image extension';
+}
+export function openImageProxy(host, api) {
+    const p = { enabled: false, apiType: 'openai', endpoint: '', apiKey: '', model: '', ...(getSettings().phoneImage || {}) };
+    const shade = openPhoneSheet(host, 'Image proxy', `<form class="gp-group-composer gp-imgproxy-form">
+        <p>Put your image proxy here and every app on the phone that makes pictures will use it. Leave it off to keep using your image extension.</p>
+        <label class="gp-imgproxy-on"><input type="checkbox" name="enabled" ${p.enabled ? 'checked' : ''}> Use this proxy for all pictures</label>
+        <label>Type<select name="apiType">${TYPES.map(([id, n]) => `<option value="${id}" ${p.apiType === id ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <small data-type-hint>${esc(TYPES.find((t) => t[0] === p.apiType)?.[2] || '')}</small>
+        <label>Proxy URL<input name="endpoint" placeholder="https://openrouter.ai/api/v1" value="${esc(p.endpoint)}" autocomplete="off" spellcheck="false"></label>
+        <label>API key<input name="apiKey" type="password" placeholder="sk-…" value="${esc(p.apiKey)}" autocomplete="off"></label>
+        <label>Model<input name="model" placeholder="google/gemini-2.5-flash-image" value="${esc(p.model)}" autocomplete="off" spellcheck="false" list="gp-imgproxy-models"><datalist id="gp-imgproxy-models"></datalist></label>
+        <div class="gp-imgproxy-row"><button type="button" class="gp-save-preset" data-check>Check connection</button><button class="gp-save-preset gp-primary">Save</button></div>
+        <p data-status class="gp-imgproxy-status" role="status"></p></form>`);
+    const form = shade.querySelector('form'), status = shade.querySelector('[data-status]');
+    const read = () => ({ enabled: form.elements.enabled.checked, apiType: form.elements.apiType.value, endpoint: form.elements.endpoint.value.trim(), apiKey: form.elements.apiKey.value.trim(), model: form.elements.model.value.trim() });
+    form.elements.apiType.onchange = () => { shade.querySelector('[data-type-hint]').textContent = TYPES.find((t) => t[0] === form.elements.apiType.value)?.[2] || ''; };
+    shade.querySelector('[data-check]').onclick = async () => {
+        const v = read(); if (!v.endpoint || !v.apiKey) { status.textContent = 'Fill in the URL and key first.'; return; }
+        status.textContent = 'Checking…';
+        try {
+            const base = v.endpoint.replace(/\/+$/, '').replace(/\/v1(?:beta)?$/i, '');
+            const r = await fetch(v.apiType === 'gemini' ? `${base}/v1beta/models` : `${base}/v1/models`, { headers: { Authorization: `Bearer ${v.apiKey}`, 'x-goog-api-key': v.apiKey } });
+            if (!r.ok) throw new Error(`The proxy said ${r.status}. Check the URL and key.`);
+            const j = await r.json().catch(() => ({}));
+            const ids = (j.data || j.models || []).map((m) => String(m.id || m.name || '').replace(/^models\//, '')).filter(Boolean);
+            const imgIds = ids.filter((id) => /image|dall|flux|sdxl|diffusion|imagen|banana|seedream|recraft/i.test(id));
+            shade.querySelector('#gp-imgproxy-models').innerHTML = (imgIds.length ? imgIds : ids).slice(0, 200).map((id) => `<option value="${esc(id)}">`).join('');
+            status.textContent = `Connected. ${ids.length} models found${imgIds.length ? `, ${imgIds.length} look like image models (tap the Model box to pick one)` : ''}.`;
+        } catch (e) { status.textContent = e.message || 'Could not reach the proxy.'; }
+    };
+    form.onsubmit = (e) => {
+        e.preventDefault(); const v = read();
+        if (v.enabled && (!v.endpoint || !v.apiKey || !v.model)) { status.textContent = 'To turn it on, fill in the URL, key and model.'; return; }
+        getSettings().phoneImage = v; saveSettingsDebounced(); resetImageExtCache();
+        closePhoneSheet(shade); api.render?.(); api.toast?.(v.enabled ? 'Image proxy saved' : 'Image proxy off', 'fa-image');
+    };
+}

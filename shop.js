@@ -1,5 +1,6 @@
 
-import { getMeta, saveMeta, getRpDateTime, rpTimeTagged, resolveContactKey, contactOriginalName, displayName } from './state.js';
+import { getMeta, saveMeta, getRpDateTime, rpTimeTagged, resolveContactKey, contactOriginalName, displayName, isPhoneAppInstalled } from './state.js';
+import { closetFromPurchase } from './destani.js';
 import { generateShopContent, logSocialToChat, getUserName } from './social.js';
 import { addTransaction, getBank, fmtMoney, roundMoney } from './bank.js';
 import { lang } from './i18n.js';
@@ -170,6 +171,10 @@ export function buyItem(catId, storeId, itemId, deliveryMinutes = null, delivery
     const recipient=recipientKey?contactOriginalName(recipientKey,deliveryTo.name):'user';
     const payment = getShopPayer();
     addTransaction({ amount: -item.price, label: item.name, category: 'shopping', payer:payment.payer, appPurchase:true });
+    // Wearables bought for yourself go straight into the Closet app
+    if (recipient === 'user' && isPhoneAppInstalled('closet') && catId !== 'food' && catId !== 'grocery' && catId !== 'hotels' && catId !== 'travel') {
+        try { closetFromPurchase(item.name, { hint: item.desc || '', from: store.name, force: catId === 'clothes' || catId === 'jewelry' }); } catch (e) { /* closet is optional */ }
+    }
 
     // Корзина: пока курьер не выехал, добор из того же магазина идёт в тот же
     // заказ. Иначе два круассана из одной «Азбуки» ехали бы по отдельности,

@@ -6,7 +6,7 @@ import * as O from './obgyn.js';
 import * as L from './life.js';
 import { enqueueSms } from './sms-batch.js';
 import { canMakeImages, makeImage } from './photo-gen.js';
-import { getThreadList } from './state.js';
+import { getThreadList, clock12 } from './state.js';
 import { setSmsAttachment } from './sms-attachments.js';
 import { openPhone } from './ui.js';
 import { getBank, fmtMoney } from './bank.js';
@@ -110,7 +110,9 @@ function renderShop(mode) {
                 ${cartN ? `<button type="button" class="dp-cartbar" data-do="gocart">${ic('fa-bag-shopping')} View cart (${cartN}) · ${usd(D.cartTotal().sub)}</button>` : ''}`;
             h.do.add = (i) => act(api, () => D.addToCart(st.id, Number(i)), 'Added to cart', 'fa-cart-plus');
             h.do.gocart = () => { ui.tab[app] = 'cart'; ui.view[app] = null; api.render(); };
-            return shell(screen, app, body, { title: esc(st.name), back: 'store' });
+            h.do.fav = () => { const on = D.toggleFavStore(st.id); api.toast(on ? 'Added to favorites' : 'Removed from favorites', on ? 'fa-heart' : 'fa-heart-crack'); api.render(); };
+            const fav = D.isFavStore(st.id);
+            return shell(screen, app, body, { title: esc(st.name), back: 'store', extra: `<button type="button" class="dp-iconbtn dp-fav ${fav ? 'on' : ''}" data-do="fav" aria-pressed="${fav}" aria-label="${fav ? 'Remove from favorites' : 'Add to favorites'}" title="Favorite store"><i class="fa-${fav ? 'solid' : 'regular'} fa-heart" aria-hidden="true"></i></button>` });
         }
         if (cur === 'search') {
             const chips = mode === 'food' ? D.FOOD_CHIPS : D.STORE_CHIPS;
@@ -118,6 +120,7 @@ function renderShop(mode) {
             const shown = searches.find((q) => q.id === ui.view[app + 'q']) || searches[0];
             body = `<form class="dp-search" data-form="search"><span>${ic('fa-magnifying-glass')}</span><input name="q" placeholder="${mode === 'food' ? 'Pizza, sushi, tacos…' : 'Search anything: weed delivery, flowers…'}" value="${esc(shown?.query || '')}" autocomplete="off"><button type="submit" class="dp-btn dp-primary" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'search' ? ic('fa-spinner fa-spin') : 'Go'}</button></form>
                 <div class="dp-chips">${chips.map((c) => `<button type="button" class="dp-chipbtn" data-do="chip" data-arg="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+                ${D.favStores(mode).length ? `<div class="dp-sub">${ic('fa-heart')} Favorites</div><div class="dp-list">${D.favStores(mode).map((st) => `<button type="button" class="dp-storecard" data-do="open" data-arg="${st.id}"><span class="dp-store-logo" style="--h:${D.hash32(st.name) % 360}">${esc(st.name.slice(0, 1))}</span><span class="dp-row-main"><b>${esc(st.name)}</b><small>${esc(st.tagline)}</small></span><span class="dp-fav on">${ic('fa-heart')}</span></button>`).join('')}</div>` : ''}
                 ${searches.length > 1 ? `<div class="dp-sub">Recent</div><div class="dp-chips">${searches.slice(0, 8).map((q) => `<button type="button" class="dp-chipbtn ${q === shown ? 'on' : ''}" data-do="recent" data-arg="${q.id}">${ic('fa-clock-rotate-left')} ${esc(q.query)}</button>`).join('')}</div>` : ''}
                 ${shown ? `<div class="dp-sub">${shown.stores.length} results for “${esc(shown.query)}”</div><div class="dp-list">${shown.stores.map((st) => `<button type="button" class="dp-storecard" data-do="open" data-arg="${st.id}"><span class="dp-store-logo" style="--h:${D.hash32(st.name) % 360}">${esc(st.name.slice(0, 1))}</span><span class="dp-row-main"><b>${esc(st.name)}</b><small>${esc(st.tagline)}</small><small class="dp-meta">${ic('fa-star')} ${st.rating.toFixed(1)} · ${esc(st.eta)} · ${usd(st.fee)} delivery</small></span>${ic('fa-chevron-right')}</button>`).join('')}</div>`
         : empty(mode === 'food' ? 'fa-utensils' : 'fa-store', mode === 'food' ? 'Hungry?' : 'Find a store', mode === 'food' ? 'Search for any food. Restaurants near you in the story come up.' : 'Search for anything. Local stores and sellers that deliver come up, with menus.')}`;
@@ -591,11 +594,12 @@ function renderExes(screen, api, h) {
 // ---------- Closet ----------
 function renderCloset(screen, api, h) {
     const g = D.dpStore(); const items = D.closet();
+    if (items.some((x) => x.isNew)) setTimeout(() => { let c = false; for (const x of D.closet()) if (x.isNew && Date.now() - (x.at || 0) > 5000) { delete x.isNew; c = true; } if (c) D.saveDp(); }, 6000);
     if (!ui.sel.size && g.outfit?.items?.length) g.outfit.items.forEach((i) => ui.sel.add(i));
     const body = `${g.outfit ? `<div class="dp-card dp-wearing"><small>${ic('fa-shirt')} Wearing today</small><b>${esc(g.outfit.text)}</b></div>` : ''}
         <form class="dp-search" data-form="style"><span>${ic('fa-wand-magic-sparkles')}</span><input name="occ" placeholder="Style me for… date night, funeral, club" autocomplete="off"><button class="dp-btn dp-primary" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'style' ? ic('fa-spinner fa-spin') : 'Style'}</button></form>
         ${ui.styleWhy ? `<div class="dp-card dp-news">${ic('fa-wand-magic-sparkles')} ${esc(ui.styleWhy)}</div>` : ''}
-        ${D.SLOTS.map(([slot, label]) => { const list = items.filter((x) => x.slot === slot); return list.length ? `<div class="dp-sub">${label}</div><div class="dp-closet">${list.map((x) => `<button type="button" class="dp-cloth ${ui.sel.has(x.id) ? 'on' : ''}" data-do="sel" data-arg="${x.id}"><span class="dp-swatch" style="background:${esc(x.color)}"></span><span>${esc(x.name)}</span><i data-do="rm" data-arg="${x.id}" title="Remove">${ic('fa-xmark')}</i></button>`).join('')}</div>` : ''; }).join('')}
+        ${D.SLOTS.map(([slot, label]) => { const list = items.filter((x) => x.slot === slot); return list.length ? `<div class="dp-sub">${label}</div><div class="dp-closet">${list.map((x) => `<button type="button" class="dp-cloth ${ui.sel.has(x.id) ? 'on' : ''}" data-do="sel" data-arg="${x.id}"><span class="dp-swatch" style="background:${esc(x.color)}"></span><span>${esc(x.name)}${x.isNew ? '<em class="dp-new">NEW</em>' : ''}${x.from ? `<small class="dp-from">${esc(x.from)}</small>` : ''}</span><i data-do="rm" data-arg="${x.id}" title="Remove">${ic('fa-xmark')}</i></button>`).join('')}</div>` : ''; }).join('')}
         <div class="dp-stickybar">${btn(`${ic('fa-check')} Wear this (${ui.sel.size})`, 'wear', '', 'dp-primary dp-wide')}</div>
         <div class="dp-sub">Add to closet</div><form class="dp-card dp-form" data-form="add"><input name="name" placeholder="e.g. Black velvet corset" required><div class="dp-2col"><select name="slot">${D.SLOTS.map(([id, n]) => `<option value="${id}">${n}</option>`).join('')}</select><input type="color" name="color" value="#222222"></div><button class="dp-btn dp-wide">${ic('fa-plus')} Add</button></form>`;
     h.do.sel = (id, el) => { if (el.closest('[data-do="rm"]')) return; ui.sel.has(id) ? ui.sel.delete(id) : ui.sel.add(id); api.render(); };
@@ -781,6 +785,8 @@ function renderNetflix(screen, api, h) {
 }
 
 // ---------- OBGYN ----------
+// '14:30' → '2:30 PM'
+const t12 = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? clock12(+m[1], +m[2]) : String(t || ''); };
 function renderObgyn(screen, api, h) {
     const o = O.ob(); const s = D.dpState();
     O.absorbObTags(s.ob);
@@ -879,7 +885,7 @@ function renderObgyn(screen, api, h) {
             ${!p ? `<div class="dp-2col">${c.known && c.onPeriod && !c.last.end ? btn(`${ic('fa-circle-stop')} Period ended`, 'endperiod', '', 'dp-wide') : btn(`${ic('fa-droplet')} Period started`, 'startperiod', '', 'dp-primary dp-wide')}${btn(`${ic('fa-pen')} Log today`, 'logday', t, 'dp-wide')}</div>` : btn(`${ic('fa-pen')} Log how you feel today`, 'logday', t, 'dp-wide')}
             <div class="dp-sub">Today's check-offs</div><div class="dp-card dp-form dp-ob-checks">
                 <button type="button" class="dp-ob-check ${ck.vit ? 'on' : ''}" data-do="vit">${ic(ck.vit ? 'fa-square-check' : 'fa-square')} ${p ? 'Prenatal vitamin' : 'Vitamins'}${O.vitaminStreak() > 1 ? ` <small>${O.vitaminStreak()}-day streak</small>` : ''}</button>
-                ${b?.kind === 'pill' ? `<button type="button" class="dp-ob-check ${b.takenToday ? 'on' : ''}" data-do="pill">${ic(b.takenToday ? 'fa-square-check' : 'fa-square')} Birth control pill <small>${esc(o.bc.time)}</small></button>${b.missed ? `<p class="dp-ob-warn">${ic('fa-triangle-exclamation')} Missed ${b.missed} pill${b.missed > 1 ? 's' : ''}</p>` : ''}` : ''}
+                ${b?.kind === 'pill' ? `<button type="button" class="dp-ob-check ${b.takenToday ? 'on' : ''}" data-do="pill">${ic(b.takenToday ? 'fa-square-check' : 'fa-square')} Birth control pill <small>${esc(t12(o.bc.time))}</small></button>${b.missed ? `<p class="dp-ob-warn">${ic('fa-triangle-exclamation')} Missed ${b.missed} pill${b.missed > 1 ? 's' : ''}</p>` : ''}` : ''}
                 ${b && b.kind !== 'pill' && b.dueIn !== undefined ? `<button type="button" class="dp-ob-check ${b.due ? '' : 'on'}" data-do="dose">${ic(b.due ? 'fa-square' : 'fa-square-check')} ${esc(cap(b.kind))} ${b.due ? 'is due' : `· next in ${b.dueIn} days`}</button>` : ''}
                 <div class="dp-2col"><input id="dp-ob-weight" placeholder="Weight" value="${esc(ck.weight || '')}" inputmode="decimal"><input id="dp-ob-bp" placeholder="Blood pressure" value="${esc(ck.bp || '')}"></div>${btn('Save', 'savechecks', '', 'dp-small')}</div>
             <div class="dp-sub">Birth control</div><div class="dp-card dp-form"><div class="dp-2col"><select id="dp-ob-bc">${O.BC.map(([id, n]) => `<option value="${id}" ${o.bc.method === id ? 'selected' : ''}>${n}</option>`).join('')}</select><input type="time" id="dp-ob-bctime" value="${esc(o.bc.time || '21:00')}"></div>${btn('Save', 'savebc', '', 'dp-small')}</div>
@@ -949,7 +955,7 @@ function renderObgyn(screen, api, h) {
             h.form.portal = (d) => { ui.obLine = d.line; busy(api, 'portal', () => O.sendPortal(d.text, d.line)); };
         } else if (sec === 'appts') {
             body += `<form class="dp-card dp-form" data-form="book"><div class="dp-sub">Book a visit</div><select name="type">${O.APPTS.map(([n, cost]) => `<option value="${esc(n)}">${esc(n)} · ${usd(cost)} copay</option>`).join('')}</select><div class="dp-2col"><input type="date" name="date" value="${O.dayToIso(t + 3)}"><input type="time" name="time" value="10:30"></div><button class="dp-btn dp-primary dp-wide">Book</button></form>
-                ${upcoming.length ? `<div class="dp-sub">Upcoming</div><div class="dp-list">${upcoming.map((a) => row('fa-calendar-day', esc(a.type), `${esc(O.fmtLong(a.day))} at ${esc(a.time)}`, `${a.day <= t ? btn('Notes', 'notes', a.id, 'dp-small') : ''}${btn('Cancel', 'cancelappt', a.id, 'dp-small dp-danger')}`)).join('')}</div>` : ''}
+                ${upcoming.length ? `<div class="dp-sub">Upcoming</div><div class="dp-list">${upcoming.map((a) => row('fa-calendar-day', esc(a.type), `${esc(O.fmtLong(a.day))} at ${esc(t12(a.time))}`, `${a.day <= t ? btn('Notes', 'notes', a.id, 'dp-small') : ''}${btn('Cancel', 'cancelappt', a.id, 'dp-small dp-danger')}`)).join('')}</div>` : ''}
                 ${past.length ? `<div class="dp-sub">After-visit notes</div>${past.map((a) => `<div class="dp-card"><b>${esc(a.type)} · ${esc(O.fmtDay(a.day))}</b><p>${esc(a.notes || 'No notes yet.')}</p>${a.next ? `<small class="dp-meta">Next: ${esc(a.next)}</small>` : ''}</div>`).join('')}` : ''}`;
             h.form.book = (d) => act(api, () => O.book(d.type, d.date, d.time), (a) => `Booked: ${a.type}, ${O.fmtDay(a.day)}`, 'fa-calendar-check');
             h.do.cancelappt = (id) => act(api, () => O.cancelAppt(id), 'Cancelled', 'fa-xmark');

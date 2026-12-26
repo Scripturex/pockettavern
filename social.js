@@ -77,11 +77,25 @@ export async function generateUserValues(current) {
     const header=await buildPhoneConversationContext({name:ctx.name2||ctx.name1||'Profile'}, {medium:'setup',includeSms:false,utterance:'Determine the human persona\u2019s current finances and social media audience.'});
     const clues=/подпис|миллион|блогер|бюджет|баланс|счет|счёт|деньг|заработ|followers|subscribers|balance|budget|wealth|blogger/i;
     const older=(ctx.chat||[]).filter(m=>m&&!m.is_system&&clues.test(m.mes||'')).slice(-30).map(m=>privateRoleplayText(m).slice(0,2000)).join('\n');
-    const prompt=`${header}\nOLDER RELEVANT STORY EXCERPTS:\n${older}\nSETUP TASK: propose current values for the HUMAN PERSONA ${JSON.stringify(ctx.name1)} only. Return a proposal, do not create events, payments, posts, channels or messages. Current values (random defaults may not fit the story): ${JSON.stringify(current)}. Use exact established amounts where known; otherwise estimate plausible values from the persona, story, fame, profession and activated lorebook. Keep separate audiences for Twitter, Instagram, OnlyFans and the existing Telegram channel. A millionaire blogger should have a plausible large audience on the established platform; do not automatically give every platform the same audience. Only propose keys supplied above; telegram must stay null when no own channel exists. Balance is CURRENT available money in ${current.currency}; never change currency or confuse net worth, someone else's money or monthly salary with available balance. Counts are nonnegative integers; balance may be negative. Each number must be finite with magnitude at most 1000000000000. Add a short reason explaining what was established and what was estimated. ${uiLangLine()}\nReturn JSON: {"values":{"balance":0,"twitter":0,"instagram":0,"onlyfans":0,"telegram":null},"reason":"..."}`;
+    const prompt=`${header}\nOLDER RELEVANT STORY EXCERPTS:\n${older}\nSETUP TASK: propose current values for the HUMAN PERSONA ${JSON.stringify(ctx.name1)} only. Return a proposal, do not create events, payments, posts, channels or messages. Current values (random defaults may not fit the story): ${JSON.stringify(current)}. Use exact established amounts where known; otherwise estimate plausible values from the persona, story, fame, profession and activated lorebook. Keep separate audiences for Twitter, Instagram, OnlyFans and the existing Telegram channel. A millionaire blogger should have a plausible large audience on the established platform; do not automatically give every platform the same audience. Only propose keys supplied above; telegram must stay null when no own channel exists. Balance is CURRENT available money in ${current.currency}; never change currency or confuse net worth, someone else's money or monthly salary with available balance. Counts are nonnegative integers; balance may be negative. Each number must be finite with magnitude at most 1000000000000. Add a short reason explaining what was established and what was estimated. ${uiLangLine()}\nOptional keys (twFollowing, igFollowing, igPosts, ofPosts, ofEarned, twitch = Twitch followers) may be null to keep automatic counting; give a number only when the story makes it clear or the persona is a creator on that platform. Return JSON: {"values":{"balance":0,"twitter":0,"instagram":0,"onlyfans":0,"telegram":null,"twFollowing":null,"igFollowing":null,"igPosts":null,"ofPosts":null,"ofEarned":null,"twitch":null},"reason":"..."}`;
     const result=parseJsonObject(await socialGen(prompt,{setupTask:true,maxTokens:1600}));
     if(getMeta()!==owner||getSettings().phoneActivityVersion!==version)throw new Error('The chat or settings changed');
     if(!result?.values||typeof result.values!=='object')throw new Error('Could not read the values');
     return {values:result.values,reason:String(result.reason||'').slice(0,2000)};
+}
+
+// Bank → Set up from story: balance, job pay, bills and a few recent purchases that fit the
+// scenario, the character card(s) and the persona.
+export async function generateBankSetup(currency) {
+    const owner=getMeta(),ctx=SillyTavern.getContext();
+    const header=await buildPhoneConversationContext({name:ctx.name2||ctx.name1||'Bank'}, {medium:'setup',includeSms:false,utterance:'Set up the human persona\u2019s bank account so it fits the story.'});
+    const prompt=`${header}\nSETUP TASK: set up the bank account of the HUMAN PERSONA ${JSON.stringify(ctx.name1)} so it fits the scenario, the character descriptions, the persona description and the story so far. Think about their job, age, lifestyle, who pays for what (a rich partner, parents, a sugar arrangement, being broke, a student…) and where they live. Use exact amounts when the story states them; otherwise estimate believable ones. All money is in ${currency}. Do not invent big events; this is just the account as it is today.
+Return JSON only: {"balance":0,"job":"short job or income source, or empty","payday":{"label":"Paycheck from ...","amount":0,"day":15} or null,"bills":[{"name":"Rent","amount":0,"day":1,"category":"housing"}],"recent":[{"label":"Coffee shop","amount":-6.5,"category":"food"},{"label":"Transfer from ...","amount":200,"category":"income"}],"reason":"one or two sentences on what came from the story"}
+bills: 2-6 monthly bills or subscriptions they would really have (rent only if they pay it). recent: 3-6 recent transactions, negative = spent, positive = money in. ${uiLangLine()}`;
+    const result=parseJsonObject(await socialGen(prompt,{setupTask:true,maxTokens:1800}));
+    if(getMeta()!==owner)throw new Error('The chat changed');
+    if(!result||typeof result!=='object'||!Number.isFinite(Number(result.balance)))throw new Error('Could not read the bank setup');
+    return result;
 }
 
 export async function generateStoryQuestions(story) {
@@ -2152,24 +2166,25 @@ Format: [{${wantDesc ? '"photo":"...",' : ''}"reactions":[{"emoji":"🔥","n":24
 export async function generateDiscordServers(existing = []) {
     requirePhoneApp('discord');
     const prompt = `${await taskHeader(`invent Discord servers that ${getUserName()} would realistically be a member of.`)}
-Invent 2-4 servers fitting their interests, city, work and the roleplay setting (fandom, hobby, game, neighborhood, professional...). For each: name, one-line description, 2-4 text channels (channel name latin-lowercase-with-dashes, short topic), 8-12 member nicknames (varied and believable; story characters MAY appear under their handles if they'd plausibly be there).
+Invent 2-4 servers fitting their interests, city, work and the roleplay setting (fandom, hobby, game, neighborhood, professional...). For each: name, one-line description, 2-4 text channels (channel name latin-lowercase-with-dashes, short topic), 8-12 member nicknames (varied and believable; story characters MAY appear under their handles if they'd plausibly be there), the server's realistic total member count and how many are online now, and 0-3 bots it would run (e.g. a music bot, a mod bot, a fandom bot).
 ${existing.length ? `Servers they already have (do NOT duplicate): ${existing.join('; ')}` : ''}
 ${uiLangLine()}
 ${JSON_RULES}
-Format: [{"name":"...","desc":"...","channels":[{"name":"general","topic":"..."}],"members":["nick1","nick2"]}]`;
-    return socialGenArray(prompt, { app: 'discord', maxTokens: 2600, prefill: '[{"name":"' });
+Format: [{"name":"...","desc":"...","channels":[{"name":"general","topic":"..."}],"members":["nick1","nick2"],"memberCount":240,"onlineCount":31,"bots":["BotName"]}]`;
+    return socialGenArray(prompt, { app: 'discord', maxTokens: 2800, prefill: '[{"name":"' });
 }
 
 // Свой сервер: юзер даёт название и тему, модель наполняет каналами/участниками
-export async function generateOwnDiscordServer(name, theme) {
+export async function generateOwnDiscordServer(name, theme, opts = {}) {
     requirePhoneApp('discord');
+    const sizeLine = [opts.memberCount ? `It should have about ${Math.min(30, opts.memberCount)} named members to list.` : '', opts.channelCount ? `Give exactly ${Math.min(12, opts.channelCount)} text channels.` : '', opts.botCount ? `Add ${Math.min(8, opts.botCount)} fitting bots in "bots".` : 'Add 0-2 fitting bots in "bots".'].filter(Boolean).join(' ');
     const prompt = `${await taskHeader(`${getUserName()} is creating their OWN Discord server called «${name}».`)}
 Server theme / what it's about: ${theme || name}.
-Flesh it out as its OWNER would set it up: a one-line description, 3-5 text channels (name latin-lowercase-with-dashes, short topic), and 8-14 members who would join — their friends/contacts from the roleplay MAY be here under nicknames, plus fitting strangers. The user owns the server; exclude them from the member list.
+Flesh it out as its OWNER would set it up: a one-line description, 3-5 text channels (name latin-lowercase-with-dashes, short topic), and 8-14 members who would join — their friends/contacts from the roleplay MAY be here under nicknames, plus fitting strangers. The user owns the server; exclude them from the member list. ${sizeLine}
 ${uiLangLine()}
 ${JSON_RULES}
-Format: [{"desc":"...","channels":[{"name":"general","topic":"..."}],"members":["nick1","nick2"]}]`;
-    const arr = await socialGenArray(prompt, { app: 'discord', maxTokens: 1400, prefill: '[{"desc":"' });
+Format: [{"desc":"...","channels":[{"name":"general","topic":"..."}],"members":["nick1","nick2"],"bots":["BotName"]}]`;
+    const arr = await socialGenArray(prompt, { app: 'discord', maxTokens: 2000, prefill: '[{"desc":"' });
     return Array.isArray(arr) ? arr[0] : null;
 }
 
@@ -2189,6 +2204,22 @@ Format: [{"name":"Chat name","members":["Name1","Name2"],"messages":[{"author":"
     return await socialGenArray(prompt, { app: 'list', maxTokens: 1800, prefill: '[{"name":"' });
 }
 
+// Server settings → Fill with AI: more members, channels and bots up to the numbers asked for
+export async function generateDiscordFill(server, want = {}) {
+    requirePhoneApp('discord');
+    const needM = Math.max(0, Math.min(40, (want.members || 0)) - (server.members || []).length);
+    const needC = Math.max(0, Math.min(20, (want.channels || 0)) - (server.channels || []).length);
+    const needB = Math.max(0, Math.min(8, (want.bots || 0)) - (server.bots || []).length);
+    if (!needM && !needC && !needB) return { members: [], channels: [], bots: [] };
+    const prompt = `${await taskHeader(`add to the «${server.name}» Discord server.`)}
+Server: ${server.desc || server.name}. Existing channels: ${(server.channels || []).map((c) => '#' + c.name).join(', ')}. Existing members: ${(server.members || []).join(', ')}. Existing bots: ${(server.bots || []).join(', ') || 'none'}.
+Add exactly ${needM} NEW member nicknames, ${needC} NEW text channels (name latin-lowercase-with-dashes, short topic) and ${needB} NEW bots (bot names only), all fitting the server's vibe. Do not repeat existing ones. ${uiLangLine()}
+${JSON_RULES}
+Format: [{"members":["nick"],"channels":[{"name":"memes","topic":"..."}],"bots":["BotName"]}]`;
+    const arr = await socialGenArray(prompt, { app: 'discord', maxTokens: 1800, prefill: '[{"members":' });
+    return Array.isArray(arr) ? arr[0] : null;
+}
+
 export async function generateDiscordFeed(server, channel, existingMsgs = [], userText = null, replyTo = null) {
     requirePhoneApp('discord');
     const ex = existingMsgs.slice(-10).map(x => `${x.author}: ${x.text}`).join('\n');
@@ -2198,9 +2229,9 @@ export async function generateDiscordFeed(server, channel, existingMsgs = [], us
             : `${getUserName()} (${handleFor('user', getUserName())}) just posted: "${userText}" — several replies MUST react to their message (agree, argue, joke, @-mention them).`)
         : 'Write a natural slice of ongoing conversation fitting the topic.';
     const prompt = `${await taskHeader(`write fresh messages in the «${channel.name}» channel of the «${server.name}» Discord server.`)}
-Server: ${server.desc || server.name}. Channel topic: ${channel.topic || channel.name}. Members: ${(server.members || []).join(', ')}.
+Server: ${server.desc || server.name}${server.memberCount ? ` (${server.memberCount} members, ${server.onlineCount ?? '?'} online)` : ''}. Channel topic: ${channel.topic || channel.name}. Members: ${(server.members || []).join(', ')}.${server.bots?.length ? ` Bots on the server (they may post an occasional automated message, e.g. a level-up, a song now playing, a mod notice): ${server.bots.join(', ')}.` : ''}
 ${ex ? `Recent channel history:\n${ex}\n` : ''}${userEvent}
-4-8 messages, casual internet register matching the server vibe, authors ONLY from the member list, no timestamps. ${uiLangLine()}
+4-8 messages, casual internet register matching the server vibe, authors ONLY from the member list${server.bots?.length ? ' or the bots' : ''}, no timestamps. ${uiLangLine()}
 ${JSON_RULES}
 Format: [{"author":"nick","text":"..."}]`;
     return await socialGenArray(prompt, { app: 'discord', maxTokens: 1400, prefill: '[{"author":"' });
@@ -2733,7 +2764,17 @@ async function probeImageExt(folder, allowIndexFallback) {
     return null;
 }
 
+// The phone's own image proxy (Settings → Image proxy). When it is filled in, every app that makes
+// pictures uses it through the built-in driver, with no image extension needed.
+export function phoneImageCfg() {
+    const p = getSettings().phoneImage;
+    if (!p || !p.enabled) return null;
+    const endpoint = String(p.endpoint || '').trim().replace(/\/+$/, '').replace(/\/v1(?:beta)?$/i, '');
+    const cfg = { endpoint, apiKey: String(p.apiKey || '').trim(), model: String(p.model || '').trim(), apiType: ['gemini', 'chat'].includes(p.apiType) ? p.apiType : 'openai', phoneProxy: true };
+    return cfg.endpoint && cfg.apiKey && cfg.model ? cfg : null;
+}
 async function loadImageExt() {
+    if (phoneImageCfg()) return { builtin: true, folder: '(the phone’s own image proxy)' };
     const override = String(getSettings().imageGenExtension || '').replace(/[^a-zA-Z0-9_\-]/g, '');
     // В ключ входят и настройки: без этого «расширение не установлено»
     // залипало в кэше после того, как его настроили или переключили
@@ -3333,6 +3374,7 @@ function cfgModel(v) {
 // в самом расширении модель та же, что была при его выборе: сменила её там —
 // значит хочет рисовать новой, а не той, что телефон запомнил месяц назад.
 function effectiveModel(imgCfg) {
+    if (imgCfg?.phoneProxy) return imgCfg.model;
     const st = getSettings();
     const extModel = cfgModel(imgCfg);
     if (!st.imageGenModel) return extModel;
@@ -3368,6 +3410,7 @@ export function listImageBuckets() {
 }
 
 function imgBucket() {
+    const own = phoneImageCfg(); if (own) return own;
     try {
         const all = extension_settings || {};
         // Явный выбор в настройках телефона — когда стоит несколько расширений
@@ -3410,7 +3453,7 @@ async function _generateViaBuiltin(post, { prompt, wantChar, isUserPost, scene =
     const cfgBase = imgBucket() || {};
     const st = getSettings();
     // Телефонный профиль подключения: его поля поверх активных (фолбэк на базу)
-    const prof = _imgProfile(st.imageGenProfileId);
+    const prof = cfgBase.phoneProxy ? null : _imgProfile(st.imageGenProfileId);
     const imgCfg = prof ? { ...cfgBase, ...Object.fromEntries(Object.entries(prof).filter(([k, v]) => k !== 'id' && k !== 'name' && v !== undefined && v !== '')) } : cfgBase;
     const endpoint = String(imgCfg.endpoint || '').trim().replace(/\/$/, '');
     if (!cfgReady(imgCfg)) throw new Error('Image API is not configured (endpoint/key/model in image extension settings)');
@@ -3561,10 +3604,28 @@ async function _generateViaBuiltin(post, { prompt, wantChar, isUserPost, scene =
         return nsrc;
     }
 
-    const isGemini = imgCfg.apiType === 'gemini' || /gemini|banana/i.test(String(model));
+    const isGemini = imgCfg.phoneProxy ? imgCfg.apiType === 'gemini' : (imgCfg.apiType === 'gemini' || /gemini|banana/i.test(String(model)));
     let b64 = null, mime = 'image/png';
 
-    if (isGemini) {
+    if (imgCfg.apiType === 'chat') {
+        // OpenRouter-style proxies: chat completions that answer with an image
+        const content = [{ type: 'text', text: `${fullPrompt}\n\nAspect ratio ${aspect}. Reply with the image only.` }, ...refs.map((r) => ({ type: 'image_url', image_url: { url: `data:image/png;base64,${r}` } }))];
+        const resp = await fetch(`${endpoint}/v1/chat/completions`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${imgCfg.apiKey}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model, messages: [{ role: 'user', content }], modalities: ['image', 'text'], image_config: { aspect_ratio: aspect } }),
+            signal,
+        });
+        if (!resp.ok) throw new Error(`Image proxy ${resp.status}: ${(await resp.text()).slice(0, 150)}`);
+        const j = await resp.json();
+        const msg = j?.choices?.[0]?.message || {};
+        const parts = Array.isArray(msg.content) ? msg.content : [];
+        const url = msg.images?.[0]?.image_url?.url || msg.images?.[0]?.url || parts.find((x) => x?.type === 'image_url')?.image_url?.url
+            || (String(msg.content || '').match(/data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+|https?:\/\/\S+\.(?:png|jpe?g|webp)/i) || [])[0];
+        if (!url) throw new Error('The image proxy answered without a picture' + (typeof msg.content === 'string' && msg.content ? `: ${msg.content.slice(0, 100)}` : '. Check that the model makes images.'));
+        if (url.startsWith('data:')) { mime = (url.match(/^data:([^;]+)/) || [])[1] || 'image/png'; b64 = url.split(',')[1]; }
+        else { b64 = await _fetchB64(url); if (!b64) { check(); post.image = url; saveMeta(); return url; } }
+    } else if (isGemini) {
         const pathModel = String(model).includes('/') ? String(model).slice(String(model).indexOf('/') + 1) : String(model);
         const parts = refs.map(r => ({ inlineData: { mimeType: 'image/png', data: r } }));
         parts.push({ text: fullPrompt });

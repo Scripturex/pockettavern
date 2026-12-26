@@ -2,7 +2,7 @@
 // хранится per-chat в meta. Нагрузки на инжект нет — только строки журнала.
 
 import { getMeta, saveMeta } from './state.js';
-import { generateDiscordServers, generateOwnDiscordServer, generateDiscordFeed, logSocialToChat, getUserName } from './social.js';
+import { generateDiscordServers, generateOwnDiscordServer, generateDiscordFeed, generateDiscordFill, logSocialToChat, getUserName } from './social.js';
 
 function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
@@ -44,6 +44,7 @@ export async function refreshDiscordServers() {
             name: String(s.name).slice(0, 60),
             desc: String(s.desc || '').slice(0, 160),
             members: (Array.isArray(s.members) ? s.members : []).map(x => String(x).slice(0, 32)).slice(0, 14),
+            ...sizes(s),
             channels: (Array.isArray(s.channels) ? s.channels : []).filter(c => c && c.name).slice(0, 5).map(c => ({
                 id: genId(),
                 name: String(c.name).replace(/^#/, '').slice(0, 40),
@@ -61,16 +62,69 @@ export async function refreshDiscordServers() {
 
 // Свой сервер: юзер задаёт имя+тему, модель наполняет каналами/участниками.
 // mine:true — она владелец (в UI отдельная пометка, кнопка выхода = удалить).
-export async function createOwnDServer(name, theme) {
+const count = (v, max) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : null; };
+const botList = (v) => (Array.isArray(v) ? v : []).map((x) => String(x?.name || x || '').trim().slice(0, 32)).filter(Boolean).slice(0, 8);
+function sizes(s) {
+    const out = {}, mc = count(s.memberCount, 5e6), oc = count(s.onlineCount, 5e6), bots = botList(s.bots);
+    if (mc !== null) out.memberCount = mc; if (oc !== null) out.onlineCount = Math.min(oc, mc ?? oc); if (bots.length) out.bots = bots;
+    return out;
+}
+const chan = (c) => ({ id: genId(), name: String(c.name || c).replace(/^#/, '').trim().toLowerCase().replace(/\s+/g, '-').slice(0, 40) || 'general', topic: String(c.topic || '').slice(0, 120), messages: [] });
+
+/**
+ * Server settings: name, description, how many people / online / bots, and which channels.
+ * `want` = {members, channels, bots} asks the AI to fill named members, channels and bots up to those numbers.
+ */
+export function saveDServerSettings(sid, v) {
+    const srv = findDServer(sid); if (!srv) return null;
+    if (v.name?.trim()) srv.name = v.name.trim().slice(0, 60);
+    srv.desc = String(v.desc ?? srv.desc ?? '').slice(0, 160);
+    const mc = count(v.memberCount, 5e6), oc = count(v.onlineCount, 5e6);
+    if (mc === null) delete srv.memberCount; else srv.memberCount = Math.max(mc, srv.members.length);
+    if (oc === null) delete srv.onlineCount; else srv.onlineCount = Math.min(oc, srv.memberCount ?? oc);
+    if (Array.isArray(v.bots)) srv.bots = botList(v.bots);
+    if (Array.isArray(v.channels)) {
+        const keep = [];
+        for (const name of v.channels) {
+            const clean = chan({ name }).name, old = srv.channels.find((c) => c.name === clean);
+            if (!keep.some((c) => c.name === clean)) keep.push(old || chan({ name: clean }));
+        }
+        if (keep.length) srv.channels = keep.slice(0, 20);
+    }
+    saveMeta();
+    return srv;
+}
+export async function fillDServer(sid, want) {
+    const srv = findDServer(sid); if (!srv) return null;
+    if (_inflight) throw new Error('already generating');
+    _inflight = true;
+    try {
+        const gen = await generateDiscordFill(srv, want);
+        if (!gen) throw new Error('Could not fill the server — try again');
+        const members = (Array.isArray(gen.members) ? gen.members : []).map((x) => String(x).trim().slice(0, 32)).filter((x) => x && !srv.members.includes(x));
+        srv.members = [...srv.members, ...members].slice(0, Math.max(srv.members.length, Math.min(40, want.members || 40)));
+        for (const c of (Array.isArray(gen.channels) ? gen.channels : [])) {
+            if (srv.channels.length >= Math.min(20, want.channels || 20)) break;
+            const ch = chan(c); if (!srv.channels.some((x) => x.name === ch.name)) srv.channels.push(ch);
+        }
+        const bots = botList(gen.bots).filter((b) => !(srv.bots || []).includes(b));
+        if (want.bots) srv.bots = [...(srv.bots || []), ...bots].slice(0, Math.min(8, want.bots));
+        saveMeta();
+        return srv;
+    } finally { _inflight = false; }
+}
+
+export async function createOwnDServer(name, theme, opts = {}) {
     name = String(name || '').trim();
     if (!name) throw new Error('Name the server');
     if (_inflight) throw new Error('already generating');
     _inflight = true;
     try {
         const d = getDiscord();
-        const gen = await generateOwnDiscordServer(name, theme);
-        const channels = (gen && Array.isArray(gen.channels) ? gen.channels : [])
-            .filter(c => c && c.name).slice(0, 6).map(c => ({
+        const gen = await generateOwnDiscordServer(name, theme, opts);
+        const mine = (opts.channels || []).map((n) => chan({ name: n }));
+        const channels = mine.length ? mine : (gen && Array.isArray(gen.channels) ? gen.channels : [])
+            .filter(c => c && c.name).slice(0, Math.min(12, opts.channelCount || 6)).map(c => ({
                 id: genId(),
                 name: String(c.name).replace(/^#/, '').slice(0, 40),
                 topic: String(c.topic || '').slice(0, 120),
@@ -84,9 +138,13 @@ export async function createOwnDServer(name, theme) {
             desc: String(gen?.desc || theme || '').slice(0, 160),
             mine: true,
             members: (gen && Array.isArray(gen.members) ? gen.members : [])
-                .map(x => String(x).slice(0, 32)).slice(0, 16),
+                .map(x => String(x).slice(0, 32)).slice(0, Math.min(30, opts.memberCount || 16)),
             channels,
         };
+        if (opts.memberCount) srv.memberCount = Math.max(srv.members.length, Math.min(5e6, opts.memberCount));
+        if (opts.onlineCount != null) srv.onlineCount = Math.min(opts.onlineCount, srv.memberCount ?? opts.onlineCount);
+        const bots = botList(opts.bots?.length ? opts.bots : gen?.bots).slice(0, opts.botCount ?? 8);
+        if (bots.length) srv.bots = bots;
         d.servers = [srv, ...d.servers].slice(0, 10);
         saveMeta();
         logSocialToChat(`${getUserName()} creates a Discord server “${srv.name}»${srv.desc ? ` (${srv.desc})` : ''}`);

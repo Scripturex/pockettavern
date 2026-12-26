@@ -460,6 +460,7 @@ export function getBankSummaryLine() {
     if (sponsored.length) parts.push('already recorded third-party payments (do not replay) ' + JSON.stringify(sponsored.map(tx => ({label:tx.label, amount:Math.abs(tx.amount), payer:tx.payer}))));
     const oblig = monthlyObligations();
     if (oblig > 0) parts.push(`fixed monthly bills ${fmtMoney(oblig)}`);
+    if (b.job) parts.push(`income: ${b.job}${b.payday ? ` (${b.payday.label}, ${fmtMoney(b.payday.amount)} around day ${b.payday.day})` : ''}`);
     if (b.balance < 0) parts.push('they are in overdraft / broke');
     return `- Their bank/finances: ${parts.join(', ')}. The SOURCE and details are private — characters only sense whether they can afford things. If you maintain a money/balance tracker in an infoblock, do NOT copy this number into it — change your tracker ONLY by story events (the app reconciles the two by itself; this number already includes phone-app income the story hasn't shown).`;
 }

@@ -1,3 +1,4 @@
+import { PHONE_APPS } from './phone-apps.js';
 import { isPhoneAppInstalled } from './state.js';
 import { getCalendarEntries, rpToday } from './plans.js';
 import { calendarWidgetHtml } from './calendar-widget.js';
@@ -476,3 +477,44 @@ export function enhancePhoneHome(screen,api){
     repaint();
 }
 
+
+// ── Settings → Arrange apps: put the home screen in the order you want with one tap per move ──
+export function openArrangeApps(host, api, openSheet, closeSheetFn) {
+    const s = getSettings();
+    if (!s.homeLayout) {
+        // First time: build the layout from the installed apps, the same way the home screen does
+        const templates = new Map(PHONE_APPS.filter(({ id }) => known.has(id) && isPhoneAppInstalled(id)).map(({ id }) => [id, true]));
+        layout(templates);
+    }
+    const h = s.homeLayout; syncGridOrder(h);
+    const info = new Map(PHONE_APPS.map(({ id, en, icon, color }) => [id, { name: en, icon, color }]));
+    const label = (key) => {
+        const e = h.entries.find((x) => x.id === key);
+        if (e?.type === 'app') { const a = info.get(e.app) || { name: e.app, icon: 'fa-circle', color: '#777' }; return isPhoneAppInstalled(e.app) ? a : null; }
+        if (e?.type === 'folder') return { name: (e.name || 'Folder') + ' (folder)', icon: 'fa-folder', color: '#8a8f9a' };
+        const w = h.widgets.find((x) => x.id === key);
+        return w ? { name: ({ image: 'Photo', note: 'Note', messages: 'Messages', calendar: 'Calendar' }[w.type] || 'Widget') + ' widget', icon: 'fa-table-cells-large', color: '#6a6f7a' } : null;
+    };
+    const shade = openSheet(host, 'Arrange apps', '<div class="gp-arrange"><p>Use the arrows to move an app. The first 16 spots are your first home page. Changes show on the home screen right away.</p><div class="gp-arrange-tools"><button type="button" class="gp-save-preset" data-arr="az">Sort A to Z</button><button type="button" class="gp-save-preset" data-arr="reset">Original order</button></div><ol class="gp-arrange-list"></ol></div>');
+    const list = shade.querySelector('.gp-arrange-list');
+    const draw = () => {
+        const keys = h.order.filter((k) => label(k));
+        list.innerHTML = keys.map((k, i) => { const a = label(k); return `${i && i % 16 === 0 ? `<li class="gp-arrange-page">Page ${i / 16 + 1}</li>` : ''}<li data-key="${esc(k)}"><span class="gp-arrange-ic" style="background:${esc(a.color)}"><i class="${/^fa-(x-twitter|instagram|discord|twitch|snapchat|spotify|telegram|tiktok)$/.test(a.icon) ? 'fa-brands' : 'fa-solid'} ${esc(a.icon)}" aria-hidden="true"></i></span><b>${esc(a.name)}</b><span class="gp-arrange-btns"><button type="button" data-mv="top" aria-label="Move ${esc(a.name)} to the top" ${i ? '' : 'disabled'}>${I('fa-angles-up')}</button><button type="button" data-mv="up" aria-label="Move ${esc(a.name)} up" ${i ? '' : 'disabled'}>${I('fa-chevron-up')}</button><button type="button" data-mv="down" aria-label="Move ${esc(a.name)} down" ${i < keys.length - 1 ? '' : 'disabled'}>${I('fa-chevron-down')}</button></span></li>`; }).join('');
+    };
+    const commit = () => { h.positions = {}; save(); draw(); api.changed?.(); };
+    list.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-mv]'); if (!b) return;
+        const key = b.closest('[data-key]').dataset.key, visible = h.order.filter((k) => label(k)), i = visible.indexOf(key);
+        const target = b.dataset.mv === 'top' ? visible[0] : b.dataset.mv === 'up' ? visible[i - 1] : visible[i + 1];
+        if (!target) return;
+        h.order = h.order.filter((k) => k !== key);
+        const at = h.order.indexOf(target);
+        h.order.splice(b.dataset.mv === 'down' ? at + 1 : at, 0, key);
+        commit();
+        list.querySelector(`[data-key="${CSS.escape(key)}"] [data-mv="${b.dataset.mv === 'down' ? 'down' : 'up'}"]`)?.focus();
+    });
+    shade.querySelector('[data-arr="az"]').onclick = () => { const name = (k) => label(k)?.name || '~'; h.order = [...h.order].sort((a, b) => name(a).localeCompare(name(b))); commit(); };
+    shade.querySelector('[data-arr="reset"]').onclick = () => { h.order = null; syncGridOrder(h); commit(); };
+    draw();
+    return shade;
+}
