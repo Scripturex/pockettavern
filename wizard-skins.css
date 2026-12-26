@@ -1,0 +1,96 @@
+/* ═══ App icon styles for the house and picture themes ═══
+   .gp-ic-seal   wax seals (the four house themes)
+   .gp-ic-crest  shields with a metal rim (the house pattern themes)
+   .gp-ic-glass  stained-glass arches in the four house colours with gold symbols (Hogwarts Crests)
+   .gp-ic-charm  glowing symbols in a thin ring (Misty Castle, Lantern Alley)
+   Every style puts each app name on a solid dark label so it reads on any picture.
+   Fonts: IM Fell English SC and Cinzel Decorative (SIL Open Font License, see fonts/). */
+
+@font-face { font-family: 'GP Fell SC'; src: url('fonts/im-fell-english-sc-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'GP Cinzel Deco'; src: url('fonts/cinzel-decorative-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+
+/* ── Colours: b = body (light → dark), m = metal (light → dark), lab = label text ── */
+#gp-phone.gp-skin-gryffindor { --ws-b1: #d33a42; --ws-b2: #6e0d13; --ws-b3: #2c0306; --ws-m0: #fff0bf; --ws-m1: #d9a640; --ws-m2: #7c5512; --ws-lab: #ffdc92; }
+#gp-phone.gp-skin-slytherin  { --ws-b1: #45a673; --ws-b2: #16583a; --ws-b3: #0a2e1d; --ws-m0: #ffffff; --ws-m1: #c3ccd2; --ws-m2: #5d686f; --ws-lab: #eef5f1; }
+#gp-phone.gp-skin-ravenclaw  { --ws-b1: #4a72d6; --ws-b2: #14296a; --ws-b3: #060f30; --ws-m0: #ffe1bd; --ws-m1: #c98d4c; --ws-m2: #6e4520; --ws-lab: #f8cf9e; }
+#gp-phone.gp-skin-hufflepuff { --ws-b1: #4a3f22; --ws-b2: #1f1a0d; --ws-b3: #0b0904; --ws-m0: #fff6c4; --ws-m1: #f2c230; --ws-m2: #8a6a10; --ws-lab: #ffe27a; }
+#gp-phone.gp-skin-crests     { --ws-b1: #f0d27a; --ws-b2: #7a5a1c; --ws-b3: #2e1f08; --ws-m0: #fff6d2; --ws-m1: #e2b54e; --ws-m2: #8a6418; --ws-lab: #ffe6a8; }
+#gp-phone.gp-skin-castle     { --ws-b1: #8fa39a; --ws-b2: #2c3a35; --ws-b3: #0c1311; --ws-m0: #ffffff; --ws-m1: #d4e2ea; --ws-m2: #6f8590; --ws-lab: #eef5f8; }
+#gp-phone.gp-skin-alley      { --ws-b1: #b98a4a; --ws-b2: #3a2a18; --ws-b3: #120d08; --ws-m0: #fff1c8; --ws-m1: #f2b54a; --ws-m2: #8a5a14; --ws-lab: #ffd98a; }
+
+/* ── Shared: a clean slate for the icon, and the name label ── */
+#gp-phone#gp-phone:is(.gp-ic-seal, .gp-ic-crest, .gp-ic-glass, .gp-ic-charm) .gp-app-icon {
+    position: relative; border: 0 !important; backdrop-filter: none !important; text-shadow: none;
+}
+#gp-phone#gp-phone:is(.gp-ic-seal, .gp-ic-crest, .gp-ic-glass, .gp-ic-charm) .gp-app-icon > :is(i, svg) { position: relative; z-index: 1; filter: none; }
+#gp-phone#gp-phone:is(.gp-ic-seal, .gp-ic-crest, .gp-ic-glass, .gp-ic-charm) .gp-app-badge { z-index: 2; }
+#gp-phone#gp-phone:is(.gp-ic-seal, .gp-ic-crest, .gp-ic-glass, .gp-ic-charm) .gp-app-name {
+    color: var(--ws-lab); text-shadow: none; letter-spacing: .01em; line-height: 1.2;
+    background: rgba(6, 6, 6, .84); border: 1px solid color-mix(in srgb, var(--ws-m1) 55%, transparent);
+    border-radius: 7px; padding: 2px 4px 1px; max-width: 88px; box-shadow: 0 2px 4px rgba(0, 0, 0, .6);
+    /* Long names wrap onto a second line instead of being cut off */
+    white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-overflow: clip;
+}
+
+/* ── 1. Wax seal ── */
+#gp-phone#gp-phone.gp-ic-seal .gp-app-icon {
+    border-radius: 47% 53% 50% 50% / 52% 48% 52% 48% !important;
+    color: var(--ws-lab) !important;
+    background: radial-gradient(circle at 35% 30%, var(--ws-b1), var(--ws-b2) 55%, var(--ws-b3)) !important;
+    box-shadow: inset 0 2px 3px rgba(255, 255, 255, .35), inset 0 -4px 6px rgba(0, 0, 0, .6), 0 4px 7px rgba(0, 0, 0, .6) !important;
+}
+#gp-phone#gp-phone.gp-ic-seal .gp-app-icon::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; border: 1.5px solid rgba(0, 0, 0, .35); box-shadow: 0 1px 0 rgba(255, 255, 255, .15); pointer-events: none; }
+#gp-phone#gp-phone.gp-ic-seal .gp-app-icon > :is(i, svg) { filter: drop-shadow(0 -1px 0 rgba(0, 0, 0, .6)); }
+#gp-phone#gp-phone.gp-ic-seal .gp-app-name { font-family: 'GP Cormorant', Georgia, serif; font-weight: 700; font-size: 13px; }
+
+/* ── 2. Crest (shield drawn behind the symbol so badges are never clipped) ── */
+#gp-phone#gp-phone.gp-ic-crest .gp-app-icon { background: none !important; box-shadow: none !important; border-radius: 0 !important; color: var(--ws-lab) !important; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .6)); }
+#gp-phone#gp-phone.gp-ic-crest .gp-app-icon::before,
+#gp-phone#gp-phone.gp-ic-crest .gp-app-icon::after { content: ''; position: absolute; pointer-events: none; clip-path: polygon(50% 0, 100% 12%, 100% 52%, 92% 72%, 75% 88%, 50% 100%, 25% 88%, 8% 72%, 0 52%, 0 12%); }
+#gp-phone#gp-phone.gp-ic-crest .gp-app-icon::before { inset: -4px 0; background: linear-gradient(160deg, var(--ws-m0), var(--ws-m1) 40%, var(--ws-m2)); }
+#gp-phone#gp-phone.gp-ic-crest .gp-app-icon::after { inset: -1px 3px; background: radial-gradient(circle at 40% 30%, var(--ws-b1), var(--ws-b3) 75%); }
+#gp-phone#gp-phone.gp-ic-crest .gp-app-icon img { position: relative; z-index: 1; border-radius: 8px; width: 70%; height: 70%; object-fit: cover; }
+#gp-phone#gp-phone.gp-ic-crest .gp-app-name { font-family: 'GP Fell SC', Georgia, serif; font-size: 12px; }
+
+/* ── 3. Stained glass: arches in the four house colours, gold rims and gold symbols ── */
+#gp-phone#gp-phone.gp-ic-glass .gp-app-icon {
+    --g: #c8323a; --gd: #5e0b10;
+    border-radius: 26px 26px 7px 7px / 30px 30px 7px 7px !important; height: 58px !important; width: 50px !important;
+    color: #ffe08a !important;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--g) 55%, #fff), var(--g) 35%, var(--gd) 65%, var(--g)) !important;
+    box-shadow: 0 0 0 2.5px #d9a640, 0 0 12px color-mix(in srgb, var(--g) 60%, transparent), inset 0 0 0 2px rgba(0, 0, 0, .35), 0 4px 7px rgba(0, 0, 0, .5) !important;
+}
+#gp-phone#gp-phone.gp-ic-glass .gp-home-dock .gp-app-icon { height: 52px !important; width: 46px !important; }
+#gp-phone#gp-phone.gp-ic-glass .gp-app:nth-child(4n+2) .gp-app-icon { --g: #2f6fd0; --gd: #0f2a66; }
+#gp-phone#gp-phone.gp-ic-glass .gp-app:nth-child(4n+3) .gp-app-icon { --g: #2e9a5e; --gd: #0c4429; }
+#gp-phone#gp-phone.gp-ic-glass .gp-app:nth-child(4n+4) .gp-app-icon { --g: #e0a92a; --gd: #6e4a08; }
+#gp-phone#gp-phone.gp-ic-glass .gp-app-icon::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .45;
+    background: linear-gradient(90deg, transparent 48%, rgba(255, 230, 160, .8) 48% 52%, transparent 52%), linear-gradient(0deg, transparent 30%, rgba(255, 230, 160, .6) 30% 33%, transparent 33%); }
+#gp-phone#gp-phone.gp-ic-glass .gp-app-icon > :is(i, svg) { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .85)) drop-shadow(0 0 4px rgba(255, 210, 110, .55)); }
+#gp-phone#gp-phone.gp-ic-glass .gp-app-name { font-family: 'GP Cinzel', Georgia, serif; font-weight: 700; font-size: 10px; color: #ffe6a8; background: rgba(40, 24, 8, .9); border-color: #b8862e; }
+
+/* ── 4. Moonlit charm ── */
+#gp-phone#gp-phone.gp-ic-charm .gp-app-icon {
+    border-radius: 50% !important; color: var(--ws-m0) !important;
+    background: radial-gradient(circle, rgba(0, 0, 0, .72), rgba(0, 0, 0, .38) 75%) !important;
+    box-shadow: 0 0 0 1.5px var(--ws-m1), 0 0 12px color-mix(in srgb, var(--ws-m1) 55%, transparent) !important;
+}
+#gp-phone#gp-phone.gp-ic-charm .gp-app-icon::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; border: 1px dashed color-mix(in srgb, var(--ws-m1) 50%, transparent); pointer-events: none; }
+#gp-phone#gp-phone.gp-ic-charm .gp-app-icon > :is(i, svg) { filter: drop-shadow(0 0 5px var(--ws-m1)); }
+#gp-phone#gp-phone.gp-ic-charm .gp-app-name { font-family: 'GP Cinzel Deco', 'GP Cinzel', Georgia, serif; font-weight: 700; font-size: 10px; }
+
+/* ── The picture themes without a house: night colour behind the picture, and the gem ── */
+#gp-phone#gp-phone.gp-skin-crests { background: linear-gradient(175deg, #3a2a14, #1c140a) !important; }
+#gp-phone#gp-phone.gp-skin-castle { background: linear-gradient(175deg, #1a2420, #0a0f0d) !important; }
+#gp-phone#gp-phone.gp-skin-alley  { background: linear-gradient(175deg, #2a2420, #0f0c0a) !important; }
+#gp-phone#gp-phone.gp-skin-castle > .gp-island { background: radial-gradient(circle at 35% 30%, #ffffff 0 8%, #b9d0dc 22%, #4f6a78 58%, #121c22) !important; }
+#gp-phone.gp-skin-castle .gp-title, #gp-phone.gp-skin-castle .gp-hog-title,
+#gp-phone.gp-skin-castle .gp-home-clock, #gp-phone.gp-skin-castle .gp-lock-clock { background-image: linear-gradient(180deg, #ffffff, #cfdde5 55%, #7d929c); }
+/* The crests picture is light, so darken it a little more at the top for the clock */
+#gp-phone.gp-skin-crests:has(#gp-screen .gp-home-os) .gp-wallpaper::after { background: linear-gradient(180deg, rgba(20, 12, 4, .7) 0%, rgba(20, 12, 4, .15) 18%, rgba(0, 0, 0, 0) 60%, rgba(20, 12, 4, .45) 100%) !important; }
+
+/* The dock never shows names; its icons sit one per slot, so colour the glass by slot */
+#gp-phone#gp-phone:is(.gp-ic-seal, .gp-ic-crest, .gp-ic-glass, .gp-ic-charm) .gp-home-dock .gp-app-name { display: none !important; }
+#gp-phone#gp-phone.gp-ic-glass .gp-home-dock > :nth-child(4n+2) .gp-app-icon { --g: #2f6fd0; --gd: #0f2a66; }
+#gp-phone#gp-phone.gp-ic-glass .gp-home-dock > :nth-child(4n+3) .gp-app-icon { --g: #2e9a5e; --gd: #0c4429; }
+#gp-phone#gp-phone.gp-ic-glass .gp-home-dock > :nth-child(4n+4) .gp-app-icon { --g: #e0a92a; --gd: #6e4a08; }
