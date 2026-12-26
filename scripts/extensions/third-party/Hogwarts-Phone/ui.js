@@ -484,7 +484,7 @@ const WIZ_SKINS = {
     'huf-pattern': { wall: 'hufflepuff-pattern', house: 'hufflepuff', ic: 'crest' },
     crests: { wall: 'crests', house: '', ic: 'glass' },
     castle: { wall: 'castle', house: '', ic: 'charm' },
-    alley: { wall: 'alley', house: '', ic: 'charm' },
+    alley: { wall: 'alley', house: '', ic: 'glass' },
 };
 const HOUSE_SKINS = Object.keys(WIZ_SKINS);
 const houseWallpaper = (skin) => WIZ_SKINS[skin] ? new URL(`./assets/houses/${WIZ_SKINS[skin].wall}.jpg`, import.meta.url).href : '';
@@ -500,7 +500,7 @@ const THEME_INFO = [
     { id: 'huf-pattern', name: 'Hufflepuff Banner', note: 'Badger pattern, black and gold shields', colors: ['#f0c94a', '#d4a63a', '#1a1608'] },
     { id: 'crests', name: 'Hogwarts Crests', note: 'Parchment, stained glass in all four house colours', colors: ['#c8323a', '#2f6fd0', '#2e9a5e'] },
     { id: 'castle', name: 'Misty Castle', note: 'The castle through the trees, moonlit charms', colors: ['#d4e2ea', '#6f8590', '#1a2420'] },
-    { id: 'alley', name: 'Lantern Alley', note: 'A rainy wizarding street, lantern-gold charms', colors: ['#f2b54a', '#8a5a14', '#2a2420'] },
+    { id: 'alley', name: 'Lantern Alley', note: 'A rainy wizarding street, stained glass in all four house colours', colors: ['#c8323a', '#2f6fd0', '#e0a92a'] },
     { id: 'liquid', name: 'Жидкое стекло', note: 'Блики, глубина и воздух', colors: ['#a8d7ff', '#b3eedc', '#e9f4ff'] },
     { id: 'indigo', name: 'Индиго', note: 'Синее сияние', colors: ['#6a8dff', '#9a6aff', '#4aaaff'] },
     { id: 'quiet', name: 'Тихий', note: 'Графит и роза', colors: ['#e79bb4', '#c9738f', '#2a2927'] },
