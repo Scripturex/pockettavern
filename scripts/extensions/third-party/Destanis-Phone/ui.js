@@ -9,7 +9,7 @@ import { CASES } from './fab-cases.js';
 import { smsReactions, preserveSmsMedia, appleReaction } from './sms-reactions.js';
 import { uploadPhoneMedia, phoneMediaHtml, isVideoMedia } from './phone-media.js';
 import { chatMediaKey } from './chat-media.js';
-import { getRpNow, realToRpDate, phoneRecordElapsedMs } from './state.js';
+import { getRpNow, realToRpDate, phoneRecordElapsedMs, clock12 } from './state.js';
 import { cancelPhoneImageGenerations } from './social.js';
 import { saveSticker } from './chat-media.js';
 import { renderAppStore } from './app-store.js';
@@ -20,6 +20,10 @@ import { getCalls, endPhoneCall } from './calls.js';
 import { clearPhoneNotifications } from './phone-notifications.js';
 import { parsePhoneJson, normalizePhoneSpaces, normalizePhoneTextNodes } from './phone-text.js';
 import { renderPhoneSettings, parkPhoneSettings } from './phone-settings.js';
+import { openImageProxy } from './image-proxy-ui.js';
+import { openBankSetup, maybeAutoBank } from './bank-autofill.js';
+import { installEmojiButtons } from './emoji-packs.js';
+import { openArrangeApps } from './home-layout.js';
 import { applyLockAppearance, clearLockAppearance, editLockAppearance } from './lock-appearance.js';
 import { openPhoneContactEditor } from './contact-editor.js';
 import { openGroupComposer } from './group-composer.js';
@@ -97,7 +101,7 @@ import { casinoStats, spinSlots, spinRoulette, canBet } from './casino.js';
 import { renderPhoneBrowser, renderPhoneMaps } from './web-ui.js';
 import { enhancePhoneHome, homeInteractionBusy, disposePhoneHome } from './home-layout.js';
 import { renderPhoneBook, callBadge, stopPhoneCallTimer, startPhoneCall } from './calls.js';
-import { getDiscord, findDServer, findDChannel, refreshDiscordServers, createOwnDServer, refreshDChannel, postToDChannel, deleteDServer, addDMember, delDMember, markDChannelRead } from './discord.js';
+import { getDiscord, findDServer, findDChannel, refreshDiscordServers, createOwnDServer, saveDServerSettings, fillDServer, refreshDChannel, postToDChannel, deleteDServer, addDMember, delDMember, markDChannelRead } from './discord.js';
 import { getTwitch, findStream, refreshStreams, tickStream, donateToStream, startMyStream, tickMyStream, endMyStream, getTwitchNick, setTwitchNick } from './twitch.js';
 import { renderNotesApp } from './notes-ui.js';
 import {
@@ -723,6 +727,7 @@ export function openPhone(threadKey = null) {
     syncPhoneViewOwner();
     createPhone();
     applySkin();
+    installEmojiButtons();
     const ov = document.getElementById('gp-overlay');
     ov.classList.add('gp-open');
     // Стадии заказов двигает время ролевой: пока телефон был закрыт, курьер мог
@@ -797,11 +802,11 @@ function tickClock() {
         // RP-время если есть, иначе реальное
         const h = rpDt?.hours ?? new Date().getHours();
         const m = rpDt?.minutes ?? new Date().getMinutes();
-        el.textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        el.textContent = clock12(h, m, false);
     }
     const homeClock = document.querySelector('#gp-screen .gp-home-clock');
-    document.querySelectorAll('#gp-screen .gp-lock-clock').forEach(clock=>{clock.textContent=String(rpDt?.hours??new Date().getHours()).padStart(2,'0')+':'+String(rpDt?.minutes??new Date().getMinutes()).padStart(2,'0');});
-    if (homeClock) { const h = rpDt?.hours ?? new Date().getHours(); const m = rpDt?.minutes ?? new Date().getMinutes(); homeClock.textContent = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); }
+    document.querySelectorAll('#gp-screen .gp-lock-clock').forEach(clock=>{clock.textContent=clock12(rpDt?.hours??new Date().getHours(),rpDt?.minutes??new Date().getMinutes(),false);});
+    if (homeClock) { const h = rpDt?.hours ?? new Date().getHours(); const m = rpDt?.minutes ?? new Date().getMinutes(); homeClock.textContent = clock12(h, m, false); }
     const rp = document.getElementById('gp-rpdate');
     if (rp) {
         rp.textContent = rpDt?.label || '';
@@ -907,17 +912,20 @@ export function render() {
     else if (currentScreen === 'mystream') renderMyStream(screen);
     else if (currentScreen === 'notes') renderNotes(screen);
     else if (currentScreen === 'calendar') renderPlans(screen);
-    else if (currentScreen === 'settings') renderPhoneSettings(screen,{changed:()=>{updatePhoneInjection();render();},home:()=>goto('home'),appstore:()=>goto('appstore'),appearance:()=>goto('appearance'),lock:()=>editLockAppearance(screen,{render,toast}),values:()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection}),chats:()=>editThreadAppearance(screen,null,{render,toast},{scope:'all'})});
+    else if (currentScreen === 'settings') renderPhoneSettings(screen,{changed:()=>{updatePhoneInjection();render();},home:()=>goto('home'),appstore:()=>goto('appstore'),appearance:()=>goto('appearance'),lock:()=>editLockAppearance(screen,{render,toast}),values:()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection}),chats:()=>editThreadAppearance(screen,null,{render,toast},{scope:'all'}),imageProxy:()=>openImageProxy(screen,{render,toast}),arrange:()=>openArrangeApps(screen,{changed:()=>{}},openPhoneSheet,closePhoneSheet)});
     else if (currentScreen === 'appearance') renderAppearance(screen);
     else if (DP_APPS.includes(currentScreen)) renderDpApp(screen, currentScreen, { home: () => goto('home'), open: goto, render, toast, changed: () => { updatePhoneInjection(); updateFabBadge(); render(); } });
     else renderHome(screen);
     // Возвращаем набранный текст: перерисовка (генерация картинки, публикация,
     // новое сообщение) больше не стирает то, что юзер печатает
     if (currentScreen==='bank') {
+        maybeAutoBank({render,toast});
         const header=screen.querySelector('.gp-wallet-header');
         if(header&&!header.querySelector('[data-user-values]')) {
             const button=document.createElement('button');button.type='button';button.className='gp-iconbtn';button.dataset.userValues='';button.title=lang()==='en'?'Edit balance':'Изменить баланс';button.setAttribute('aria-label',button.title);button.innerHTML=ic('fa-sliders');
             button.onclick=()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection},{balanceOnly:true});header.appendChild(button);
+            const story=document.createElement('button');story.type='button';story.className='gp-iconbtn';story.title='Set up from story';story.setAttribute('aria-label',story.title);story.innerHTML=ic('fa-wand-magic-sparkles');
+            story.onclick=()=>openBankSetup(screen,{render,toast,changed:updatePhoneInjection});header.appendChild(story);
         }
     }
     if (['chan','chanpost'].includes(currentScreen)) {
@@ -1124,7 +1132,7 @@ function renderSocialHub(screen) {
     </div><div class="gp-feed gp-social-hub gp-events-hub">
         <div class="gp-events-intro"><span>YOUR STORY</span><h2>What happens next?</h2><p>Your audience, new chances and story twists.</p></div>
         <div class="gp-profile-grid">
-            <div class="gp-profile-card"><div>${brand('fa-x-twitter')} Twitter</div><b>${compactNum(s.socialProfiles.twitter.followers)}</b><span>followers · ${esc(repLabelOf(s, 'twitter'))}</span></div>
+            <div class="gp-profile-card"><div>${brand('fa-x-twitter')} Twitter</div><b>${compactNum(s.socialProfiles.twitter.followers)}</b><span>followers${Number.isFinite(s.socialProfiles.twitter.following) ? ` · ${compactNum(s.socialProfiles.twitter.following)} following` : ''} · ${esc(repLabelOf(s, 'twitter'))}</span></div>
             <div class="gp-profile-card"><div>${brand('fa-instagram')} Instagram</div><b>${compactNum(s.socialProfiles.instagram.followers)}</b><span>followers · ${esc(repLabelOf(s, 'instagram'))}</span></div>
         </div>
         <section class="gp-social-section gp-ad-section"><h3>Ads</h3>
@@ -3876,6 +3884,7 @@ function renderOf(screen) {
         </div>
         <div class="gp-of-stats">
             <div class="gp-of-stat"><b>${s.ofSubs}</b><span>subscribers</span></div>
+            ${Number.isFinite(s.ofPostsShown) ? `<div class="gp-of-stat"><b>${s.ofPostsShown}</b><span>posts</span></div>` : ''}
             <div class="gp-of-stat"><b>$${s.ofEarned}</b><span>earned</span></div>
             <div class="gp-of-stat gp-of-stat-btn" id="gp-of-bank" title="Open bank"><b>${esc(fmtMoney(getBank().balance))}</b><span>in account →</span></div>
         </div>
@@ -4563,9 +4572,11 @@ function renderDiscord(screen) {
     const panel = srv ? `
         <div class="gp-dc-head">
             <b>${srv.mine ? `${ic('fa-crown')} ` : ''}${esc(srv.name)}</b>
+            <button class="gp-dc-leave" id="gp-d-settings" title="Server settings" aria-label="Server settings">${ic('fa-gear')}</button>
             <button class="gp-dc-leave" data-ddel="${srv.id}" title="${srv.mine ? 'Delete server' : 'Leave server'}">${ic(srv.mine ? 'fa-trash-can' : 'fa-right-from-bracket')}</button>
         </div>
         ${srv.desc ? `<div class="gp-dc-desc">${esc(srv.desc)}</div>` : ''}
+        <div class="gp-dc-stats"><span><i class="gp-dc-dot"></i>${(srv.onlineCount ?? Math.max(1, Math.round(srv.members.length / 3))).toLocaleString('en-US')} online</span><span><i class="gp-dc-dot gp-dc-dot-off"></i>${(srv.memberCount ?? srv.members.length).toLocaleString('en-US')} members</span>${srv.bots?.length ? `<span>${ic('fa-robot')} ${srv.bots.length} bot${srv.bots.length === 1 ? '' : 's'}</span>` : ''}</div>
         <div class="gp-dc-cat">Text channels</div>
         ${srv.channels.map(c => `
             <button class="gp-dc-chan" data-dchan="${c.id}">
@@ -4574,7 +4585,7 @@ function renderDiscord(screen) {
                 ${c.messages.length ? `<span class="gp-dc-chan-count">${c.messages.length}</span>` : ''}
             </button>`).join('')}
         <div class="gp-dc-cat gp-dc-cat-row">
-            <span>Members — ${srv.members.length}</span>
+            <span>Members — ${(srv.memberCount ?? srv.members.length).toLocaleString('en-US')}</span>
             <button class="gp-dc-cat-add" id="gp-d-member-add" title="Invite member">${ic('fa-user-plus')}</button>
         </div>
         <div class="gp-dc-members">
@@ -4584,10 +4595,11 @@ function renderDiscord(screen) {
                     <b style="color:${senderColor(mb)}">${esc(mb)}</b>
                     <button class="gp-dc-member-del" data-dmemdel="${esc(mb)}" title="Remove from server">${ic('fa-xmark')}</button>
                 </span>`).join('')}
+            ${(srv.bots || []).map(bt => `<span class="gp-dc-member"><i class="gp-dc-dot"></i><b style="color:${senderColor(bt)}">${esc(bt)}</b><em class="gp-dc-bot">BOT</em></span>`).join('')}
         </div>` : `
         <div class="gp-empty">
             <div class="gp-empty-icon">${brand('fa-discord')}</div>
-            <div class="gp-empty-text">${ic('fa-plus')} — find servers you could be in<br>${ic('fa-crown')} — create your own server</div>
+            <div class="gp-empty-text">${_dBusy ? `${ic('fa-spinner fa-spin')} Finding servers that fit your story…` : `${ic('fa-plus')} — find servers you could be in<br>${ic('fa-crown')} — create your own server`}</div>
         </div>`;
     screen.innerHTML = `
         <div class="gp-dc-skin">
@@ -4617,13 +4629,12 @@ function renderDiscord(screen) {
     });
     screen.querySelector('#gp-d-create')?.addEventListener('click', async () => {
         if (_dBusy) return;
-        const name = prompt('Your server name:', '');
-        if (name === null || !name.trim()) return;
-        const theme = prompt('What\'s the server about? (theme, vibe):', '') || '';
+        const opts = await discordServerForm(screen);
+        if (!opts) return;
         _dBusy = true;
         render();
         try {
-            const srv2 = await createOwnDServer(name.trim(), theme.trim());
+            const srv2 = await createOwnDServer(opts.name, opts.theme, opts);
             _dServerId = srv2?.id || _dServerId;
             toast('Server created', 'fa-crown');
         } catch (e) {
@@ -4633,6 +4644,13 @@ function renderDiscord(screen) {
             render();
         }
     });
+    screen.querySelector('#gp-d-settings')?.addEventListener('click', () => { if (srv) discordServerSettings(screen, srv); });
+    // Autofill: the first time Discord opens in a chat with no servers, find some that fit the story
+    if (!d.servers.length && !d.autoFilled && !_dBusy) {
+        d.autoFilled = true; saveMeta(); _dBusy = true;
+        refreshDiscordServers().then(() => toast('Servers found for your story', 'fa-check')).catch(e => toast(String(e?.message || e).slice(0, 60), 'fa-circle-exclamation')).finally(() => { _dBusy = false; if (currentScreen === 'discord') render(); });
+        setTimeout(() => { if (currentScreen === 'discord') render(); }, 0);
+    }
     screen.querySelectorAll('[data-dserver]').forEach(b => b.addEventListener('click', () => {
         _dServerId = b.getAttribute('data-dserver');
         render();
@@ -4671,6 +4689,57 @@ From contacts: ${known.slice(0, 8).join(', ')}` : '';
     }));
 }
 
+// Discord: "Make your own server" form
+function discordServerForm(host) {
+    return new Promise((resolve) => {
+        let done = false;
+        const shade = openPhoneSheet(host, 'Make your own server', `<form class="gp-group-composer gp-dc-form">
+            <label>Server name<input name="name" maxlength="60" required placeholder="The Cozy Corner"></label>
+            <label>What it's about<textarea name="theme" rows="2" maxlength="300" placeholder="Theme, vibe, who hangs out there"></textarea></label>
+            <div class="gp-dc-form-row"><label>Members<input name="memberCount" inputmode="numeric" placeholder="50"></label><label>Online<input name="onlineCount" inputmode="numeric" placeholder="12"></label></div>
+            <div class="gp-dc-form-row"><label>Channels<input name="channelCount" inputmode="numeric" placeholder="5"></label><label>Bots<input name="botCount" inputmode="numeric" placeholder="1"></label></div>
+            <label>Your own channel names <small>(optional, one per line or comma)</small><textarea name="channels" rows="2" placeholder="general, memes, vent"></textarea></label>
+            <label>Bot names <small>(optional)</small><input name="bots" placeholder="MusicBot, ModBot"></label>
+            <button class="gp-save-preset gp-primary">${ic('fa-crown')} Create server</button></form>`);
+        const form = shade.querySelector('form');
+        const n = (k) => { const v = parseInt(String(form.elements[k].value).replace(/[^\d]/g, ''), 10); return Number.isFinite(v) ? v : null; };
+        const list = (k) => String(form.elements[k].value || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean);
+        form.onsubmit = (e) => { e.preventDefault(); const name = form.elements.name.value.trim(); if (!name) return; done = true;
+            resolve({ name, theme: form.elements.theme.value.trim(), memberCount: n('memberCount'), onlineCount: n('onlineCount'), channelCount: n('channelCount'), botCount: n('botCount'), channels: list('channels'), bots: list('bots') });
+            closePhoneSheet(shade); };
+        const prev = shade.cleanup; shade.cleanup = () => { prev?.(); if (!done) resolve(null); };
+        new MutationObserver((_, o) => { if (!shade.isConnected) { o.disconnect(); if (!done) { done = true; resolve(null); } } }).observe(shade.parentNode || host, { childList: true });
+    });
+}
+// Discord: per-server settings (name, description, how many members / online / bots, channels)
+function discordServerSettings(host, srv) {
+    const shade = openPhoneSheet(host, 'Server settings', `<form class="gp-group-composer gp-dc-form">
+        <label>Server name<input name="name" maxlength="60" value="${esc(srv.name)}"></label>
+        <label>Description<textarea name="desc" rows="2" maxlength="160">${esc(srv.desc || '')}</textarea></label>
+        <div class="gp-dc-form-row"><label>Members<input name="memberCount" inputmode="numeric" value="${srv.memberCount ?? srv.members.length}"></label><label>Online now<input name="onlineCount" inputmode="numeric" value="${srv.onlineCount ?? ''}" placeholder="Automatic"></label></div>
+        <label>Bots <small>(comma separated)</small><input name="bots" value="${esc((srv.bots || []).join(', '))}" placeholder="MusicBot, ModBot"></label>
+        <label>Channels <small>(one per line; remove a line to delete a channel)</small><textarea name="channels" rows="5">${esc(srv.channels.map(c => c.name).join('\n'))}</textarea></label>
+        <fieldset class="gp-dc-fill"><legend>Fill with AI</legend><small>Make up more named members, channels and bots that fit this server.</small>
+            <div class="gp-dc-form-row"><label>Named members<input name="wantMembers" inputmode="numeric" value="${Math.min(40, Math.max(srv.members.length, 12))}"></label><label>Channels<input name="wantChannels" inputmode="numeric" value="${Math.min(20, Math.max(srv.channels.length, 5))}"></label><label>Bots<input name="wantBots" inputmode="numeric" value="${Math.max((srv.bots || []).length, 1)}"></label></div>
+            <button type="button" class="gp-save-preset" data-dfill>${ic('fa-wand-magic-sparkles')} Fill with AI</button></fieldset>
+        <p data-status role="status"></p>
+        <button class="gp-save-preset gp-primary">Save</button></form>`);
+    const form = shade.querySelector('form'), status = shade.querySelector('[data-status]');
+    const n = (k) => { const v = parseInt(String(form.elements[k].value).replace(/[^\d]/g, ''), 10); return Number.isFinite(v) ? v : null; };
+    const values = () => ({ name: form.elements.name.value, desc: form.elements.desc.value, memberCount: n('memberCount'), onlineCount: n('onlineCount'),
+        bots: form.elements.bots.value.split(',').map(x => x.trim()).filter(Boolean), channels: form.elements.channels.value.split(/[\n,]/).map(x => x.trim()).filter(Boolean) });
+    form.onsubmit = (e) => { e.preventDefault(); saveDServerSettings(srv.id, values()); closePhoneSheet(shade); toast('Server saved', 'fa-check'); render(); };
+    shade.querySelector('[data-dfill]').onclick = async (e) => {
+        const b = e.currentTarget; if (_dBusy) return; _dBusy = true; b.disabled = true; status.textContent = 'Filling the server…';
+        try {
+            saveDServerSettings(srv.id, values());
+            await fillDServer(srv.id, { members: n('wantMembers') || 0, channels: n('wantChannels') || 0, bots: n('wantBots') || 0 });
+            closePhoneSheet(shade); toast('Server filled', 'fa-wand-magic-sparkles');
+        } catch (err) { status.textContent = String(err?.message || err).slice(0, 120); }
+        finally { _dBusy = false; b.disabled = false; render(); }
+    };
+}
+
 function renderDChannel(screen) {
     currentScreen = 'dchannel';
     const s = findDServer(_dServerId);
@@ -4682,7 +4751,7 @@ function renderDChannel(screen) {
             <span class="gp-dcmsg-ava" style="${avatarStyle(mm.user ? 'user' + mm.author : mm.author)}">${esc(String(mm.author).slice(0, 1).toUpperCase())}</span>
             <div class="gp-dcmsg-body">
                 ${mm.replyTo ? `<div class="gp-dcmsg-quote">${ic('fa-reply')} <b style="color:${senderColor(mm.replyTo.author)}">${esc(mm.replyTo.author)}</b> ${esc(mm.replyTo.text)}</div>` : ''}
-                <b style="color:${mm.user ? 'var(--dc-blurple-light)' : senderColor(mm.author)}">${esc(mm.author)}</b>
+                <b style="color:${mm.user ? 'var(--dc-blurple-light)' : senderColor(mm.author)}">${esc(mm.author)}</b>${(s.bots || []).includes(mm.author) ? '<em class="gp-dc-bot">BOT</em>' : ''}
                 <span>${esc(mm.text)}</span>
             </div>
         </div>`).join('');
@@ -4904,7 +4973,7 @@ function renderTwitch(screen) {
             <div class="gp-twch-head">
                 <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
                 <b>${brand('fa-twitch')} Twitch</b>
-                <button class="gp-twch-nick" id="gp-twch-nick" title="Change Twitch name">${esc(getTwitchNick())}</button>
+                <button class="gp-twch-nick" id="gp-twch-nick" title="Change Twitch name">${esc(getTwitchNick())}${Number.isFinite(getTwitch().followers) ? ` · ${compactNum(getTwitch().followers)} followers` : ''}</button>
                 <button class="gp-iconbtn" id="gp-twch-refresh" ${_twBusy ? 'disabled' : ''}>${ic(_twBusy ? 'fa-spinner fa-spin' : 'fa-rotate-right')}</button>
             </div>
             <div class="gp-twch-scroll">
@@ -7017,10 +7086,10 @@ function splitToast(text, threadKey) {
 function toastClock() {
     try {
         const d = getRpDateTime();
-        if (d && d.hours !== undefined) return `${String(d.hours).padStart(2, '0')}:${String(d.minutes || 0).padStart(2, '0')}`;
+        if (d && d.hours !== undefined) return clock12(d.hours, d.minutes || 0);
     } catch (e) { /* ignore */ }
     const n = new Date();
-    return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`;
+    return clock12(n.getHours(), n.getMinutes());
 }
 
 // Выбранный стиль. Старые значения (island/glass/bar/accent) больше не

@@ -17,7 +17,7 @@ import { makeImage } from './photo-gen.js';
 
 export const DP_APPS = ['stores', 'food', 'music', 'findmy', 'camera', 'weather', 'health', 'burner', 'snoop', 'cash', 'stocks', 'bets',
     'gigs', 'horoscope', 'tod', 'pet', 'voicemail', 'cryptids', 'dreams', 'exfiles', 'closet', 'scratch', 'netflix', 'obgyn', 'snap', 'door', 'tarot', 'couple', 'wedding'];
-const KINDS = 'vm|burner|cash|ex|cryptid|wx|loc|delivery|gig|health|song|stock|pet|nf|ob|snap|door|couple|wed';
+const KINDS = 'vm|burner|cash|ex|cryptid|wx|loc|delivery|gig|health|song|stock|pet|nf|ob|snap|door|couple|wed|closet';
 const TAG_RE = new RegExp(`<!--\\s*tel:(${KINDS}):(\\{[\\s\\S]*?\\})\\s*-->`, 'gi');
 const FRESH = 6;
 
@@ -214,7 +214,17 @@ Return JSON only: {"stores":[{"name":"","tagline":"one short line","rating":4.6,
 }
 export function findStore(storeId) {
     for (const q of dpStore().searches) { const st = q.stores.find((x) => x.id === storeId); if (st) return { ...st, mode: q.mode }; }
+    const fav = favStores().find((x) => x.id === storeId); if (fav) return { ...fav };
     return null;
+}
+// Favorite stores stay on the Stores/DoorDash home even after old searches roll off
+export function favStores(mode = null) { const g = dpStore(); if (!Array.isArray(g.favStores)) g.favStores = []; return mode ? g.favStores.filter((x) => (x.mode === 'food') === (mode === 'food')) : g.favStores; }
+export function isFavStore(id) { return favStores().some((x) => x.id === id); }
+export function toggleFavStore(id) {
+    const g = dpStore(), list = favStores();
+    if (list.some((x) => x.id === id)) { g.favStores = list.filter((x) => x.id !== id); saveMeta(); return false; }
+    const st = findStore(id); if (!st) throw new Error('That store is gone.');
+    g.favStores = [{ ...st, favAt: Date.now() }, ...list].slice(0, 30); saveMeta(); return true;
 }
 export function addToCart(storeId, itemIdx) {
     const st = findStore(storeId); const it = st?.items[itemIdx];
@@ -242,6 +252,7 @@ export function checkout(tip = 0) {
     g.orders.unshift({ id: 'o' + id8(), mode: g.cart[0].mode, store: g.cart[0].store, items, total: t.total, eta: st?.eta || '30-45 min', ...stamp() });
     g.orders = g.orders.slice(0, 30);
     logAction(g.cart[0].mode === 'food' ? 'food' : 'stores', `ordered ${items} from ${g.cart[0].store} for delivery (arrives in about ${st?.eta || '30-45 min'}). The order is real: a driver brings it in the story.`);
+    if (g.cart[0].mode !== 'food') for (const c of g.cart) closetFromPurchase(c.item, { hint: st?.items?.find((x) => x.name === c.item)?.desc || '', from: c.store, save: false });
     g.cart = [];
     saveMeta();
     return t.total;
@@ -761,6 +772,35 @@ export function closet() {
     return g.closet;
 }
 export function addCloset(name, slot, color) { name = str(name, 60); if (!name) throw new Error('Name the piece.'); dpStore().closet.push({ id: 'cl' + id8(), name, slot: SLOTS.some((x) => x[0] === slot) ? slot : 'top', color: /^#[0-9a-f]{3,6}$/i.test(color) ? color : '#888' }); saveMeta(); }
+// Purchases → closet. Anything wearable bought in Stores, the Shop app or the story lands here at once.
+const SLOT_WORDS = [
+    ['shoes', /\b(shoes?|boots?|heels?|sneakers?|trainers?|sandals?|loafers?|pumps?|flats|slippers?|mules?|stilettos?|platforms?|uggs?|cleats)\b/i],
+    ['dress', /\b(dress(es)?|gown|romper|jumpsuit|bodysuit|catsuit|onesie|two.?piece|co.?ord|matching set|lingerie set|babydoll|teddy|swimsuit|bikini|one.?piece|pajama set|pyjamas?|pajamas?|costume|uniform|kimono|sundress)\b/i],
+    ['outer', /\b(jacket|coat|blazer|hoodie|cardigan|parka|puffer|trench|vest|shacket|windbreaker|fur|shrug|bolero|zip.?up|cape|poncho)\b/i],
+    ['bottom', /\b(jeans|pants|trousers|skirt|shorts|leggings|joggers|sweatpants|cargos?|slacks|capris|skort|panties|thong|briefs|boxers|underwear|stockings|tights|garter)\b/i],
+    ['acc', /\b(bag|purse|handbag|tote|clutch|backpack|wallet|necklace|choker|chain|ring|rings|bracelet|anklet|earrings?|watch|sunglasses|glasses|hat|cap|beanie|beret|scarf|gloves?|belt|hair ?clip|scrunchie|bow|ribbon|headband|tiara|collar|piercing|jewel(le)?ry|pendant|brooch|socks|leg warmers|harness|cuffs)\b/i],
+    ['top', /\b(top|tee|t-?shirt|shirt|blouse|tank|cami|camisole|crop|corset|bustier|sweater|jumper|sweatshirt|polo|bra|bralette|bodice|tube top|halter|turtleneck|henley|jersey|lingerie)\b/i],
+];
+const NOT_WEARABLE = /\b(gift card|candle|perfume|cologne|lipstick|mascara|serum|cream|lotion|shampoo|toy|vibrator|dildo|lube|plush|book|phone|charger|laptop|food|drink|snack|pizza|coffee|ticket|room|night|tour|flight)\b/i;
+export function closetSlotFor(name, hint = '') {
+    const text = `${name} ${hint}`;
+    if (NOT_WEARABLE.test(name)) return null;
+    for (const [slot, re] of SLOT_WORDS) if (re.test(text)) return slot;
+    return null;
+}
+const SHADES = [['black|onyx|noir', '#111'], ['white|ivory|cream', '#eee'], ['red|cherry|crimson', '#a01020'], ['pink|blush|rose', '#e88aa8'], ['blue|denim|navy', '#3b5f9a'], ['green|sage|olive', '#5d7a4a'], ['purple|lilac|lavender|plum', '#8a5aa8'], ['yellow|gold', '#d4af37'], ['silver|chrome', '#c0c0c8'], ['brown|tan|camel|beige|nude', '#a07850'], ['grey|gray|charcoal', '#777'], ['orange|rust', '#d06a2a']];
+/** Add a bought or gifted piece to the closet. force = clothing store, add even when the slot is unclear. */
+export function closetFromPurchase(name, { slot = '', hint = '', from = '', force = false, save = true } = {}) {
+    name = str(name, 60); if (!name) return null;
+    const g = dpStore(); closet();
+    const sl = SLOTS.some((x) => x[0] === slot) ? slot : closetSlotFor(name, hint) || (force ? 'acc' : null);
+    if (!sl) return null;
+    if (g.closet.some((x) => norm(x.name) === norm(name) && Date.now() - (x.at || 0) < 6e4)) return null;
+    const color = (SHADES.find(([re]) => new RegExp(`\\b(${re})\\b`, 'i').test(`${name} ${hint}`)) || [])[1] || '#888';
+    const item = { id: 'cl' + id8(), name, slot: sl, color, from: str(from, 60), at: Date.now(), isNew: true };
+    g.closet.push(item); if (save) saveMeta();
+    return item;
+}
 export function removeCloset(id) { const g = dpStore(); g.closet = g.closet.filter((x) => x.id !== id); saveMeta(); }
 export function wearOutfit(ids, extra = '') {
     const items = closet().filter((x) => ids.includes(x.id));
@@ -830,6 +870,13 @@ export function dpSync(silent = false) {
         for (const k of s.keys) {
             if (g.seen[k.key]) continue;
             g.seen[k.key] = true; changed = true;
+            if (k.kind === 'closet' && isPhoneAppInstalled('closet')) {
+                for (const piece of (Array.isArray(k.j.items) ? k.j.items : [k.j])) {
+                    const added = closetFromPurchase(piece?.name || piece, { slot: norm(piece?.slot), from: k.j.from || piece?.from, force: true, save: false });
+                    if (added && !silent) out.push({ app: 'closet', icon: 'fa-shirt', text: `Added to your closet: ${added.name}` });
+                }
+                continue;
+            }
             if (silent) continue;
             const j = k.j;
             const n = {
@@ -859,6 +906,7 @@ export function dpInjectBlock() {
     const tag = (app, text) => { if (on(app)) lines.push(text); };
     tag('voicemail', 'VOICEMAIL: when a call to {{user}} goes unanswered, the caller may leave one: <!--tel:vm:{"from":"name","text":"what they say","seconds":20}-->');
     tag('cash', 'CASH APP: a character sending {{user}} money: <!--tel:cash:{"from":"name","amount":20,"note":"for pizza"}-->; requesting money: <!--tel:cash:{"from":"name","amount":20,"note":"","type":"request"}-->');
+    tag('closet', 'CLOSET: whenever {{user}} buys, is gifted or otherwise gets a piece of clothing, shoes, lingerie or an accessory in the story, add it: <!--tel:closet:{"name":"short item name with color","slot":"top|bottom|dress|outer|shoes|acc","from":"store or who gave it"}--> (one tag per piece; skip things that are not worn).');
     tag('stores', 'DELIVERIES: when an order from the phone moves along or arrives: <!--tel:delivery:{"store":"exact store name","status":"on the way|arrived","note":""}-->');
     tag('exfiles', 'EXES: when one of {{user}}\'s exes shows up, texts or posts: <!--tel:ex:{"name":"","note":"what happened"}-->');
     tag('findmy', 'FIND MY: when a character\'s location changes in a way {{user}} could see on Find My: <!--tel:loc:{"name":"","place":""}-->');
@@ -892,3 +940,4 @@ export function dpInjectBlock() {
     return out.join('\n');
 }
 export const saveMetaNow = () => saveMeta();
+export function saveDp() { saveMeta(); }

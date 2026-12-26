@@ -1,4 +1,4 @@
-import { getSettings, getMeta, getRpDateTime } from './state.js';
+import { getSettings, getMeta, getRpDateTime, clock12 } from './state.js';
 import { saveSettingsDebounced } from '../../../../script.js';
 import { saveBase64AsFile } from '../../../utils.js';
 import { compressImage } from './social.js';
@@ -41,7 +41,7 @@ function imageUrl(value){
 }
 function clockText(){
     const rp=getRpDateTime(),now=new Date(),date=rp?new Date(rp.year,rp.month-1,rp.day):now;
-    return {time:String(rp?.hours??now.getHours()).padStart(2,'0')+':'+String(rp?.minutes??now.getMinutes()).padStart(2,'0'),
+    return {time:clock12(rp?.hours??now.getHours(),rp?.minutes??now.getMinutes(),false),
         date:DAYS_I18N[lang()][date.getDay()]+', '+date.getDate()+' '+MONTHS_I18N[lang()][date.getMonth()]};
 }
 export function editLockAppearance(screen,api){

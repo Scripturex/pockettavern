@@ -801,3 +801,56 @@
 #gp-phone .dp-wed-up p { margin: 4px 0 6px; }
 #gp-phone :is(.dp-app-door, .dp-app-couple, .dp-app-wedding, .dp-app-snap) .dp-compose { position: static; margin-top: 10px; }
 #gp-phone [data-pf][hidden] { display: none !important; }
+
+/* Settings → Image proxy and Arrange apps */
+#gp-phone .gp-imgproxy-form label { display: block; margin: 10px 0 2px; font-weight: 600; }
+#gp-phone .gp-imgproxy-form label input:not([type=checkbox]), #gp-phone .gp-imgproxy-form select { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
+#gp-phone .gp-imgproxy-form .gp-imgproxy-on { display: flex; gap: 8px; align-items: center; }
+#gp-phone .gp-imgproxy-form small { display: block; opacity: .7; margin-top: 4px; }
+#gp-phone .gp-imgproxy-row { display: flex; gap: 8px; margin-top: 14px; }
+#gp-phone .gp-imgproxy-row > * { flex: 1; }
+#gp-phone .gp-imgproxy-status { min-height: 1.2em; font-size: 13px; }
+#gp-phone .gp-arrange-tools { display: flex; gap: 8px; margin: 8px 0 10px; }
+#gp-phone .gp-arrange-tools > * { flex: 1; }
+#gp-phone .gp-arrange-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#gp-phone .gp-arrange-list li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px; background: var(--gp-glass, rgba(255,255,255,.07)); }
+#gp-phone .gp-arrange-list li.gp-arrange-page { background: none; padding: 6px 2px 0; font-size: 12px; font-weight: 700; opacity: .65; text-transform: uppercase; letter-spacing: .05em; }
+#gp-phone .gp-arrange-list li b { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gp-phone .gp-arrange-ic { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: #fff; flex-shrink: 0; }
+#gp-phone .gp-arrange-btns { display: flex; gap: 4px; }
+#gp-phone .gp-arrange-btns button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--gp-border-soft, rgba(255,255,255,.15)); background: rgba(0,0,0,.2); color: inherit; }
+#gp-phone .gp-arrange-btns button:disabled { opacity: .3; }
+
+/* Emoji packs */
+#gp-phone .gp-emoji-btn { flex: 0 0 auto; width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: inherit; opacity: .8; font-size: 18px; display: grid; place-items: center; padding: 0; }
+#gp-phone .gp-emoji-panel { position: absolute; left: 8px; right: 8px; z-index: 60; max-height: 46%; display: flex; flex-direction: column; border-radius: 18px; background: rgba(28,24,34,.97); color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.12); overflow: hidden; }
+#gp-phone .gp-emoji-tabs { display: flex; overflow-x: auto; gap: 2px; padding: 6px; border-bottom: 1px solid rgba(255,255,255,.1); flex-shrink: 0; scrollbar-width: none; }
+#gp-phone .gp-emoji-tabs button { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 52px; padding: 4px 6px; border: 0; border-radius: 10px; background: transparent; color: inherit; }
+#gp-phone .gp-emoji-tabs button span { font-size: 17px; white-space: nowrap; max-width: 60px; overflow: hidden; }
+#gp-phone .gp-emoji-tabs button small { font-size: 10px; opacity: .75; white-space: nowrap; }
+#gp-phone .gp-emoji-tabs button[aria-selected=true] { background: rgba(255,255,255,.16); }
+#gp-phone .gp-emoji-grid { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; overflow-y: auto; }
+#gp-phone .gp-emoji-grid button { position: relative; min-width: 40px; height: 40px; border: 0; border-radius: 10px; background: rgba(255,255,255,.05); color: inherit; font-size: 22px; padding: 0 6px; }
+#gp-phone .gp-emoji-grid button.wide { font-size: 14px; flex: 1 1 auto; }
+#gp-phone .gp-emoji-grid button i { position: absolute; top: -4px; right: -4px; width: 18px; height: 18px; border-radius: 50%; background: #c33; font: 700 12px/18px sans-serif; font-style: normal; }
+#gp-phone .gp-emoji-grid p { margin: 6px; opacity: .7; font-size: 13px; }
+#gp-phone .gp-emoji-add { display: flex; gap: 6px; padding: 0 8px 8px; }
+#gp-phone .gp-emoji-add input { flex: 1; min-width: 0; }
+
+/* Discord: sizes, bots, settings */
+#gp-phone .gp-dc-stats { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 12px 6px; font-size: 12px; opacity: .8; }
+#gp-phone .gp-dc-stats span { display: inline-flex; align-items: center; gap: 4px; }
+#gp-phone .gp-dc-dot-off { background: #80848e !important; }
+#gp-phone .gp-dc-bot { display: inline-block; margin-left: 5px; padding: 0 4px; border-radius: 4px; background: #5865f2; color: #fff; font: 700 9px/15px sans-serif; font-style: normal; vertical-align: middle; }
+#gp-phone .gp-dc-form label { display: block; margin: 8px 0 2px; font-weight: 600; }
+#gp-phone .gp-dc-form label small { font-weight: 400; opacity: .7; }
+#gp-phone .gp-dc-form input, #gp-phone .gp-dc-form textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; }
+#gp-phone .gp-dc-form-row { display: flex; gap: 8px; }
+#gp-phone .gp-dc-form-row > label { flex: 1; min-width: 0; }
+#gp-phone .gp-dc-form .gp-primary { width: 100%; margin-top: 12px; }
+#gp-phone .gp-dc-fill { margin: 12px 0 0; border: 1px solid rgba(255,255,255,.15); border-radius: 12px; padding: 8px 10px 10px; }
+#gp-phone .gp-dc-fill legend { font-weight: 700; padding: 0 4px; }
+#gp-phone .gp-dc-fill button { width: 100%; margin-top: 8px; }
+#gp-phone .dp-cloth .dp-new { margin-left: 5px; padding: 0 4px; border-radius: 4px; background: #e0457b; color: #fff; font: 700 9px/15px sans-serif; font-style: normal; }
+#gp-phone .dp-cloth .dp-from { display: block; font-size: 10px; opacity: .65; }
+#gp-phone .dp-fav.on { color: #ff4d79; }
