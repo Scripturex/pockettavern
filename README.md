@@ -43,7 +43,8 @@ Open **Appearance** on the phone:
 - **Gryffindor, Slytherin, Ravenclaw, Hufflepuff:** the Enchanted look in house colors with wax-seal app icons, each with its own illustrated background.
 - **Gryffindor, Slytherin, Ravenclaw and Hufflepuff Banner:** house crest patterns with shield app icons.
 - **Hogwarts Crests:** a parchment pattern of all four crests, with stained-glass icons in the four house colors and gold symbols.
-- **Misty Castle** and **Lantern Alley:** moody photos with glowing charm icons.
+- **Misty Castle:** the castle through the trees, with glowing charm icons.
+- **Lantern Alley:** a rainy wizarding street, with the same stained-glass icons as Hogwarts Crests.
 - Every picture theme puts each app name on a solid label so it is easy to read.
 
 App names glow in the theme's color so they stay readable on any background.
