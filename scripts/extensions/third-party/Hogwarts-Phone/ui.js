@@ -457,7 +457,7 @@ function createPhone() {
 }
 
 // ═══ Скины и кастомный CSS ═══
-const SKINS = ['arcane', 'gryffindor', 'slytherin', 'ravenclaw', 'hufflepuff', 'liquid', 'indigo', 'quiet', 'sunset', 'zephyr', 'neon', 'noir', 'fern', 'lcd', 'void', 'porcelain', 'minimal'];
+const SKINS = ['arcane', 'gryffindor', 'slytherin', 'ravenclaw', 'hufflepuff', 'gry-pattern', 'sly-pattern', 'rav-pattern', 'huf-pattern', 'crests', 'castle', 'alley', 'liquid', 'indigo', 'quiet', 'sunset', 'zephyr', 'neon', 'noir', 'fern', 'lcd', 'void', 'porcelain', 'minimal'];
 
 // Варианты уведомлений. Разметка у всех одна — отличается только оформление,
 // поэтому переключение не трогает ни один из ~40 вызовов toast().
@@ -472,14 +472,35 @@ const TOAST_STYLES = [
 ];
 const LEGACY_SKINS = { rose: 'sunset', emerald: 'fern', mono: 'lcd' };
 // House themes: the Enchanted look in house colors, with the house picture as the background.
-const HOUSE_SKINS = ['gryffindor', 'slytherin', 'ravenclaw', 'hufflepuff'];
-const houseWallpaper = (skin) => HOUSE_SKINS.includes(skin) ? new URL(`./assets/houses/${skin}.jpg`, import.meta.url).href : '';
+// Picture themes: each has a picture, an app icon style (see wizard-skins.css) and, for the house ones, the house colours.
+const WIZ_SKINS = {
+    gryffindor: { wall: 'gryffindor', house: 'gryffindor', ic: 'seal' },
+    slytherin: { wall: 'slytherin', house: 'slytherin', ic: 'seal' },
+    ravenclaw: { wall: 'ravenclaw', house: 'ravenclaw', ic: 'seal' },
+    hufflepuff: { wall: 'hufflepuff', house: 'hufflepuff', ic: 'seal' },
+    'gry-pattern': { wall: 'gryffindor-pattern', house: 'gryffindor', ic: 'crest' },
+    'sly-pattern': { wall: 'slytherin-pattern', house: 'slytherin', ic: 'crest' },
+    'rav-pattern': { wall: 'ravenclaw-pattern', house: 'ravenclaw', ic: 'crest' },
+    'huf-pattern': { wall: 'hufflepuff-pattern', house: 'hufflepuff', ic: 'crest' },
+    crests: { wall: 'crests', house: '', ic: 'glass' },
+    castle: { wall: 'castle', house: '', ic: 'charm' },
+    alley: { wall: 'alley', house: '', ic: 'charm' },
+};
+const HOUSE_SKINS = Object.keys(WIZ_SKINS);
+const houseWallpaper = (skin) => WIZ_SKINS[skin] ? new URL(`./assets/houses/${WIZ_SKINS[skin].wall}.jpg`, import.meta.url).href : '';
 const THEME_INFO = [
     { id: 'arcane', name: 'Enchanted', note: 'Brass, starlight and parchment', colors: ['#e8c36a', '#b07a2a', '#1b1538'] },
     { id: 'gryffindor', name: 'Gryffindor', note: 'Scarlet and gold, the lion', colors: ['#e8c36a', '#b5322f', '#4a0f12'] },
     { id: 'slytherin', name: 'Slytherin', note: 'Emerald and silver, the serpent', colors: ['#d4dcd8', '#2f8a5c', '#0d2a1c'] },
     { id: 'ravenclaw', name: 'Ravenclaw', note: 'Midnight blue and bronze, the eagle', colors: ['#d9b46e', '#4a6fb0', '#101a33'] },
     { id: 'hufflepuff', name: 'Hufflepuff', note: 'Black and honey gold, the badger', colors: ['#f0c94a', '#a8862e', '#1a1608'] },
+    { id: 'gry-pattern', name: 'Gryffindor Banner', note: 'Lion pattern, gold-rimmed shields', colors: ['#e8c36a', '#b5322f', '#4a0f12'] },
+    { id: 'sly-pattern', name: 'Slytherin Banner', note: 'Serpent pattern, silver-rimmed shields', colors: ['#d4dcd8', '#2f8a5c', '#0d2a1c'] },
+    { id: 'rav-pattern', name: 'Ravenclaw Banner', note: 'Eagle pattern, bronze-rimmed shields', colors: ['#d9b46e', '#4a6fb0', '#101a33'] },
+    { id: 'huf-pattern', name: 'Hufflepuff Banner', note: 'Badger pattern, black and gold shields', colors: ['#f0c94a', '#d4a63a', '#1a1608'] },
+    { id: 'crests', name: 'Hogwarts Crests', note: 'Parchment, stained glass in all four house colours', colors: ['#c8323a', '#2f6fd0', '#2e9a5e'] },
+    { id: 'castle', name: 'Misty Castle', note: 'The castle through the trees, moonlit charms', colors: ['#d4e2ea', '#6f8590', '#1a2420'] },
+    { id: 'alley', name: 'Lantern Alley', note: 'A rainy wizarding street, lantern-gold charms', colors: ['#f2b54a', '#8a5a14', '#2a2420'] },
     { id: 'liquid', name: 'Жидкое стекло', note: 'Блики, глубина и воздух', colors: ['#a8d7ff', '#b3eedc', '#e9f4ff'] },
     { id: 'indigo', name: 'Индиго', note: 'Синее сияние', colors: ['#6a8dff', '#9a6aff', '#4aaaff'] },
     { id: 'quiet', name: 'Тихий', note: 'Графит и роза', colors: ['#e79bb4', '#c9738f', '#2a2927'] },
@@ -548,7 +569,11 @@ export function applySkin() {
         const skin = LEGACY_SKINS[savedSkin] || (SKINS.includes(savedSkin) ? savedSkin : 'indigo');
         if (savedSkin !== skin) { getSettings().skin = skin; saveSettingsDebounced(); }
         if (skin !== 'indigo') ph.classList.add(`gp-skin-${skin}`);
-        if (HOUSE_SKINS.includes(skin)) ph.classList.add('gp-skin-arcane', 'gp-skin-house');
+        [...ph.classList].filter(c => c.startsWith('gp-ic-')).forEach(c => ph.classList.remove(c));
+        if (WIZ_SKINS[skin]) {
+            ph.classList.add('gp-skin-arcane', 'gp-skin-house', `gp-ic-${WIZ_SKINS[skin].ic}`);
+            if (WIZ_SKINS[skin].house) ph.classList.add(`gp-skin-${WIZ_SKINS[skin].house}`);
+        }
         if (document.body) document.body.classList.remove(...[...document.body.classList].filter(c => c.startsWith('gp-theme-')));
         document.body?.classList.add(`gp-theme-${skin}`);
         if (HOUSE_SKINS.includes(skin)) document.body?.classList.add('gp-theme-arcane');
