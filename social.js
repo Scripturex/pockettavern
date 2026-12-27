@@ -23,6 +23,7 @@ import { resolvePhoneImageAspect } from './image-aspect.js';
 import { personaImageTags, isolateShopImageSettings, shopProductTags, shopBooruPrompt } from './shop-image.js';
 import { contactImageSubjects, contactImageSettings, contactReferenceHints, contactReferenceMatches } from './contact-images.js';
 import { generatePhoneBlockPrompt } from './external-image-blocks.js';
+import { currentCharRefs, currentPersonaRefs, refEntryByName } from './ref-images.js';
 import { slayActiveRefs, slayNames, slayRefSrc, slayStyleText, slayOutfit, slayIdentityLibrary } from './slay-refs.js';
 import { requireCompleteImagePrompt } from './image-prompt-completion.js';
 import { resolveImageSubjects, loadImageIdentityContext, matchesImageIdentity } from './image-subjects.js';
@@ -3500,8 +3501,16 @@ async function _generateViaBuiltin(post, { prompt, wantChar, isUserPost, scene =
         // Другой участник группы — со своим образом из гардероба
         return npc ? { src: slayRefSrc(npc), outfit: npc._member ? 'bot' : '', member: npc._member || '' } : null;
     };
-    const contactOutfits = [];
+    const contactOutfits = [], noteLines = [];
+    // Settings → Reference images: the pictures you picked for a character/persona beat avatars
+    const pushPhoneRefs = async (entry, name) => {
+        if (!entry) return false; let any = false;
+        for (const url of (entry.images || []).slice(0, 4)) { any = push(await _fetchB64(url), name) || any; check(); }
+        if (entry.note && !noteLines.some((l) => l.startsWith(name + ':'))) noteLines.push(`${name}: ${entry.note}`);
+        return any;
+    };
     for(const reference of contactReferences){
+        if (await pushPhoneRefs(refEntryByName(reference.name), reference.name)) continue;
         const slot=slotOf(reference);
         const image=(slot?await _fetchB64(slot.src):null)||await _fetchB64(reference.src);check();
         if(push(image,reference.name)&&slot?.outfit)contactOutfits.push([slot.outfit,reference.name,slot.member]);
@@ -3515,9 +3524,10 @@ async function _generateViaBuiltin(post, { prompt, wantChar, isUserPost, scene =
         if (wantChar) {
             const ch = ctx?.characters?.[ctx.characterId];
             const name = slayNames(slayRefs?.charRef?.name)[0] || ch?.name || 'character';
+            const phoneRefs = !taken(ctx?.name2 || name) && await pushPhoneRefs(currentCharRefs(), ctx?.name2 || name);
             // В группе с SLAY открытая карточка — не обязательно автор поста: без слота автора лица нет
             const cardOk = !(isSlay && ctx.groupId) && ch?.avatar && ch.avatar !== 'none';
-            const src = slayRefSrc(slayRefs?.charRef) || (cardOk ? `/characters/${encodeURIComponent(ch.avatar)}` : '');
+            const src = phoneRefs ? '' : slayRefSrc(slayRefs?.charRef) || (cardOk ? `/characters/${encodeURIComponent(ch.avatar)}` : '');
             if (src && (!isSlay || !taken(name))) push(await _fetchB64(src), name);
             if (isSlay) {
                 if(slayRefs&&(!ctx.groupId||slayRefs.charRef))await addOutfit('bot',name,slayRefs.member);
@@ -3525,7 +3535,8 @@ async function _generateViaBuiltin(post, { prompt, wantChar, isUserPost, scene =
         }
         const personaAvatar=post.kind==='shop'?post.personaAvatarId:user_avatar;
         const userName = getUserName();
-        if (isUserPost && (!isSlay || !taken(userName))) {
+        if (isUserPost && !taken(userName) && await pushPhoneRefs(currentPersonaRefs(), userName)) { /* phone references used */ }
+        else if (isUserPost && (!isSlay || !taken(userName))) {
             const slaySrc = post.kind === 'shop' ? '' : slayRefSrc(slayRefs?.userRef);
             const src = slaySrc || (typeof personaAvatar === 'string' && personaAvatar ? `/User Avatars/${encodeURIComponent(personaAvatar)}` : '');
             if (src) push(await _fetchB64(src), userName);
@@ -3551,6 +3562,7 @@ async function _generateViaBuiltin(post, { prompt, wantChar, isUserPost, scene =
     // Fill image capacity with identities first, then clothing references.
     for(const outfit of outfits)push(outfit.image,outfit.label);
     if (outfitLines.length) fullPrompt += '\n\n' + outfitLines.join('\n');
+    if (noteLines.length) fullPrompt += '\n\nAppearance details to keep:\n' + noteLines.join('\n');
     if (refs.length > 0) {
         const hasOutfit = labels.some(label => label.endsWith('— outfit'));
         fullPrompt = (post.kind==='avatar'?'[References show this person’s identity. Preserve their face while applying the requested appearance preferences.]':'[The reference image(s) show the EXACT appearance of the character(s) — copy face, hair, body precisely.'+(hasOutfit?' Images marked "outfit" show the clothing that person wears.':'')+']')+'\n'+(isSlay?'Reference order: '+labels.map((label,index)=>(index+1)+' = '+label).join('; ')+'.\n':contactReferences.length?'Contact reference order: '+contactReferences.map((item,index)=>(index+1)+' = '+item.name).join('; ')+'.\n':'')+'\n'+fullPrompt;
