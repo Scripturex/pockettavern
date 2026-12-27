@@ -95,25 +95,32 @@ Return JSON only: {"ids":["piece ids"],"why":"one line"}`, 500);
     return { ids, why: str(obj.why, 200) };
 }
 
-/** Fill closet: the AI builds a wardrobe from your persona and the story. */
-export async function fillCloset() {
+/** Fill closet: the AI builds a wardrobe from your persona and the story, one section at a time. */
+export async function fillCloset({ perSlot = 50, onProgress = null } = {}) {
     const { persona, scenario } = personaText(), c = closetStore();
-    const obj = await ask(`You are the closet app on ${storyName()}'s phone in an ongoing Harry Potter–world roleplay. Fill their wardrobe with 16-24 pieces they would really own: school or work robes if they fit the story, everyday Muggle or wizarding clothes, cloaks, shoes and accessories like house scarves. Match their persona, style, house, age, job, budget and the era, plus anything the story shows them wearing or buying.
-Give each a short specific name with the color (e.g. "Emerald silk dress robes"), a slot and a hex color.
+    const n = Math.max(5, Math.min(50, Number(perSlot) || 50)), story = recentStory(10) || '(the story has just started)';
+    let added = 0, failed = 0;
+    for (const [i, [slot, label]] of SLOTS.entries()) {
+        onProgress?.(`Filling ${label} (${i + 1}/${SLOTS.length})…`);
+        const have = c.items.filter((x) => x.slot === slot).map((x) => x.name);
+        const want = n - have.length; if (want <= 0) continue;
+        try {
+            const obj = await ask(`You are the closet app on ${storyName()}'s phone in an ongoing Harry Potter–world roleplay. List ${want} different pieces for the "${label}" section of their wardrobe that they would really own, matching their persona, style, house, age, job, budget and the era, plus anything the story shows them wearing or buying. Mix wizarding and Muggle pieces where it fits, and vary them: everyday, school or work, cozy, going out, special occasion.
+Give each a short specific name with the color (e.g. "Emerald silk dress robes") and a hex color.
 PERSONA: ${persona || '(none given)'}
 ${scenario ? `SCENARIO: ${scenario}\n` : ''}RECENT STORY:
-${recentStory(10) || '(the story has just started)'}
-Already in the closet (do not repeat): ${c.items.map((x) => x.name).join('; ') || 'nothing'}
+${story}
+Already in this section (do not repeat): ${have.join('; ') || 'nothing'}
 ${ADULT}
-Return JSON only: {"items":[{"name":"","slot":"robes|top|bottom|dress|outer|shoes|acc","color":"#000000"}]}`, 1800);
-    const list = (Array.isArray(obj.items) ? obj.items : []).filter((x) => x && str(x.name));
-    if (!list.length) throw new Error('No clothes came back. Try again.');
-    let added = 0;
-    for (const x of list.slice(0, 30)) {
-        const name = str(x.name, 60);
-        if (c.items.some((i) => norm(i.name) === norm(name))) continue;
-        c.items.push({ id: 'cl' + id8(), name, slot: SLOTS.some((s) => s[0] === x.slot) ? x.slot : closetSlotFor(name) || 'top', color: /^#[0-9a-f]{3,6}$/i.test(x.color || '') ? x.color : shadeFor(name), from: 'Filled by AI', at: Date.now(), isNew: true });
-        added++;
+Return JSON only: {"items":[{"name":"","color":"#000000"}]}`, Math.min(4000, 400 + want * 45));
+            for (const x of (Array.isArray(obj.items) ? obj.items : []).slice(0, want)) {
+                const name = str(x?.name, 60);
+                if (!name || c.items.some((i2) => norm(i2.name) === norm(name))) continue;
+                c.items.push({ id: 'cl' + id8(), name, slot, color: /^#[0-9a-f]{3,6}$/i.test(x.color || '') ? x.color : shadeFor(name), from: 'Filled by AI', at: Date.now(), isNew: true });
+                added++;
+            }
+            saveMeta();
+        } catch (e) { failed++; if (failed >= 3 && !added) throw e; }
     }
     saveMeta();
     return added;
