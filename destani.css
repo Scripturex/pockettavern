@@ -936,3 +936,27 @@
 #gp-phone .dp-wear-bar .dp-save-of { flex-shrink: 0; }
 #gp-phone .dp-cl-style-all { margin: 0 0 10px; }
 #gp-phone .dp-cl-style-all span { font-weight: 700; color: var(--gp-text); }
+
+/* Bank → more accounts */
+#gp-phone .gp-wallet-section-title [data-acct-story] { font-size: 12px; }
+#gp-phone .gp-accts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+#gp-phone .gp-acct { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(127,127,127,.22); background: rgba(127,127,127,.08); color: inherit; text-align: left; cursor: pointer; }
+#gp-phone .gp-acct-ic { flex: 0 0 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(127,127,127,.18); }
+#gp-phone .gp-acct-ic.gp-acct-char { background: rgba(236,72,153,.22); }
+#gp-phone .gp-acct-ic.gp-acct-joint { background: rgba(139,92,246,.22); }
+#gp-phone .gp-acct-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#gp-phone .gp-acct-main small { opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gp-phone .gp-acct strong.is-negative, #gp-phone .gp-acct-sum strong.is-negative { color: #ef4444; }
+#gp-phone .gp-acct-add { padding: 9px; border-radius: 12px; border: 1px dashed rgba(127,127,127,.4); background: none; color: inherit; cursor: pointer; }
+#gp-phone .gp-acct-empty { margin: 0; opacity: .7; font-size: 13px; }
+#gp-phone .gp-acct-form label, #gp-phone .gp-acct-move label { display: block; margin: 8px 0; }
+#gp-phone .gp-acct-form input, #gp-phone .gp-acct-form select, #gp-phone .gp-acct-move input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
+#gp-phone .gp-acct-sum { display: flex; flex-direction: column; gap: 2px; }
+#gp-phone .gp-acct-sum strong { font-size: 26px; }
+#gp-phone .gp-acct-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+#gp-phone .gp-acct-btns button { flex: 1 1 45%; padding: 8px; border-radius: 10px; border: 1px solid rgba(127,127,127,.3); background: rgba(127,127,127,.1); color: inherit; cursor: pointer; }
+#gp-phone .gp-acct-btns .gp-acct-del { color: #ef4444; }
+#gp-phone .gp-acct-tx { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(127,127,127,.15); }
+#gp-phone .gp-acct-tx span { display: flex; flex-direction: column; }
+#gp-phone .gp-acct-tx small { opacity: .6; }
+#gp-phone .gp-acct-tx .is-income { color: #22c55e; }

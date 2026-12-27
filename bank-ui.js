@@ -10,6 +10,7 @@ import { openCurrencyPicker } from './currency-picker.js';
 import { openPhoneSheet, closePhoneSheet } from './phone-modal.js';
 import { bankIcon as icon } from './bank-icons.js';
 import { trDom, lang } from './i18n.js';
+import { accountsSectionHtml, bindAccounts } from './bank-accounts.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CATS = ['еда','транспорт','жильё','подписка','одежда','развлечения','красота','здоровье','подарок','зарплата','перевод','другое'];
@@ -48,6 +49,7 @@ function mainHtml() {
             <nav class="gp-wallet-quick" aria-label="Account actions">
                 ${button('Plus','Add money','income')}${button('ArrowUpRight','Pay','spend')}${button('ArrowRightLeft','Transfer','transfer')}${button('CalendarDays','Bills','bills')}
             </nav>
+            ${accountsSectionHtml(icon)}
             ${due.length ? `<button type="button" class="gp-wallet-due" data-wallet="bills"><span class="gp-wallet-operation-icon">${icon('CalendarDays')}</span><span><b>Due · ${due.length}</b><small>${esc(due.slice(0,2).map(r=>r.name).join(', '))}</small></span><strong>${esc(fmtMoney(due.reduce((sum,r)=>sum+r.amount,0)))}</strong>${icon('ChevronRight')}</button>` : ''}
             <div class="gp-wallet-section-title"><h3>Plans and possibilities</h3></div>
             <div class="gp-wallet-products">
@@ -205,6 +207,7 @@ export function renderBankApp(host, api) {
     if (api.view === 'banktx' && focusedForm?.contains(document.activeElement) && focusedForm.ownerRoot === getMeta()) return;
     host.innerHTML = `<div class="gp-wallet">${api.view === 'banktx' ? txHtml() : api.view === 'bankrec' ? billsHtml() : api.view === 'bankloan' || api.view === 'bankmortgage' ? loansHtml(api.view === 'bankmortgage') : mainHtml()}</div>`;
     const scroll = host.querySelector('.gp-wallet-scroll'); if (scroll) scroll.scrollTop = top;
+    if (api.view === 'bank') bindAccounts(host, { render: api.render, toast: api.toast, updateInjection: api.updateInjection });
     const s = state(), b = getBank();
     const navigate = view => api.navigate(view);
     host.querySelector('.gp-wallet').onclick = event => {

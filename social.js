@@ -99,6 +99,21 @@ bills: 2-6 monthly bills or subscriptions they would really have (rent only if t
     return result;
 }
 
+// Bank → Accounts from story: the human's other accounts, plus the character's accounts or cards
+// that the human can use (a partner's card, a joint account, a parent's account…).
+export async function generateBankAccounts(currency, existing = [], wizard = false) {
+    const owner=getMeta(),ctx=SillyTavern.getContext();
+    const header=await buildPhoneConversationContext({name:ctx.name2||ctx.name1||'Bank'}, {medium:'setup',includeSms:false,utterance:'List the human persona\u2019s other bank accounts so they fit the story.'});
+    const kinds=wizard?'vault, savings, purse, card, trust, joint, other':'checking, savings, credit, joint, business, trust, cash, other';
+    const prompt=`${header}\nSETUP TASK: list the OTHER ${wizard?'Gringotts vaults and accounts':'bank accounts and cards'} of the HUMAN PERSONA ${JSON.stringify(ctx.name1)}, besides their main personal account, so they fit the scenario, the character descriptions, the persona description and the story so far. Include: (1) their own extra accounts they would really have (savings, a credit card, a business account…), and (2) accounts or cards belonging to ${JSON.stringify(ctx.name2||'the character')} or other characters that ${JSON.stringify(ctx.name1)} has access to, ONLY if the relationship makes that believable (a partner or spouse, a parent, a sugar arrangement, a shared household, a card they were given). Say what access they have: "full" (can spend and move money), "card" (has their card and can spend) or "view" (can only see it). Use exact amounts when the story states them; otherwise estimate believable ones in ${currency}. A credit card's balance is negative when money is owed; give its limit. Already listed, do not repeat: ${JSON.stringify(existing.slice(0,12))}.
+Return JSON only: {"accounts":[{"name":"short account name","kind":"one of: ${kinds}","owner":"me|char|joint","holder":"owner's name if not me","access":"full|card|view","balance":0,"limit":0,"note":"one short line: why they have it or how they got access"}]}
+1-6 accounts. Return an empty list if nothing fits. ${uiLangLine()}`;
+    const result=parseJsonObject(await socialGen(prompt,{setupTask:true,maxTokens:1400}));
+    if(getMeta()!==owner)throw new Error('The chat changed');
+    if(!result||!Array.isArray(result.accounts))throw new Error('Could not read the accounts');
+    return result.accounts;
+}
+
 export async function generateStoryQuestions(story) {
     requirePhoneApp('ig');
     if(getSettings().storyQuestionsEnabled===false||!story.questionsEnabled)throw new Error('Anonymous questions are disabled');

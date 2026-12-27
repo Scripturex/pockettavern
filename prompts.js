@@ -9,6 +9,7 @@ import { getSettings, getMeta, scanChat, getBlockedSmsKeys, keyOf, EXT_NAME, get
 import { hasMixedRoleplaySms, roleplaySmsDirective } from './roleplay-sms.js';
 import { getSocialActivitySummary } from './social.js';
 import { getBankSummaryLine, bankInjectRule, bankTransfersContext } from './bank.js';
+import { bankAccountsLine } from './bank-accounts.js';
 import { notesInjectBlock } from './notes.js';
 import { channelInjectLine, anonInjectLine } from './channels.js';
 import { plansInjectLine, plansInjectRule } from './plans.js';
@@ -57,7 +58,7 @@ function buildPrompt() {
         const parts = ['<phone_directive>',
             'PHONE QUIET MODE: incoming phone activity is disabled. No incoming SMS, calls, Direct, social posts, reactions, channel posts or other phone notifications; do not narrate their arrival or output their event tags. Do not queue them for later. Only installed tracking apps may record established story events.'];
         if (phoneTurnState() === 'now') parts.push('The latest user phone message is an app action. Return <!--tel:silent--> and tags for installed tracking apps only, with no visible prose or invented user actions.');
-        for (const producer of [bankInjectRule, getBankSummaryLine, bankTransfersContext, plansInjectRule, plansInjectLine]) {
+        for (const producer of [bankInjectRule, getBankSummaryLine, bankAccountsLine, bankTransfersContext, plansInjectRule, plansInjectLine]) {
             try { const text = producer(); if (text) parts.push(text); } catch (_error) { /* Optional state. */ }
         }
         if (getSettings().timeTag !== false) parts.push('PLAYER REACTIONS: never put react/reactions/botReactions fields on a newly written SMS or claim the player reacted to your own message. User reactions come from their UI actions. CLOCK: last line <!--tel:time:HH:MM DD.MM.YYYY--> using story time.');
@@ -139,7 +140,7 @@ function buildPrompt() {
     });
     add(() => {
         const rule = bankInjectRule();
-        return rule ? [rule, getBankSummaryLine(), bankTransfersContext()].filter(Boolean).join('\n') : '';
+        return rule ? [rule, getBankSummaryLine(), bankAccountsLine(), bankTransfersContext()].filter(Boolean).join('\n') : bankAccountsLine();
     });
     add(() => {
         const channels = channelInjectLine();
