@@ -102,6 +102,8 @@ import { getTwitch, findStream, refreshStreams, tickStream, donateToStream, star
 import { renderNotesApp } from './notes-ui.js';
 import { renderHogwartsApp } from './hogwarts-ui.js';
 import { renderGrownApp, GROWN_APPS } from './grownup-ui.js';
+import { renderClosetApp } from './closet-ui.js';
+import { CLOSET_APPS } from './closet.js';
 import { grownState, grownStore, taskList, caseList } from './grownup.js';
 import { HOGWARTS_APPS, hogState, inviteList, homeworkList } from './hogwarts.js';
 import { worldState, ministryUnread } from './hogwarts-world.js';
@@ -927,6 +929,7 @@ export function render() {
     else if (currentScreen === 'stream') renderStream(screen);
     else if (currentScreen === 'mystream') renderMyStream(screen);
     else if (currentScreen === 'notes') renderNotes(screen);
+    else if (CLOSET_APPS.includes(currentScreen)) renderClosetApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (GROWN_APPS.includes(currentScreen)) renderGrownApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (HOGWARTS_APPS.includes(currentScreen)) renderHogwartsApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (currentScreen === 'calendar') renderPlans(screen);
@@ -1636,6 +1639,7 @@ function renderHome(screen) {
                 <div class="gp-app" data-app="leaky"><div class="gp-app-icon gp-app-leaky">${ic('fa-beer-mug-empty')}</div><div class="gp-app-name">Leaky Cauldron</div></div>
                 <div class="gp-app" data-app="quidditch"><div class="gp-app-icon gp-app-quidditch">${ic('fa-broom')}</div><div class="gp-app-name">Quidditch</div></div>
                 <div class="gp-app" data-app="duelling"><div class="gp-app-icon gp-app-duelling">${ic('fa-bolt')}</div><div class="gp-app-name">Duelling</div></div>
+                <div class="gp-app" data-app="closet"><div class="gp-app-icon gp-app-closet">${ic('fa-shirt')}</div><div class="gp-app-name">Closet</div></div>
                 <div class="gp-app" data-app="spells"><div class="gp-app-icon gp-app-spells">${ic('fa-wand-magic-sparkles')}</div><div class="gp-app-name">Spellbook</div></div>
                 <div class="gp-app" data-app="potions"><div class="gp-app-icon gp-app-potions">${ic('fa-flask')}</div><div class="gp-app-name">Potions</div></div>
                 <div class="gp-app" data-app="creatures"><div class="gp-app-icon gp-app-creatures">${ic('fa-dragon')}</div><div class="gp-app-name">Creatures</div></div>

@@ -20,6 +20,7 @@ import { instagramInjectLine } from './instagram.js';
 import { hogwartsInjectBlock, hogwartsQuietRule } from './hogwarts.js';
 import { wizardingInjectLine } from './wizarding.js';
 import { grownInjectBlock } from './grownup.js';
+import { closetInjectBlock } from './closet.js';
 // Quiet mode keeps only the tag rules (lines that start with an app name in capitals).
 const grownQuietRule = () => grownInjectBlock().split('\n').filter((l) => /^[A-Z][A-Z' ]+:/.test(l)).join('\n');
 
@@ -156,6 +157,7 @@ function buildPrompt() {
     add(wizardingInjectLine);
     add(hogwartsInjectBlock);
     add(grownInjectBlock);
+    add(closetInjectBlock);
     if(isPhoneAppInstalled('shop'))add(()=>shopOrdersContext(getMeta()));
     add(twitchInjectLine);
     add(anonInjectLine);
