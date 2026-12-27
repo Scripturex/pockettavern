@@ -608,3 +608,11 @@ button.gp-hog-row { cursor: pointer; }
 #gp-phone .gp-sbill-pay:disabled { opacity: .55; }
 #gp-phone .gp-sbill-x { padding: 4px; border: 0; background: none; color: inherit; opacity: .55; font-size: 11px; cursor: pointer; }
 #gp-phone .gp-wallet-section-title small { opacity: .7; }
+/* Settings → Fill my apps */
+#gp-phone .gp-fillapps-list { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+#gp-phone .gp-fillapps-row { display: grid; grid-template-columns: auto 20px 1fr; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(127,127,127,.1); }
+#gp-phone .gp-fillapps-row small { opacity: .6; }
+#gp-phone .gp-fillapps-row em { grid-column: 3; font-style: normal; font-size: 11.5px; opacity: .8; }
+#gp-phone .gp-fillapps-row em:empty { display: none; }
+#gp-phone .gp-fillapps-row em.is-ok { color: #22c55e; } #gp-phone .gp-fillapps-row em.is-bad { color: #ef4444; }
+#gp-phone .gp-fillapps-per { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 12px; }
