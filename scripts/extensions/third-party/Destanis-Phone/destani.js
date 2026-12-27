@@ -766,7 +766,8 @@ Return JSON only: {"tea":""}`, 400);
 export const SLOTS = [
     ['top', 'Tops', 'fa-shirt', 'Hang all my tops', 't-shirts, cropped tops, bustiers, corsets, blouses, hanky (handkerchief) tops, tanks, camis, sweaters'],
     ['bottom', 'Bottoms', 'fa-person-dress', 'Fold all my bottoms', 'skirts, shorts, pants, jeans, trousers, leggings'],
-    ['dress', 'Full body', 'fa-person-dress', 'Fill my dress rail', 'evening gowns, dresses, rompers, jumpsuits, matching sets, track suits'],
+    ['dress', 'Full body', 'fa-person-dress', 'Fill my dress rail', 'everyday and going-out dresses, rompers, jumpsuits, matching sets, track suits (no evening gowns)'],
+    ['formal', 'Evening & formal wear', 'fa-champagne-glasses', 'Fill my evening wear', 'evening gowns, cocktail and gala dresses, formal suits and tuxedos, elegant sets for weddings, galas, dinners and parties'],
     ['outer', 'Outerwear', 'fa-vest', 'Fill my coat rack', 'jackets, coats, cardigans, hoodies, blazers'],
     ['char', "{{char}}'s clothes", 'fa-shirt', "Raid {{char}}'s closet", "{{char}}'s own clothes that {{user}} can borrow, steal and wear: their hoodies, t-shirts, button-ups, jackets, sweatpants, boxers, caps, matching their style and size from their description"],
     ['merch', 'Band & tour merch', 'fa-guitar', 'Fill my merch drawer', 'band tees, hoodies, crewnecks, long sleeves, beanies and patches, plus tour merch named after real tours with the city or year on the back (e.g. "Sleep Token Even in Arcadia tour tee"), from real bands that fit their music taste, e.g. Sleep Token, Pierce the Veil, Bring Me the Horizon, Spiritbox, Bad Omens, Ghost, Deftones'],
@@ -776,6 +777,11 @@ export const SLOTS = [
     ['acc', 'Accessories', 'fa-bag-shopping', 'Fill my accessory drawer', 'bags, purses, sunglasses, hats, scarves, belts, gloves, hair clips, bows, scrunchies, socks (no jewelry)'],
     ['scent', 'Perfumes', 'fa-spray-can-sparkles', 'Fill my perfume shelf', 'perfumes, body mists and colognes, each named with its main notes'],
 ];
+/** The character's own description, for {{char}}'s clothes. */
+function charCard() {
+    try { const ctx = SillyTavern.getContext(), f = ctx.getCharacterCardFields?.() || {}, c = ctx.characters?.[ctx.characterId] || {};
+        return str([f.description || c.description, f.personality || c.personality].filter(Boolean).join('\n'), 1800); } catch { return ''; }
+}
 /** Section label with {{char}} / {{user}} filled in. */
 export function slotText(t) { return String(t || '').replace(/\{\{char\}\}/g, charName() || 'Their').replace(/\{\{user\}\}/g, storyName()); }
 const MERCH_RE = /\b(merch|band tee|tour (tee|shirt|hoodie|crewneck)|sleep token|pierce the veil|bring me the horizon|bmth|spiritbox|bad omens|sleeping with sirens|my chemical romance|mcr|deftones|ghost|slipknot|metallica|nirvana|black veil brides|falling in reverse|motionless in white|paramore|fall out boy|panic! at the disco|beartooth|architects|ice nine kills)\b/i;
@@ -792,6 +798,7 @@ export function closet() {
 export function addCloset(name, slot, color) { name = str(name, 60); if (!name) throw new Error('Name the piece.'); dpStore().closet.push({ id: 'cl' + id8(), name, slot: SLOTS.some((x) => x[0] === slot) ? slot : 'top', color: /^#[0-9a-f]{3,6}$/i.test(color) ? color : '#888' }); saveMeta(); }
 // Purchases → closet. Anything wearable bought in Stores, the Shop app or the story lands here at once.
 const SLOT_WORDS = [
+    ['formal', /\b(evening gown|ball ?gown|gala|cocktail dress|tux(edo)?|formal|black.?tie|prom dress|bridesmaid|wedding dress|blazer set)\b|\b(?<!(track|swim|body|cat|jump|sweat|snow) ?)suits?\b/i],
     ['merch', MERCH_RE],
     ['scent', SCENT_RE],
     ['jewel', JEWEL_RE],
@@ -841,11 +848,11 @@ export async function fillCloset({ perSlot = 50, onProgress = null, only = '' } 
         const have = g.closet.filter((x) => x.slot === slot).map((x) => x.name);
         const want = n - have.length; if (want <= 0) continue;
         try {
-            const obj = await ask(`You are a closet app on ${storyName()}'s phone in an ongoing roleplay. List ${want} different pieces for the "${slotText(label)}" section of their closet (${slotText(what)})${slot === 'char' ? ' — base them on what that character would really wear' : ' that they would really own'}, matching their persona, style, body, job, budget, age (adult), setting and era, and anything the story shows them wearing or buying. Vary them: everyday, going out, cozy, special occasion.
+            const obj = await ask(`You are a closet app on ${storyName()}'s phone in an ongoing roleplay. List ${want} different pieces for the "${slotText(label)}" section of their closet (${slotText(what)})${slot === 'char' ? `. These are ${charName() || 'the character'}’s OWN clothes, not ${storyName()}’s: pick what ${charName() || 'they'} would choose for themselves, in ${charName() || 'their'}’s taste and style, sized for ${charName() || 'their'}’s body and build as the character card below describes, plus anything the story shows ${charName() || 'them'} wearing` : ` that they would really own, matching their persona, style, body, job, budget, age (adult), setting and era, and anything the story shows them wearing or buying`}. Vary them: everyday, going out, cozy, special occasion.
 Give each a short specific name with the color (e.g. "Pink bat-print silk crop tank") and a hex color${slot === 'scent' ? ' (for perfumes: the name and its main notes, e.g. "Cherry & vanilla eau de parfum", and the bottle color)' : ''}.
-PERSONA: ${persona || '(none given)'}
+${slot === 'char' ? `CHARACTER CARD (${charName() || 'character'}): ${charCard() || '(none given)'}\n` : ''}PERSONA: ${persona || '(none given)'}
 ${scenario ? `SCENARIO: ${scenario}\n` : ''}${story}
-${str(g.closetStyle?._all) ? `THE PLAYER'S STYLE FOR THEIR WHOLE CLOSET (follow closely): ${str(g.closetStyle._all, 300)}\n` : ''}${str(g.closetStyle?.[slot]) ? `STYLE CHOICES FROM THE PLAYER (follow these closely): ${str(g.closetStyle[slot], 300)}\n` : ''}Already in this section (do not repeat): ${have.join('; ') || 'nothing'}
+${slot !== 'char' && str(g.closetStyle?._all) ? `THE PLAYER'S STYLE FOR THEIR WHOLE CLOSET (follow closely): ${str(g.closetStyle._all, 300)}\n` : ''}${str(g.closetStyle?.[slot]) ? `STYLE CHOICES FROM THE PLAYER (follow these closely): ${str(g.closetStyle[slot], 300)}\n` : ''}Already in this section (do not repeat): ${have.join('; ') || 'nothing'}
 ${ADULT}
 Return JSON only: {"items":[{"name":"","color":"#000000"}]}`, Math.min(4000, 400 + want * 45));
             for (const x of (Array.isArray(obj.items) ? obj.items : []).slice(0, want)) {
