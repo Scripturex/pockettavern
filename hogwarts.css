@@ -491,3 +491,102 @@ button.gp-hog-row { cursor: pointer; }
 .gp-ww-closet .gp-cl-wearbar { position: sticky; bottom: 6px; display: flex; gap: 6px; margin-top: 10px; }
 .gp-ww-closet .gp-cl-wearbar .gp-cl-wear { position: static; flex: 1; margin: 0; width: auto; }
 .gp-ww-closet .gp-cl-wearbar .gp-cl-savebtn { flex-shrink: 0; width: auto; margin: 0; padding-left: 14px; padding-right: 14px; }
+
+/* Settings: image proxy, reference images, emoji packs, arrange apps (from Destani's Phone) */
+/* Settings → Image proxy and Arrange apps */
+#gp-phone .gp-imgproxy-form label { display: block; margin: 10px 0 2px; font-weight: 600; }
+#gp-phone .gp-imgproxy-form label input:not([type=checkbox]), #gp-phone .gp-imgproxy-form select { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
+#gp-phone .gp-imgproxy-form .gp-imgproxy-on { display: flex; gap: 8px; align-items: center; }
+#gp-phone .gp-imgproxy-form small { display: block; opacity: .7; margin-top: 4px; }
+#gp-phone .gp-imgproxy-row { display: flex; gap: 8px; margin-top: 14px; }
+#gp-phone .gp-imgproxy-row > * { flex: 1; }
+#gp-phone .gp-imgproxy-status { min-height: 1.2em; font-size: 13px; }
+#gp-phone .gp-arrange-tools { display: flex; gap: 8px; margin: 8px 0 10px; }
+#gp-phone .gp-arrange-tools > * { flex: 1; }
+#gp-phone .gp-arrange-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#gp-phone .gp-arrange-list li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px; background: var(--gp-glass, rgba(255,255,255,.07)); }
+#gp-phone .gp-arrange-list li.gp-arrange-page { background: none; padding: 6px 2px 0; font-size: 12px; font-weight: 700; opacity: .65; text-transform: uppercase; letter-spacing: .05em; }
+#gp-phone .gp-arrange-list li b { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gp-phone .gp-arrange-ic { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: #fff; flex-shrink: 0; }
+#gp-phone .gp-arrange-btns { display: flex; gap: 4px; }
+#gp-phone .gp-arrange-btns button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--gp-border-soft, rgba(255,255,255,.15)); background: rgba(0,0,0,.2); color: inherit; }
+#gp-phone .gp-arrange-btns button:disabled { opacity: .3; }
+/* Emoji packs */
+#gp-phone .gp-emoji-btn { flex: 0 0 auto; width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: inherit; opacity: .8; font-size: 18px; display: grid; place-items: center; padding: 0; }
+#gp-phone .gp-emoji-panel { position: absolute; left: 8px; right: 8px; z-index: 60; max-height: 46%; display: flex; flex-direction: column; border-radius: 18px; background: rgba(28,24,34,.97); color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.12); overflow: hidden; }
+#gp-phone .gp-emoji-tabs { display: flex; overflow-x: auto; gap: 2px; padding: 6px; border-bottom: 1px solid rgba(255,255,255,.1); flex-shrink: 0; scrollbar-width: none; }
+#gp-phone .gp-emoji-tabs button { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 52px; padding: 4px 6px; border: 0; border-radius: 10px; background: transparent; color: inherit; }
+#gp-phone .gp-emoji-tabs button span { font-size: 17px; white-space: nowrap; max-width: 60px; overflow: hidden; }
+#gp-phone .gp-emoji-tabs button small { font-size: 10px; opacity: .75; white-space: nowrap; }
+#gp-phone .gp-emoji-tabs button[aria-selected=true] { background: rgba(255,255,255,.16); }
+#gp-phone .gp-emoji-grid { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; overflow-y: auto; }
+#gp-phone .gp-emoji-grid button { position: relative; min-width: 40px; height: 40px; border: 0; border-radius: 10px; background: rgba(255,255,255,.05); color: inherit; font-size: 22px; padding: 0 6px; }
+#gp-phone .gp-emoji-grid button.wide { font-size: 14px; flex: 1 1 auto; }
+#gp-phone .gp-emoji-grid button i { position: absolute; top: -4px; right: -4px; width: 18px; height: 18px; border-radius: 50%; background: #c33; font: 700 12px/18px sans-serif; font-style: normal; }
+#gp-phone .gp-emoji-grid p { margin: 6px; opacity: .7; font-size: 13px; }
+#gp-phone .gp-emoji-add { display: flex; gap: 6px; padding: 0 8px 8px; }
+#gp-phone .gp-emoji-add input { flex: 1; min-width: 0; }
+/* Settings → Reference images */
+#gp-phone .gp-refs-tabs { display: flex; gap: 6px; margin: 8px 0; }
+#gp-phone .gp-refs-tabs button { flex: 1; padding: 8px; border-radius: 10px; border: 1px solid rgba(127,127,127,.3); background: transparent; color: inherit; font-weight: 600; }
+#gp-phone .gp-refs-tabs button[aria-selected=true] { background: rgba(127,127,127,.25); }
+#gp-phone .gp-refs-search { width: 100%; box-sizing: border-box; margin-bottom: 8px; }
+#gp-phone .gp-refs-list { display: flex; flex-direction: column; gap: 6px; }
+#gp-phone .gp-refs-row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; border: 0; background: rgba(127,127,127,.12); color: inherit; text-align: left; width: 100%; }
+#gp-phone .gp-refs-ava { width: 42px; height: 42px; border-radius: 50%; overflow: hidden; flex-shrink: 0; display: grid; place-items: center; background: rgba(127,127,127,.3); font-weight: 700; }
+#gp-phone .gp-refs-ava img, #gp-phone .gp-refs-thumbs img { width: 100%; height: 100%; object-fit: cover; }
+#gp-phone .gp-refs-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#gp-phone .gp-refs-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gp-phone .gp-refs-main small { font-size: 11px; opacity: .7; }
+#gp-phone .gp-refs-main em { font-style: normal; color: #6fd39b; font-weight: 700; }
+#gp-phone .gp-refs-thumbs { display: flex; }
+#gp-phone .gp-refs-thumbs img { width: 26px; height: 26px; border-radius: 6px; margin-left: -6px; border: 2px solid rgba(0,0,0,.4); }
+#gp-phone .gp-refs-empty { opacity: .7; font-size: 13px; text-align: center; padding: 10px; }
+#gp-phone .gp-refs-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 8px 0; }
+#gp-phone .gp-refs-grid .gp-refs-empty { grid-column: 1 / -1; }
+#gp-phone .gp-refs-pic { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: rgba(127,127,127,.2); }
+#gp-phone .gp-refs-pic img { width: 100%; height: 100%; object-fit: cover; }
+#gp-phone .gp-refs-pic em, #gp-phone .gp-refs-pic [data-main] { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 8px; font: 700 11px/18px sans-serif; font-style: normal; background: rgba(0,0,0,.6); color: #fff; border: 0; }
+#gp-phone .gp-refs-pic em { background: #e0457b; }
+#gp-phone .gp-refs-x { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0,0,0,.65); color: #fff; font-size: 17px; line-height: 26px; padding: 0; }
+#gp-phone .gp-refs-actions { display: flex; gap: 8px; margin: 8px 0; }
+#gp-phone .gp-refs-actions > * { flex: 1; }
+#gp-phone .gp-refs-edit label { display: block; margin-top: 8px; font-weight: 600; }
+#gp-phone .gp-refs-edit label small { font-weight: 400; opacity: .7; }
+#gp-phone .gp-refs-edit textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
+/* Image proxy: saved keys */
+#gp-phone .gp-imgkeys { margin: 12px 0 0; border: 1px solid rgba(127,127,127,.3); border-radius: 12px; padding: 8px 10px 10px; }
+#gp-phone .gp-imgkeys legend { font-weight: 700; padding: 0 4px; }
+#gp-phone .gp-imgkeys-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+#gp-phone .gp-imgkey { display: flex; gap: 6px; }
+#gp-phone .gp-imgkey > button:first-child { flex: 1; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(127,127,127,.3); background: transparent; color: inherit; text-align: left; }
+#gp-phone .gp-imgkey.on > button:first-child { border-color: #6fd39b; background: rgba(111,211,155,.12); }
+#gp-phone .gp-imgkey.on i { color: #6fd39b; }
+#gp-phone .gp-imgkey b { flex: 1; }
+#gp-phone .gp-imgkey small { margin: 0 !important; font-family: monospace; }
+#gp-phone .gp-imgkey-del { width: 36px; border-radius: 10px; border: 1px solid rgba(127,127,127,.3); background: transparent; color: inherit; font-size: 18px; }
+#gp-phone .gp-imgkeys-add { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+#gp-phone .gp-imgkeys-add input { width: 100%; box-sizing: border-box; }
+/* Bank → more accounts */
+#gp-phone .gp-wallet-section-title [data-acct-story] { font-size: 12px; }
+#gp-phone .gp-accts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+#gp-phone .gp-acct { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(127,127,127,.22); background: rgba(127,127,127,.08); color: inherit; text-align: left; cursor: pointer; }
+#gp-phone .gp-acct-ic { flex: 0 0 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(127,127,127,.18); }
+#gp-phone .gp-acct-ic.gp-acct-char { background: rgba(236,72,153,.22); }
+#gp-phone .gp-acct-ic.gp-acct-joint { background: rgba(139,92,246,.22); }
+#gp-phone .gp-acct-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#gp-phone .gp-acct-main small { opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gp-phone .gp-acct strong.is-negative, #gp-phone .gp-acct-sum strong.is-negative { color: #ef4444; }
+#gp-phone .gp-acct-add { padding: 9px; border-radius: 12px; border: 1px dashed rgba(127,127,127,.4); background: none; color: inherit; cursor: pointer; }
+#gp-phone .gp-acct-empty { margin: 0; opacity: .7; font-size: 13px; }
+#gp-phone .gp-acct-form label, #gp-phone .gp-acct-move label { display: block; margin: 8px 0; }
+#gp-phone .gp-acct-form input, #gp-phone .gp-acct-form select, #gp-phone .gp-acct-move input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
+#gp-phone .gp-acct-sum { display: flex; flex-direction: column; gap: 2px; }
+#gp-phone .gp-acct-sum strong { font-size: 26px; }
+#gp-phone .gp-acct-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+#gp-phone .gp-acct-btns button { flex: 1 1 45%; padding: 8px; border-radius: 10px; border: 1px solid rgba(127,127,127,.3); background: rgba(127,127,127,.1); color: inherit; cursor: pointer; }
+#gp-phone .gp-acct-btns .gp-acct-del { color: #ef4444; }
+#gp-phone .gp-acct-tx { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(127,127,127,.15); }
+#gp-phone .gp-acct-tx span { display: flex; flex-direction: column; }
+#gp-phone .gp-acct-tx small { opacity: .6; }
+#gp-phone .gp-acct-tx .is-income { color: #22c55e; }
