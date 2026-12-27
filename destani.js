@@ -763,7 +763,8 @@ Return JSON only: {"tea":""}`, 400);
 }
 
 // ---------- Closet ----------
-export const SLOTS = [['top', 'Tops', 'fa-shirt'], ['bottom', 'Bottoms', 'fa-person-dress'], ['dress', 'Dresses & sets', 'fa-person-dress'], ['outer', 'Jackets', 'fa-vest'], ['shoes', 'Shoes', 'fa-shoe-prints'], ['acc', 'Accessories', 'fa-gem']];
+export const SLOTS = [['top', 'Tops', 'fa-shirt', 'Hang all my tops'], ['bottom', 'Bottoms', 'fa-person-dress', 'Fold all my bottoms'], ['dress', 'Dresses & sets', 'fa-person-dress', 'Fill my dress rail'], ['outer', 'Jackets', 'fa-vest', 'Fill my coat rack'],
+    ['lingerie', 'Lingerie & sleepwear', 'fa-heart', 'Fill my lingerie drawer'], ['shoes', 'Shoes', 'fa-shoe-prints', 'Fill my shoe rack'], ['acc', 'Accessories', 'fa-gem', 'Fill my jewelry box']];
 const STARTER = [['Black lace corset top', 'top', '#111'], ['Oversized band tee', 'top', '#333'], ['White baby tee', 'top', '#eee'], ['Low-rise baggy jeans', 'bottom', '#5a7fa8'], ['Black mini skirt', 'bottom', '#111'], ['Plaid pleated skirt', 'bottom', '#7a2030'],
     ['Slip dress, deep red', 'dress', '#7a0f1e'], ['Leather jacket', 'outer', '#1b1b1b'], ['Faux-fur coat', 'outer', '#d9cfc2'], ['Platform boots', 'shoes', '#111'], ['Strappy heels', 'shoes', '#c0a060'], ['Silver chain + choker', 'acc', '#c0c0c8'], ['Rings on every finger', 'acc', '#d4af37']];
 export function closet() {
@@ -774,6 +775,7 @@ export function closet() {
 export function addCloset(name, slot, color) { name = str(name, 60); if (!name) throw new Error('Name the piece.'); dpStore().closet.push({ id: 'cl' + id8(), name, slot: SLOTS.some((x) => x[0] === slot) ? slot : 'top', color: /^#[0-9a-f]{3,6}$/i.test(color) ? color : '#888' }); saveMeta(); }
 // Purchases → closet. Anything wearable bought in Stores, the Shop app or the story lands here at once.
 const SLOT_WORDS = [
+    ['lingerie', /\b(lingerie|bra|bralette|panties|thong|briefs|knickers|underwear|boxers|garter|stockings|negligee|chemise|babydoll|teddy|nightie|nightgown|slip|pajamas?|pyjamas?|robe|bodysuit)\b/i],
     ['shoes', /\b(shoes?|boots?|heels?|sneakers?|trainers?|sandals?|loafers?|pumps?|flats|slippers?|mules?|stilettos?|platforms?|uggs?|cleats)\b/i],
     ['dress', /\b(dress(es)?|gown|romper|jumpsuit|bodysuit|catsuit|onesie|two.?piece|co.?ord|matching set|lingerie set|babydoll|teddy|swimsuit|bikini|one.?piece|pajama set|pyjamas?|pajamas?|costume|uniform|kimono|sundress)\b/i],
     ['outer', /\b(jacket|coat|blazer|hoodie|cardigan|parka|puffer|trench|vest|shacket|windbreaker|fur|shrug|bolero|zip.?up|cape|poncho)\b/i],
@@ -802,7 +804,7 @@ export function closetFromPurchase(name, { slot = '', hint = '', from = '', forc
     return item;
 }
 /** Closet → Fill closet: the AI builds a wardrobe from the persona and the story, one section at a time. */
-export async function fillCloset({ perSlot = 50, onProgress = null } = {}) {
+export async function fillCloset({ perSlot = 50, onProgress = null, only = '' } = {}) {
     const g = dpStore(), ctx = SillyTavern.getContext(); closet();
     let persona = '', scenario = '';
     try { const f = ctx.getCharacterCardFields?.() || {}; persona = str(f.persona || ctx.powerUserSettings?.persona_description, 1500); scenario = str(f.scenario, 600); } catch { /* fields are optional */ }
@@ -811,8 +813,9 @@ export async function fillCloset({ perSlot = 50, onProgress = null } = {}) {
     if (g.closet.length && g.closet.every((x) => starter.has(norm(x.name)))) g.closet = [];
     const story = storyBlock();
     let added = 0, failed = 0;
-    for (const [i, [slot, label]] of SLOTS.entries()) {
-        onProgress?.(`Filling ${label} (${i + 1}/${SLOTS.length})…`);
+    const todo = only ? SLOTS.filter((x) => x[0] === only) : SLOTS;
+    for (const [i, [slot, label]] of todo.entries()) {
+        onProgress?.(todo.length > 1 ? `Filling ${label} (${i + 1}/${todo.length})…` : `Filling ${label}…`);
         const have = g.closet.filter((x) => x.slot === slot).map((x) => x.name);
         const want = n - have.length; if (want <= 0) continue;
         try {
@@ -830,7 +833,7 @@ Return JSON only: {"items":[{"name":"","color":"#000000"}]}`, Math.min(4000, 400
                 added++;
             }
             saveMeta();
-        } catch (e) { failed++; if (failed >= 3 && !added) throw e; }
+        } catch (e) { failed++; if ((failed >= 3 || todo.length === 1) && !added) throw e; }
     }
     g.closetSeeded = true; saveMeta();
     return added;
@@ -940,7 +943,7 @@ export function dpInjectBlock() {
     const tag = (app, text) => { if (on(app)) lines.push(text); };
     tag('voicemail', 'VOICEMAIL: when a call to {{user}} goes unanswered, the caller may leave one: <!--tel:vm:{"from":"name","text":"what they say","seconds":20}-->');
     tag('cash', 'CASH APP: a character sending {{user}} money: <!--tel:cash:{"from":"name","amount":20,"note":"for pizza"}-->; requesting money: <!--tel:cash:{"from":"name","amount":20,"note":"","type":"request"}-->');
-    tag('closet', 'CLOSET: whenever {{user}} buys, is gifted or otherwise gets a piece of clothing, shoes, lingerie or an accessory in the story, add it: <!--tel:closet:{"name":"short item name with color","slot":"top|bottom|dress|outer|shoes|acc","from":"store or who gave it"}--> (one tag per piece; skip things that are not worn).');
+    tag('closet', 'CLOSET: whenever {{user}} buys, is gifted or otherwise gets a piece of clothing, shoes, lingerie or an accessory in the story, add it: <!--tel:closet:{"name":"short item name with color","slot":"top|bottom|dress|outer|lingerie|shoes|acc","from":"store or who gave it"}--> (one tag per piece; skip things that are not worn).');
     tag('stores', 'DELIVERIES: when an order from the phone moves along or arrives: <!--tel:delivery:{"store":"exact store name","status":"on the way|arrived","note":""}-->');
     tag('exfiles', 'EXES: when one of {{user}}\'s exes shows up, texts or posts: <!--tel:ex:{"name":"","note":"what happened"}-->');
     tag('findmy', 'FIND MY: when a character\'s location changes in a way {{user}} could see on Find My: <!--tel:loc:{"name":"","place":""}-->');
