@@ -19,7 +19,7 @@ import { openZip, classify, readEntry, readText, readJson, baseName, parseStChat
 import { checkForUpdate, hideUpdate, ORIGINAL_REPO } from './update.js';
 import { CHAT_STYLES, AVATAR_SHAPES, THEMES, COLOR_FIELDS, DEFAULT_APPEARANCE, paletteOf, applyAppearance, importThemeFile, exportTheme } from './theme.js';
 
-const VERSION = '1.12.1';
+const VERSION = '1.12.2';
 const DEFAULT_MAIN = "Write {{char}}'s next reply in a fictional chat between {{char}} and {{user}}. Write one reply only, in an immersive roleplay style. Stay in character. Never write {{user}}'s dialogue or actions.";
 
 function defaultSettings() {
@@ -649,7 +649,7 @@ function memorySheet() {
 /** Per-speaker avatar URLs as CSS variables, used by the portrait chat styles. */
 function avatarCss() {
   const rules = [];
-  const add = (id, src) => { const a = safeAvatar(src); if (a) rules.push(`.msg[data-sp="${id}"]{--av:url("${a}")}`); };
+  const add = (id, src) => { const a = pictureUrl(src); if (a) rules.push(`.msg[data-sp="${id}"]{--av:url("${a}")}`); };
   add('user', activePersona().avatar);
   if (S.group) groupMembers().forEach((c) => add(c.id, c.avatar)); else if (S.char) add(S.char.id, S.char.avatar);
   let el = document.getElementById('av-css');
@@ -1080,8 +1080,32 @@ function safeAvatar(src) {
   return typeof src === 'string' && /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(src) ? src : null;
 }
 
+// A stored picture is a long data: text, often over 1 MB. Putting that text into every
+// message made long chats run out of memory, so the page gets one short blob: address
+// per picture and all messages share it. The addresses last until the next screen.
+const pictureUrls = new Map(); // stored picture -> blob: address
+function pictureUrl(src) {
+  const known = pictureUrls.get(src);
+  if (known) return known;
+  const data = safeAvatar(src);
+  if (!data || data.length < 20000) return data;
+  try {
+    const comma = data.indexOf(',');
+    const bin = atob(data.slice(comma + 1));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: data.slice(5, data.indexOf(';')).toLowerCase() }));
+    pictureUrls.set(src, url);
+    return url;
+  } catch { return data; }
+}
+function dropPictureUrls() {
+  pictureUrls.forEach((url) => URL.revokeObjectURL(url));
+  pictureUrls.clear();
+}
+
 function avatarHtml(src, name, cls = 'av') {
-  src = safeAvatar(src);
+  src = pictureUrl(src);
   return src
     ? `<img class="${cls}" src="${esc(src)}" alt="">`
     : `<div class="${cls} av-fallback" style="--h:${hue(name)}">${esc((name || '?').trim()[0]?.toUpperCase() || '?')}</div>`;
@@ -1204,6 +1228,7 @@ const go = (hash) => {
 async function render() {
   const r = route();
   closeSheet();
+  dropPictureUrls();
   S.openActions = null;
   S.editing = null;
   document.documentElement.style.setProperty('--font', `${S.settings.ui.fontSize || 16}px`);
