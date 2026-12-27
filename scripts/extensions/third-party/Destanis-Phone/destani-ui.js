@@ -599,10 +599,23 @@ function renderCloset(screen, api, h) {
     const body = `${g.outfit ? `<div class="dp-card dp-wearing"><small>${ic('fa-shirt')} Wearing today</small><b>${esc(g.outfit.text)}</b></div>` : ''}
         <div class="dp-fill-row"><button type="button" class="dp-btn dp-fill-closet" data-do="fillcloset" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'fillcloset' ? ic('fa-spinner fa-spin') + ` <span data-fill-msg>${esc(ui.fillMsg || 'Filling your closet…')}</span>` : ic('fa-wand-magic-sparkles') + ' Fill closet from my persona & story'}</button>
             <label class="dp-fill-n"><span>Per section</span><select data-fill-n ${ui.busy ? 'disabled' : ''}>${[10, 25, 50].map((x) => `<option value="${x}" ${x === (g.fillPer || 50) ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
+        <label class="dp-cl-style dp-cl-style-all"><span>${ic('fa-palette')} Style choices for my whole closet</span><input data-cl-style="_all" maxlength="300" value="${esc(g.closetStyle?._all || '')}" placeholder="e.g. goth, pastel, Y2K, cozy oversized…" autocomplete="off"></label>
         <form class="dp-search" data-form="style"><span>${ic('fa-wand-magic-sparkles')}</span><input name="occ" placeholder="Style me for… date night, funeral, club" autocomplete="off"><button class="dp-btn dp-primary" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'style' ? ic('fa-spinner fa-spin') : 'Style'}</button></form>
-        ${ui.styleWhy ? `<div class="dp-card dp-news">${ic('fa-wand-magic-sparkles')} ${esc(ui.styleWhy)}</div>` : ''}
+        ${ui.styleWhy ? `<div class="dp-card dp-news">${ic('fa-wand-magic-sparkles')} ${esc(ui.styleWhy)}<div class="dp-row-btns">${btn(`${ic('fa-bookmark')} Save this look`, 'savestyled', '', 'dp-small')}</div></div>` : ''}
+        ${(() => {
+            const open = (ui.clOpen ||= new Set()), saved = D.savedOutfits(), looks = D.lookbooks();
+            const head = (key, label, n, extra = '') => `<div class="dp-sub dp-cl-head"><button type="button" class="dp-cl-toggle" data-do="toggleslot" data-arg="${key}" aria-expanded="${open.has(key)}">${ic(open.has(key) ? 'fa-chevron-down' : 'fa-chevron-right')} ${label}${n ? ` · ${n}` : ''}</button>${extra}</div>`;
+            const pieces = (arr) => `<div class="dp-of-pieces">${arr.map((p) => `<span><i class="dp-swatch" style="background:${esc(p.color || '#888')}"></i>${esc(p.name)}${p.isNew ? '<em class="dp-new">NEW</em>' : ''}</span>`).join('')}</div>`;
+            const byId = Object.fromEntries(items.map((x) => [x.id, x]));
+            return head('_saved', `${ic('fa-bookmark')} Saved outfits`, saved.length) + (!open.has('_saved') ? '' : `
+                <form class="dp-search dp-of-save" data-form="saveoutfit"><input name="name" maxlength="60" placeholder="Name the picked pieces (${ui.sel.size})… e.g. Date night" autocomplete="off"><button class="dp-btn dp-primary">${ic('fa-bookmark')} Save</button></form>
+                ${saved.length ? saved.map((o) => `<div class="dp-card dp-of"><b>${esc(o.name)}</b>${o.note ? `<small>${esc(o.note)}</small>` : ''}${pieces(o.items.map((id, i) => byId[id] ? { name: byId[id].name, color: byId[id].color } : { name: o.names[i] + ' (gone)', color: '#555' }))}<div class="dp-row-btns">${btn(`${ic('fa-shirt')} Wear`, 'wearsaved', o.id, 'dp-small dp-primary')}${btn(`${ic('fa-pen')} Pick`, 'picksaved', o.id, 'dp-small')}${btn(`${ic('fa-trash')}`, 'rmsaved', o.id, 'dp-small')}</div></div>`).join('') : '<div class="dp-empty-s">No saved outfits yet. Pick pieces and tap Save, or save a styled look.</div>'}`)
+            + head('_looks', `${ic('fa-book-open')} Look books`, looks.length) + (!open.has('_looks') ? '' : `
+                <form class="dp-search" data-form="lookbook"><span>${ic('fa-wand-magic-sparkles')}</span><input name="theme" maxlength="120" placeholder="Theme (optional)… soft girl, rock show, brunch" autocomplete="off"><button class="dp-btn dp-primary" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'looks' ? ic('fa-spinner fa-spin') : 'New looks'}</button></form>
+                ${looks.length ? looks.map((l) => `<div class="dp-card dp-of dp-look"><b>${esc(l.title)}</b>${l.vibe ? `<small>${esc(l.vibe)}</small>` : ''}${pieces(l.pieces)}<div class="dp-row-btns">${btn(`${ic('fa-shirt')} Wear`, 'wearlook', l.id, 'dp-small dp-primary')}${btn(`${ic('fa-bookmark')} Save`, 'savelook', l.id, 'dp-small')}${btn(`${ic('fa-trash')}`, 'rmlook', l.id, 'dp-small')}</div></div>`).join('') : '<div class="dp-empty-s">Tap New looks and the AI styles outfits for what is happening in your story. NEW pieces get added to your closet when you wear or save a look.</div>'}`);
+        })()}
         ${D.SLOTS.map(([slot, label0, , fill0]) => { const label = D.slotText(label0), fillLabel = D.slotText(fill0); const list = items.filter((x) => x.slot === slot); const fb = `<button type="button" class="dp-fill-slot" data-do="fillslot" data-arg="${slot}" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'fill:' + slot ? ic('fa-spinner fa-spin') + ' Filling…' : ic('fa-wand-magic-sparkles') + ' ' + fillLabel}</button>`; const open = (ui.clOpen ||= new Set()).has(slot); return `<div class="dp-sub dp-cl-head"><button type="button" class="dp-cl-toggle" data-do="toggleslot" data-arg="${slot}" aria-expanded="${open}">${ic(open ? 'fa-chevron-down' : 'fa-chevron-right')} ${label}${list.length ? ` · ${list.length}` : ''}</button>${fb}</div>` + (!open ? '' : `<label class="dp-cl-style"><span>${ic('fa-palette')} Style choices</span><input data-cl-style="${slot}" maxlength="300" value="${esc(g.closetStyle?.[slot] || '')}" placeholder="e.g. goth, pastel, Y2K, cozy oversized…" autocomplete="off"></label>`) + (!list.length || !open ? '' : `<div class="dp-closet">${list.map((x) => `<button type="button" class="dp-cloth ${ui.sel.has(x.id) ? 'on' : ''}" data-do="sel" data-arg="${x.id}"><span class="dp-swatch" style="background:${esc(x.color)}"></span><span>${esc(x.name)}${x.isNew ? '<em class="dp-new">NEW</em>' : ''}${x.from ? `<small class="dp-from">${esc(x.from)}</small>` : ''}</span><i data-do="rm" data-arg="${x.id}" title="Remove">${ic('fa-xmark')}</i></button>`).join('')}</div>`); }).join('')}
-        <div class="dp-stickybar">${btn(`${ic('fa-check')} Wear this (${ui.sel.size})`, 'wear', '', 'dp-primary dp-wide')}</div>
+        <div class="dp-stickybar dp-wear-bar">${btn(`${ic('fa-check')} Wear this (${ui.sel.size})`, 'wear', '', 'dp-primary dp-wide')}${btn(`${ic('fa-bookmark')} Save`, 'saveoutfit', '', 'dp-save-of')}</div>
         <div class="dp-sub">Add to closet</div><form class="dp-card dp-form" data-form="add"><input name="name" placeholder="e.g. Black velvet corset" required><div class="dp-2col"><select name="slot">${D.SLOTS.map(([id, n]) => `<option value="${id}">${esc(D.slotText(n))}</option>`).join('')}</select><input type="color" name="color" value="#222222"></div><button class="dp-btn dp-wide">${ic('fa-plus')} Add</button></form>`;
     h.do.sel = (id, el) => {
         if (el.closest('[data-do="rm"]')) return;
@@ -611,6 +624,17 @@ function renderCloset(screen, api, h) {
         api.render();
     };
     h.do.rm = (id) => { ui.sel.delete(id); act(api, () => D.removeCloset(id)); };
+    const after = (ids) => { ui.sel = new Set(ids); api.changed(); };
+    h.do.saveoutfit = () => act(api, () => D.saveOutfit('', [...ui.sel]), 'Outfit saved', 'fa-bookmark');
+    h.form.saveoutfit = (d) => act(api, () => D.saveOutfit(d.name, [...ui.sel]), 'Outfit saved', 'fa-bookmark');
+    h.do.savestyled = () => act(api, () => { D.saveOutfit(ui.styleOcc ? `Styled: ${ui.styleOcc}` : 'Styled look', [...ui.sel], ui.styleWhy); ui.styleWhy = ''; (ui.clOpen ||= new Set()).add('_saved'); }, 'Look saved', 'fa-bookmark');
+    h.do.wearsaved = (id) => { try { after(D.wearSaved(id)); api.toast('Outfit on. People will notice.', 'fa-shirt'); } catch (e) { api.toast(e.message, 'fa-circle-exclamation'); } };
+    h.do.picksaved = (id) => { const o = D.savedOutfits().find((x) => x.id === id); if (o) { ui.sel = new Set(o.items); api.render(); api.toast('Pieces picked. Change them, then Wear or Save.', 'fa-pen'); } };
+    h.do.rmsaved = (id) => act(api, () => D.removeOutfit(id));
+    h.form.lookbook = (d) => busy(api, 'looks', async () => { const n = await D.generateLookbook(d.theme); api.toast(`${n} new looks`, 'fa-book-open'); });
+    h.do.wearlook = (id) => { try { after(D.wearLook(id)); api.toast('Look on. New pieces were added to your closet.', 'fa-shirt'); } catch (e) { api.toast(e.message, 'fa-circle-exclamation'); } };
+    h.do.savelook = (id) => act(api, () => D.saveLook(id), 'Look saved to your outfits', 'fa-bookmark');
+    h.do.rmlook = (id) => act(api, () => D.removeLook(id));
     h.do.wear = () => act(api, () => D.wearOutfit([...ui.sel]), 'Outfit on. People will notice.', 'fa-shirt');
     h.form.add = (d) => act(api, () => D.addCloset(d.name, d.slot, d.color), 'Added', 'fa-plus');
     h.do.toggleslot = (slot) => { const o = (ui.clOpen ||= new Set()); o.has(slot) ? o.delete(slot) : o.add(slot); api.render(); };
@@ -626,7 +650,7 @@ function renderCloset(screen, api, h) {
     });
     setTimeout(() => document.querySelectorAll('#gp-phone [data-cl-style]').forEach((inp) => { inp.onchange = inp.onblur = () => D.setClosetStyle(inp.dataset.clStyle, inp.value); }), 0);
     setTimeout(() => { const sel = document.querySelector('#gp-phone [data-fill-n]'); if (sel) sel.onchange = () => { g.fillPer = Number(sel.value); D.saveDp(); }; }, 0);
-    h.form.style = (d) => busy(api, 'style', async () => { const r = await D.styleMe(d.occ); ui.sel = new Set(r.ids); ui.styleWhy = r.why; });
+    h.form.style = (d) => busy(api, 'style', async () => { ui.styleOcc = String(d.occ || '').trim().slice(0, 40); const r = await D.styleMe(d.occ); ui.sel = new Set(r.ids); ui.styleWhy = r.why; });
     return shell(screen, 'closet', body);
 }
 
