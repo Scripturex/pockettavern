@@ -2769,8 +2769,9 @@ async function probeImageExt(folder, allowIndexFallback) {
 export function phoneImageCfg() {
     const p = getSettings().phoneImage;
     if (!p || !p.enabled) return null;
-    const endpoint = String(p.endpoint || '').trim().replace(/\/+$/, '').replace(/\/v1(?:beta)?$/i, '');
-    const cfg = { endpoint, apiKey: String(p.apiKey || '').trim(), model: String(p.model || '').trim(), apiType: ['gemini', 'chat'].includes(p.apiType) ? p.apiType : 'openai', phoneProxy: true };
+    const google = p.apiType === 'google';
+    const endpoint = (String(p.endpoint || '').trim() || (google ? 'https://generativelanguage.googleapis.com' : '')).replace(/\/+$/, '').replace(/\/v1(?:beta)?$/i, '');
+    const cfg = { endpoint, apiKey: String(p.apiKey || '').trim(), model: String(p.model || '').trim() || (google ? 'gemini-2.5-flash-image' : ''), apiType: google ? 'gemini' : ['gemini', 'chat'].includes(p.apiType) ? p.apiType : 'openai', phoneProxy: true };
     return cfg.endpoint && cfg.apiKey && cfg.model ? cfg : null;
 }
 async function loadImageExt() {
@@ -3629,9 +3630,11 @@ async function _generateViaBuiltin(post, { prompt, wantChar, isUserPost, scene =
         const pathModel = String(model).includes('/') ? String(model).slice(String(model).indexOf('/') + 1) : String(model);
         const parts = refs.map(r => ({ inlineData: { mimeType: 'image/png', data: r } }));
         parts.push({ text: fullPrompt });
+        // Google's own API (an AI Studio key, "AIza…") wants the key in x-goog-api-key; proxies want Bearer
+        const googleKey = /googleapis\.com/i.test(endpoint) || /^AIza/.test(String(imgCfg.apiKey || ''));
         const resp = await fetch(`${endpoint}/v1beta/models/${encodeURIComponent(pathModel)}:generateContent`, {
             method: 'POST',
-            headers: { 'Authorization': `Bearer ${imgCfg.apiKey}`, 'Content-Type': 'application/json' },
+            headers: googleKey ? { 'x-goog-api-key': imgCfg.apiKey, 'Content-Type': 'application/json' } : { 'Authorization': `Bearer ${imgCfg.apiKey}`, 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 contents: [{ role: 'user', parts }],
                 generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: aspect } },
