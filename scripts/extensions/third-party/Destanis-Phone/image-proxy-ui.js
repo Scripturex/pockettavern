@@ -7,7 +7,7 @@ import { openPhoneSheet, closePhoneSheet } from './phone-modal.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TYPES = [
-    ['google', 'Google AI Studio key', 'Your own Gemini key from aistudio.google.com (starts with AIza). The URL fills itself in.'],
+    ['google', 'Google AI Studio key', 'Your own Gemini key from Google (starts with AIza or AQ.). The URL fills itself in.'],
     ['openai', 'OpenAI-style images', 'Proxies with /v1/images/generations (gpt-image, DALL·E, Flux…)'],
     ['chat', 'Chat model that draws', 'OpenRouter and similar: /v1/chat/completions with an image model (Gemini image, GPT image…)'],
     ['gemini', 'Gemini (Google style)', 'Proxies with /v1beta/models/…:generateContent'],
@@ -66,14 +66,15 @@ export function openImageProxy(host, api) {
     form.elements.apiType.onchange = typeChanged;
     drawKeys();
     // Pasting an AI Studio key picks the Google type for you
-    form.elements.apiKey.addEventListener('input', () => { if (/^AIza/.test(form.elements.apiKey.value.trim()) && form.elements.apiType.value !== 'google') { form.elements.apiType.value = 'google'; typeChanged(); } });
+    form.elements.apiKey.addEventListener('input', () => { if (/^(AIza|AQ\.)/.test(form.elements.apiKey.value.trim()) && form.elements.apiType.value !== 'google') { form.elements.apiType.value = 'google'; typeChanged(); } });
     shade.querySelector('[data-check]').onclick = async () => {
         const v = read(); if (!v.endpoint || !v.apiKey) { status.textContent = 'Fill in the URL and key first.'; return; }
         status.textContent = 'Checking…';
         try {
             const base = v.endpoint.replace(/\/+$/, '').replace(/\/v1(?:beta)?$/i, '');
-            const google = v.apiType === 'google' || /googleapis\.com/i.test(base) || /^AIza/.test(v.apiKey);
+            const google = v.apiType === 'google' || /googleapis\.com/i.test(base) || /^(AIza|AQ\.)/.test(v.apiKey);
             const r = await fetch(google || v.apiType === 'gemini' ? `${base}/v1beta/models` : `${base}/v1/models`, { headers: google ? { 'x-goog-api-key': v.apiKey } : { Authorization: `Bearer ${v.apiKey}` } });
+            if (!r.ok && google && /^AQ\./.test(v.apiKey)) { status.textContent = 'Google didn’t list models for this key. That can be normal for this newer kind of key (Vertex AI). Tap Save and try making a picture; the phone tries Vertex too.'; return; }
             if (!r.ok) throw new Error(r.status === 400 || r.status === 403 ? `Google said ${r.status}: the key looks wrong or has no access. Copy it again from AI Studio.` : `The proxy said ${r.status}. Check the URL and key.`);
             const j = await r.json().catch(() => ({}));
             const ids = (j.data || j.models || []).map((m) => String(m.id || m.name || '').replace(/^models\//, '')).filter(Boolean);

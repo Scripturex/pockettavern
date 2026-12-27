@@ -3667,16 +3667,18 @@ async function _generateViaBuiltin(post, { prompt, wantChar, isUserPost, scene =
         const parts = refs.map(r => ({ inlineData: { mimeType: 'image/png', data: r } }));
         parts.push({ text: fullPrompt });
         // Google's own API (an AI Studio key, "AIza…") wants the key in x-goog-api-key; proxies want Bearer
-        const googleKey = /googleapis\.com/i.test(endpoint) || /^AIza/.test(String(imgCfg.apiKey || ''));
-        const resp = await fetch(`${endpoint}/v1beta/models/${encodeURIComponent(pathModel)}:generateContent`, {
-            method: 'POST',
-            headers: googleKey ? { 'x-goog-api-key': imgCfg.apiKey, 'Content-Type': 'application/json' } : { 'Authorization': `Bearer ${imgCfg.apiKey}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                contents: [{ role: 'user', parts }],
-                generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: aspect } },
-            }),
-            signal,
+        const googleKey = /googleapis\.com/i.test(endpoint) || /^(AIza|AQ\.)/.test(String(imgCfg.apiKey || ''));
+        const geminiBody = JSON.stringify({
+            contents: [{ role: 'user', parts }],
+            generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: aspect } },
         });
+        const headers = googleKey ? { 'x-goog-api-key': imgCfg.apiKey, 'Content-Type': 'application/json' } : { 'Authorization': `Bearer ${imgCfg.apiKey}`, 'Content-Type': 'application/json' };
+        let resp = await fetch(`${endpoint}/v1beta/models/${encodeURIComponent(pathModel)}:generateContent`, { method: 'POST', headers, body: geminiBody, signal });
+        // Newer Google keys ("AQ.…", Vertex AI express) may be refused by the Gemini API: try Vertex with the same request
+        if (!resp.ok && [400, 401, 403, 404].includes(resp.status) && /^AQ\./.test(String(imgCfg.apiKey || '')) && /generativelanguage\.googleapis\.com/i.test(endpoint)) {
+            const vertex = await fetch(`https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(pathModel)}:generateContent`, { method: 'POST', headers, body: geminiBody, signal }).catch(() => null);
+            if (vertex?.ok) resp = vertex;
+        }
         if (!resp.ok) throw new Error(`Gemini ${resp.status}: ${(await resp.text()).slice(0, 150)}`);
         const j = await resp.json();
         const ps = j?.candidates?.[0]?.content?.parts || [];
