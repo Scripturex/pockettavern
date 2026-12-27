@@ -1085,6 +1085,11 @@ function parseRealDate(sd) {
     return null;
 }
 
+/** 12-hour clock text: 7:05 PM (ampm=false gives 7:05, for the status bar and big clocks). */
+export function clock12(h, m, ampm = true) {
+    h = Number(h) || 0; m = Number(m) || 0;
+    return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')}${ampm ? (h < 12 ? ' AM' : ' PM') : ''}`;
+}
 export function fmtTime(date) {
     if (!date) return '';
     // date уже в RP-шкале (через parseMsgDate → realToRpDate),
@@ -1097,9 +1102,9 @@ export function fmtTime(date) {
         && date.getMonth() === now.getMonth()
         && date.getDate() === now.getDate();
     if (sameDay) {
-        return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+        return clock12(date.getHours(), date.getMinutes());
     }
-    return `${String(date.getDate()).padStart(2, '0')}.${String(date.getMonth() + 1).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+    return `${date.getMonth() + 1}/${date.getDate()} ${clock12(date.getHours(), date.getMinutes())}`;
 }
 
 // ── RP-дата/время: из ЛЮБОГО источника ──
