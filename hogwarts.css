@@ -556,3 +556,7 @@ button.gp-hog-row { cursor: pointer; }
 .gp-ww-closet .gp-cl-x { position: absolute; top: 6px; right: 6px; opacity: .6; font-size: 12px; padding: 2px; }
 .gp-ww-closet .gp-cl-wear { position: sticky; bottom: 6px; width: 100%; margin-top: 10px; }
 .gp-ww-closet .gp-cl-style { margin-bottom: 6px; }
+.gp-ww-closet .gp-cl-fillrow { display: flex; gap: 8px; align-items: stretch; margin: 4px 0 10px; }
+.gp-ww-closet .gp-cl-fillrow .gp-cl-fill { flex: 1; margin: 0; width: auto; }
+.gp-ww-closet .gp-cl-n { display: flex; flex-direction: column; gap: 2px; font-size: 10px; opacity: .85; }
+.gp-ww-closet .gp-cl-n select { font-size: 14px; }
