@@ -597,7 +597,8 @@ function renderCloset(screen, api, h) {
     if (items.some((x) => x.isNew)) setTimeout(() => { let c = false; for (const x of D.closet()) if (x.isNew && Date.now() - (x.at || 0) > 5000) { delete x.isNew; c = true; } if (c) D.saveDp(); }, 6000);
     if (!ui.sel.size && g.outfit?.items?.length) g.outfit.items.forEach((i) => ui.sel.add(i));
     const body = `${g.outfit ? `<div class="dp-card dp-wearing"><small>${ic('fa-shirt')} Wearing today</small><b>${esc(g.outfit.text)}</b></div>` : ''}
-        <button type="button" class="dp-btn dp-wide dp-fill-closet" data-do="fillcloset" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'fillcloset' ? ic('fa-spinner fa-spin') + ' Filling your closet…' : ic('fa-wand-magic-sparkles') + ' Fill closet from my persona & story'}</button>
+        <div class="dp-fill-row"><button type="button" class="dp-btn dp-fill-closet" data-do="fillcloset" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'fillcloset' ? ic('fa-spinner fa-spin') + ` <span data-fill-msg>${esc(ui.fillMsg || 'Filling your closet…')}</span>` : ic('fa-wand-magic-sparkles') + ' Fill closet from my persona & story'}</button>
+            <label class="dp-fill-n"><span>Per section</span><select data-fill-n ${ui.busy ? 'disabled' : ''}>${[10, 25, 50].map((x) => `<option value="${x}" ${x === (g.fillPer || 50) ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
         <form class="dp-search" data-form="style"><span>${ic('fa-wand-magic-sparkles')}</span><input name="occ" placeholder="Style me for… date night, funeral, club" autocomplete="off"><button class="dp-btn dp-primary" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'style' ? ic('fa-spinner fa-spin') : 'Style'}</button></form>
         ${ui.styleWhy ? `<div class="dp-card dp-news">${ic('fa-wand-magic-sparkles')} ${esc(ui.styleWhy)}</div>` : ''}
         ${D.SLOTS.map(([slot, label]) => { const list = items.filter((x) => x.slot === slot); return list.length ? `<div class="dp-sub">${label}</div><div class="dp-closet">${list.map((x) => `<button type="button" class="dp-cloth ${ui.sel.has(x.id) ? 'on' : ''}" data-do="sel" data-arg="${x.id}"><span class="dp-swatch" style="background:${esc(x.color)}"></span><span>${esc(x.name)}${x.isNew ? '<em class="dp-new">NEW</em>' : ''}${x.from ? `<small class="dp-from">${esc(x.from)}</small>` : ''}</span><i data-do="rm" data-arg="${x.id}" title="Remove">${ic('fa-xmark')}</i></button>`).join('')}</div>` : ''; }).join('')}
@@ -607,7 +608,12 @@ function renderCloset(screen, api, h) {
     h.do.rm = (id) => { ui.sel.delete(id); act(api, () => D.removeCloset(id)); };
     h.do.wear = () => act(api, () => D.wearOutfit([...ui.sel]), 'Outfit on. People will notice.', 'fa-shirt');
     h.form.add = (d) => act(api, () => D.addCloset(d.name, d.slot, d.color), 'Added', 'fa-plus');
-    h.do.fillcloset = () => busy(api, 'fillcloset', async () => { const n = await D.fillCloset(); api.toast(n ? `Added ${n} pieces to your closet` : 'Nothing new to add', 'fa-shirt'); });
+    h.do.fillcloset = () => busy(api, 'fillcloset', async () => {
+        ui.fillMsg = '';
+        const n = await D.fillCloset({ perSlot: g.fillPer || 50, onProgress: (m) => { ui.fillMsg = m; const el = document.querySelector('#gp-phone [data-fill-msg]'); if (el) el.textContent = m; } });
+        api.toast(n ? `Added ${n} pieces to your closet` : 'Nothing new to add', 'fa-shirt');
+    });
+    setTimeout(() => { const sel = document.querySelector('#gp-phone [data-fill-n]'); if (sel) sel.onchange = () => { g.fillPer = Number(sel.value); D.saveDp(); }; }, 0);
     h.form.style = (d) => busy(api, 'style', async () => { const r = await D.styleMe(d.occ); ui.sel = new Set(r.ids); ui.styleWhy = r.why; });
     return shell(screen, 'closet', body);
 }

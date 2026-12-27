@@ -909,3 +909,7 @@
 #gp-phone .gp-imgkeys-add { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
 #gp-phone .gp-imgkeys-add input { width: 100%; box-sizing: border-box; }
 #gp-phone .dp-fill-closet { margin-bottom: 10px; }
+#gp-phone .dp-fill-row { display: flex; gap: 8px; align-items: stretch; margin-bottom: 10px; }
+#gp-phone .dp-fill-row .dp-fill-closet { flex: 1; margin: 0; }
+#gp-phone .dp-fill-n { display: flex; flex-direction: column; font-size: 10px; opacity: .85; gap: 2px; }
+#gp-phone .dp-fill-n select { font-size: 14px; }
