@@ -40,12 +40,12 @@ export function maybeAutoBank(api) {
 export function openBankSetup(host, api) {
     harvestBankTags();
     const b = getBank(), owner = getMeta();
-    const shade = openPhoneSheet(host, 'Set up from story', `<div class="gp-group-composer gp-bank-setup">
+    const shade = openPhoneSheet(host, 'Fill my bank', `<div class="gp-group-composer gp-bank-setup">
         <p>Reads the scenario, the character bios and your persona, then fills in your balance, pay, bills and a few recent purchases for this roleplay.</p>
         ${b.job ? `<p><b>Income:</b> ${esc(b.job)}${b.payday ? ` · ${esc(b.payday.label)} on day ${b.payday.day}` : ''}</p>` : ''}
         ${b.storySetup?.reason ? `<p><small>${esc(b.storySetup.reason)}</small></p>` : ''}
         <label class="gp-imgproxy-on"><input type="checkbox" data-auto ${getSettings().bankAutoSetup === false ? '' : 'checked'}> Set up new chats by itself</label>
-        <button type="button" class="gp-save-preset gp-primary" data-go>Set up from story</button>
+        <button type="button" class="gp-save-preset gp-primary" data-go>Fill my bank</button>
         <p data-status role="status"></p></div>`);
     const status = shade.querySelector('[data-status]'), go = shade.querySelector('[data-go]');
     shade.querySelector('[data-auto]').onchange = (e) => { getSettings().bankAutoSetup = e.target.checked; saveSettingsDebounced(); };
