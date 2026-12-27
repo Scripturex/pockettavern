@@ -168,8 +168,39 @@ export function setThemeShadowCss(css) {
   }
 }
 
-/** Render sanitized HTML into a host element's shadow root. */
+// Things a reader can open or tick inside a message: dropdowns (<details>), and the
+// hidden checkboxes some boards use for tabs and folds.
+const FOLDS = 'details, input[type="checkbox"], input[type="radio"]';
+
+/** Was this click on something inside a message that opens, folds or ticks by itself? */
+export function isFoldClick(e) {
+  const el = e.composedPath && e.composedPath()[0];
+  if (!el || !el.closest || !(el.getRootNode() instanceof ShadowRoot)) return false;
+  return !!el.closest('summary, label, input[type="checkbox"], input[type="radio"]');
+}
+
+/** Which dropdowns in a message are open, so a redraw can put them back. */
+export function foldState(host) {
+  const root = host.shadowRoot;
+  return root ? [...root.querySelectorAll(FOLDS)].map((el) => (el.tagName === 'DETAILS' ? el.open : el.checked)) : [];
+}
+export function restoreFolds(host, state) {
+  if (!state || !state.length) return;
+  host.shadowRoot.querySelectorAll(FOLDS).forEach((el, i) => {
+    if (i >= state.length) return;
+    const key = el.tagName === 'DETAILS' ? 'open' : 'checked';
+    if (el[key] !== state[i]) el[key] = state[i];
+  });
+}
+
+/** Render sanitized HTML into a host element's shadow root, keeping opened dropdowns open. */
 export function renderInto(host, html) {
+  const folds = foldState(host);
+  draw(host, html);
+  restoreFolds(host, folds);
+}
+
+function draw(host, html) {
   const root = host.shadowRoot || host.attachShadow({ mode: 'open' });
   if (canAdopt) {
     if (!shared) setThemeShadowCss(themeShadowCss);

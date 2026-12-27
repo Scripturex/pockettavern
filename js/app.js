@@ -10,15 +10,17 @@ import { evaluateMacros } from './macros.js';
 import { normalizeBook, normalizeEntry, exportBook, POSITIONS, LOGIC, activateWorldInfo } from './worldinfo.js';
 import { applyRegex, parseRegexFile, normalizeScript, runScript as runRegexScript, regexFromString, PLACEMENT, PLACEMENT_LABELS } from './regex.js';
 import { importSTPreset, exportSTPreset, isSTPreset, MARKER_LABELS, AUTO_SLOTS } from './preset.js';
-import { formatMessage, renderInto, setThemeShadowCss, setExternalMedia } from './render.js';
+import { formatMessage, renderInto, setThemeShadowCss, setExternalMedia, isFoldClick, foldState, restoreFolds } from './render.js';
 import { runScript, COMMANDS } from './stscript.js';
 import { DEFAULT_ENHANCE_SETTINGS, ENHANCE_TOGGLES, buildEnhancementPrompt, buildRawEnhancement, migrateEnhanceSettings, normalizeGeneratedText, DEFAULT_SUMMARIZE_SETTINGS } from './enhance.js';
 import * as MEM from './memory.js';
+import { cachedThumb, showThumbs, dropThumb } from './thumbs.js';
 import { openZip, classify, readEntry, readText, readJson, baseName, parseStChat } from './stimport.js';
 import * as ST from './st-bridge.js';
+import { checkForUpdate, hideUpdate, ORIGINAL_REPO } from './update.js';
 import { CHAT_STYLES, AVATAR_SHAPES, THEMES, COLOR_FIELDS, DEFAULT_APPEARANCE, paletteOf, applyAppearance, importThemeFile, exportTheme } from './theme.js';
 
-const VERSION = '1.12.0';
+const VERSION = '1.12.3';
 const DEFAULT_MAIN = "Write {{char}}'s next reply in a fictional chat between {{char}} and {{user}}. Write one reply only, in an immersive roleplay style. Stay in character. Never write {{user}}'s dialogue or actions.";
 
 function defaultSettings() {
@@ -81,6 +83,7 @@ const isStandalone = matchMedia('(display-mode: standalone)').matches || navigat
 
 // Android/Chrome: keep the browser's install prompt so the home screen can offer an Install button.
 let installPrompt = null;
+let updateInfo = null; // { local, latest } when a newer PocketTavern is out (copies only)
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   installPrompt = e;
@@ -648,7 +651,7 @@ function memorySheet() {
 /** Per-speaker avatar URLs as CSS variables, used by the portrait chat styles. */
 function avatarCss() {
   const rules = [];
-  const add = (id, src) => { const a = safeAvatar(src); if (a) rules.push(`.msg[data-sp="${id}"]{--av:url("${a}")}`); };
+  const add = (id, src) => { const a = pictureUrl(src); if (a) rules.push(`.msg[data-sp="${id}"]{--av:url("${a}")}`); };
   add('user', activePersona().avatar);
   if (S.group) groupMembers().forEach((c) => add(c.id, c.avatar)); else if (S.char) add(S.char.id, S.char.avatar);
   let el = document.getElementById('av-css');
@@ -1079,11 +1082,42 @@ function safeAvatar(src) {
   return typeof src === 'string' && /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(src) ? src : null;
 }
 
+// A stored picture is a long data: text, often over 1 MB. Putting that text into every
+// message made long chats run out of memory, so the page gets one short blob: address
+// per picture and all messages share it. The addresses last until the next screen.
+const pictureUrls = new Map(); // stored picture -> blob: address
+function pictureUrl(src) {
+  const known = pictureUrls.get(src);
+  if (known) return known;
+  const data = safeAvatar(src);
+  if (!data || data.length < 20000) return data;
+  try {
+    const comma = data.indexOf(',');
+    const bin = atob(data.slice(comma + 1));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: data.slice(5, data.indexOf(';')).toLowerCase() }));
+    pictureUrls.set(src, url);
+    return url;
+  } catch { return data; }
+}
+function dropPictureUrls() {
+  pictureUrls.forEach((url) => URL.revokeObjectURL(url));
+  pictureUrls.clear();
+}
+
 function avatarHtml(src, name, cls = 'av') {
-  src = safeAvatar(src);
+  src = pictureUrl(src);
   return src
     ? `<img class="${cls}" src="${esc(src)}" alt="">`
     : `<div class="${cls} av-fallback" style="--h:${hue(name)}">${esc((name || '?').trim()[0]?.toUpperCase() || '?')}</div>`;
+}
+
+/** Picture for lists: takes a record from db.charList(); showThumbs() fills it in when it's on screen. */
+function thumbHtml(c, cls = 'av') {
+  const url = cachedThumb(c);
+  if (url || !c.avatarSig) return avatarHtml(url, c.name, cls);
+  return avatarHtml(null, c.name, cls).replace('<div ', () => `<div data-thumb="${esc(c.id)}" data-sig="${esc(c.avatarSig)}" data-cls="${cls}" `);
 }
 
 function timeAgo(ts) {
@@ -1197,6 +1231,7 @@ async function render() {
   const r = route();
   await ST.flushPending();
   closeSheet();
+  dropPictureUrls();
   S.openActions = null;
   S.editing = null;
   document.documentElement.style.setProperty('--font', `${S.settings.ui.fontSize || 16}px`);
@@ -1245,7 +1280,7 @@ const lib = () => S.settings.library || (S.settings.library = { sort: 'recent', 
 const SORTS = { recent: 'Recent chats', name: 'Name A–Z', added: 'Newest added' };
 
 async function renderHome() {
-  const chars = await db.getAll('characters');
+  const chars = await db.charList();
   const conn = activeConn();
   const L = lib();
   const q = (S.homeQuery || '').trim().toLowerCase();
@@ -1287,6 +1322,7 @@ async function renderHome() {
       ${isIOS && !isStandalone ? `<div class="banner">Install: tap <b>Share</b> ${ICONS.share} then <b>Add to Home Screen</b> for the full-screen app.</div>` : ''}
       ${!isIOS && !isStandalone && installPrompt ? `<button class="banner" data-action="install-app">Install: tap here to add <b>PocketTavern</b> to your home screen as a full-screen app.</button>` : ''}
       ${isAndroid && !isStandalone && !installPrompt ? `<div class="banner">Install: open the browser menu <b>⋮</b> and tap <b>Add to Home screen</b> (or <b>Install app</b>) for the full-screen app.</div>` : ''}
+      ${updateInfo ? `<div class="banner update"><b>A newer PocketTavern is out.</b> This copy is behind the original. If it's your fork on GitHub, open it and tap <b>Sync fork</b>, or ask whoever runs it. <a href="${ORIGINAL_REPO}/commits/main" target="_blank" rel="noopener">See what changed</a> <button class="update-hide" data-action="update-hide" aria-label="Hide this notice">Hide</button></div>` : ''}
       ${!connReady(conn) ? `<button class="banner warn" data-action="go" data-to="#/settings/connection">No API connection yet — tap to set up OpenRouter, Claude or another API.</button>` : ''}
       ${all.length ? `
         <input class="search" type="search" placeholder="Search characters, tags, creators" value="${esc(S.homeQuery || '')}" data-input="home-search">
@@ -1301,7 +1337,7 @@ async function renderHome() {
       <div class="char-list">
         ${list.map((c) => `
           <div class="char-item" role="button" tabindex="0" data-action="go" data-to="#/chat/${c.id}">
-            ${c.isGroup ? groupAvatarHtml(c.membersList, 'lg') : avatarHtml(c.avatar, c.name, 'av lg')}
+            ${c.isGroup ? groupAvatarHtml(c.membersList, 'lg', thumbHtml) : thumbHtml(c, 'av lg')}
             <div class="ci-text">
               <div class="ci-name">${esc(c.name)}${c.isGroup ? ' <span class="badge">group</span>' : ''}</div>
               <div class="ci-desc">${esc(c.isGroup ? c.membersList.map((m) => m.name).join(', ') : macros(c.creator_notes || c.description, { char: c.name, user: activePersona().name }).replace(/\s+/g, ' ').slice(0, 140))}</div>
@@ -1325,10 +1361,11 @@ async function renderHome() {
           </div>
         </div>` : ''}
     </main>`;
+  showThumbs(app, safeAvatar);
 }
 
 function tagsSheet() {
-  db.getAll('characters').then((chars) => {
+  db.charList().then((chars) => {
     const counts = new Map();
     for (const c of [...chars, ...S.groups]) for (const t of c.tags || []) counts.set(t, (counts.get(t) || 0) + 1);
     const folders = lib().folders || [];
@@ -1344,10 +1381,9 @@ function tagsSheet() {
 }
 
 async function retag(from, to) {
-  for (const c of await db.getAll('characters')) {
+  for (const c of await db.charList()) {
     if (!(c.tags || []).includes(from)) continue;
-    c.tags = [...new Set(c.tags.map((t) => (t === from ? to : t)).filter(Boolean))];
-    await db.put('characters', c);
+    await db.update(c.id, { tags: [...new Set(c.tags.map((t) => (t === from ? to : t)).filter(Boolean))] });
   }
   let g = false;
   for (const x of S.groups) if ((x.tags || []).includes(from)) { x.tags = [...new Set(x.tags.map((t) => (t === from ? to : t)).filter(Boolean))]; g = true; }
@@ -1384,7 +1420,7 @@ async function searchChats(query, chatId) {
   const q = query.trim().toLowerCase();
   if (q.length < 2) { box.innerHTML = '<p class="muted">Type at least two letters.</p>'; return; }
   const chats = chatId ? [await db.get('chats', chatId)].filter(Boolean) : await db.getAll('chats');
-  const chars = new Map((await db.getAll('characters')).map((c) => [c.id, c]));
+  const chars = new Map((await db.charList()).map((c) => [c.id, c]));
   const groups = new Map(S.groups.map((g) => [g.id, g]));
   const hits = [];
   for (const chat of chats) {
@@ -1960,7 +1996,7 @@ async function importStZip(file) {
     if (wiS.world_info_max_recursion_steps != null) P.wi_max_recursion = Number(wiS.world_info_max_recursion_steps) || 0;
 
     // Characters
-    const existing = await db.getAll('characters');
+    const existing = (await db.charList()).map((c) => ({ ...c })); // no pictures: save changes with db.update
     const charByFile = new Map(existing.filter((c) => c.fileName).map((c) => [c.fileName.toLowerCase(), c]));
     const charLore = new Map((wiCfg.charLore || []).map((x) => [lower(x.name), x.extraBooks || []]));
     // ST tags: settings.tags [{id, name, folder_type}] + tag_map { "Card.png": [ids] }
@@ -1987,7 +2023,7 @@ async function importStZip(file) {
         if (stTags.length) c.tags = [...new Set([...(c.tags || []), ...stTags])];
         if (card.extensions && (card.extensions.fav === true || card.extensions.fav === 'true')) c.fav = true;
         await db.put('characters', c);
-        charByFile.set(base.toLowerCase(), c);
+        charByFile.set(base.toLowerCase(), { ...c, avatar: undefined });
         done.chars++;
       } catch (err) { log.push(`${e.rel}: ${err.message}`); }
     }
@@ -2035,7 +2071,7 @@ async function importStZip(file) {
         if (md.note_prompt) chat.authorsNote = { text: md.note_prompt, depth: Number(md.note_depth ?? 4), role: ['system', 'user', 'assistant'][Number(md.note_role) || 0] };
         if (md.variables && typeof md.variables === 'object') chat.vars = { ...md.variables };
         await db.put('chats', chat);
-        if (!c.lastChatAt || to > c.lastChatAt) { c.lastChatAt = to; c.lastChatId = chat.id; await db.put('characters', c); }
+        if (!c.lastChatAt || to > c.lastChatAt) { c.lastChatAt = to; c.lastChatId = chat.id; await db.update(c.id, { lastChatAt: to, lastChatId: chat.id }); }
         titles.get(c.id).add(title);
         done.chats++;
       } catch (err) { log.push(`${e.rel}: ${err.message}`); }
@@ -2103,7 +2139,7 @@ async function importStZip(file) {
         for (const link of Array.isArray(d.connections) ? d.connections : []) {
           if (link && link.type === 'character') {
             const c = charByFile.get(lower(link.id));
-            if (c) { c.personaId = p.id; await db.put('characters', c); }
+            if (c) { c.personaId = p.id; await db.update(c.id, { personaId: p.id }); }
           }
         }
         S.settings.personas.push(p);
@@ -2222,16 +2258,16 @@ async function importStZip(file) {
   }
 }
 
-function groupAvatarHtml(members, size = 'lg') {
+function groupAvatarHtml(members, size = 'lg', picture = (c, cls) => avatarHtml(c.avatar, c.name, cls)) {
   const ms = members.slice(0, 4);
   if (!ms.length) return `<div class="av ${size} av-fallback" style="--h:260">G</div>`;
-  return `<div class="av ${size} group-av n${ms.length}">${ms.map((c) => avatarHtml(c.avatar, c.name, 'gav')).join('')}</div>`;
+  return `<div class="av ${size} group-av n${ms.length}">${ms.map((c) => picture(c, 'gav')).join('')}</div>`;
 }
 
 const GROUP_STRATEGIES = { natural: 'Natural (mentions + talkativeness)', list: 'List (everyone, in order)', manual: 'Manual (you pick who speaks)' };
 
 async function renderGroupEditor(id) {
-  const chars = (await db.getAll('characters')).sort((a, b) => a.name.localeCompare(b.name));
+  const chars = (await db.charList()).sort((a, b) => a.name.localeCompare(b.name));
   let g;
   if (S.groupDraft && (S.groupDraft.id === id || (id === 'new' && S.groupDraft.isNew))) g = S.groupDraft;
   else if (id === 'new') g = { id: db.uid(), name: '', members: [], muted: [], strategy: 'natural', mode: 'swap', scenario: '', isNew: true };
@@ -2256,7 +2292,7 @@ async function renderGroupEditor(id) {
         ${ordered.map((c) => {
           const on = inGroup.has(c.id);
           return `<div class="list-row">
-            <label class="check grow"><input type="checkbox" data-g-member="${c.id}" ${on ? 'checked' : ''}> ${avatarHtml(c.avatar, c.name, 'av sm')} ${esc(c.name)}</label>
+            <label class="check grow"><input type="checkbox" data-g-member="${c.id}" ${on ? 'checked' : ''}> ${thumbHtml(c, 'av sm')} ${esc(c.name)}</label>
             ${on ? `<button class="btn sm" data-action="g-up" data-id="${c.id}" aria-label="Move up">↑</button>
               <label class="check small"><input type="checkbox" data-g-mute="${c.id}" ${(g.muted || []).includes(c.id) ? 'checked' : ''}> mute</label>` : ''}
           </div>`;
@@ -2273,6 +2309,7 @@ async function renderGroupEditor(id) {
       ${g.isNew ? '' : `<button class="btn danger block" data-action="group-delete">${ICONS.trash} Delete group</button>`}
       <div class="bottom-space"></div>
     </main>`;
+  showThumbs(app, safeAvatar);
 }
 
 function collectGroupDraft() {
@@ -2566,10 +2603,13 @@ function renderMessages(scrollBottom = false) {
   const lc = liveContinuity(S.chat);
   S.liveAuditId = lc ? lc.msg.id : null;
   avatarCss();
+  const foldKey = (el) => `${el.dataset.mid}:${el.closest('.msg').getAttribute('swipeid')}`;
+  const folds = new Map([...box.querySelectorAll('.text[data-mid]')].map((el) => [foldKey(el), foldState(el)]));
   box.innerHTML = msgs.length
     ? msgs.map((m, i) => msgHtml(m, i === msgs.length - 1)).join('')
     : `<div class="empty muted">Say hello to ${esc(S.char.name)}.</div>`;
   hydrateMessages(box);
+  box.querySelectorAll('.text[data-mid]').forEach((el) => restoreFolds(el, folds.get(foldKey(el))));
   const eb = $('#edit-box');
   if (eb) autosize(eb);
   const again = anchorId && box.querySelector(`.msg[data-id="${CSS.escape(anchorId)}"]`);
@@ -4259,7 +4299,7 @@ async function importBackup() {
     const fileNewer = fileTime > (S.settings.savedAt || 0);
     const stamp = (x) => Math.max(x.updatedAt || 0, x.lastChatAt || 0);
     const n = { chars: 0, chats: 0, lists: 0 };
-    const localChars = new Map((await db.getAll('characters')).map((c) => [c.id, c]));
+    const localChars = new Map((await db.charList()).map((c) => [c.id, c]));
     for (const c of data.characters) {
       const mine = localChars.get(c.id);
       if (!mine || stamp(c) > stamp(mine)) { await db.put('characters', c); n.chars++; }
@@ -4354,6 +4394,11 @@ const actions = {
     if (!p) return;
     installPrompt = null;
     try { p.prompt(); await p.userChoice; } catch { /* ignore */ }
+    render();
+  },
+  'update-hide': () => {
+    if (updateInfo) hideUpdate(updateInfo.latest);
+    updateInfo = null;
     render();
   },
   'close-sheet': closeSheet,
@@ -4811,6 +4856,7 @@ const actions = {
     const chats = await db.byIndex('chats', 'charId', S.draft.id);
     for (const c of chats) await db.del('chats', c.id);
     await db.del('characters', S.draft.id);
+    dropThumb(S.draft.id).catch(() => {});
     S.draft = null;
     go('#/');
   },
@@ -5015,6 +5061,8 @@ const actions = {
 
 document.addEventListener('click', (e) => {
   if (e.target.closest('textarea, input, select, summary')) return;
+  // Inside message HTML e.target is only the message itself; let its dropdowns work.
+  if (isFoldClick(e)) return;
   const el = e.target.closest('[data-action]');
   if (!el || el.disabled) return;
   const fn = actions[el.dataset.action];
@@ -5486,6 +5534,10 @@ async function boot() {
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW registration failed', e));
   }
+  checkForUpdate().then((info) => {
+    updateInfo = info;
+    if (info && route().name === 'home' && !document.querySelector('.sheet-wrap')) render();
+  });
 }
 
 boot();
