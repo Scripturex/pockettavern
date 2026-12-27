@@ -9,8 +9,28 @@ import { hash32, str, norm, chatMessages, storyName, parseJsonObject, recentStor
 import { logSocialToChat } from './social.js';
 
 export const CLOSET_APPS = ['closet'];
-export const SLOTS = [['robes', 'Robes & uniform', 'fa-hat-wizard', 'Hang all my robes'], ['top', 'Tops & jumpers', 'fa-shirt', 'Hang all my shirts'], ['bottom', 'Bottoms', 'fa-person-dress', 'Fold all my bottoms'], ['dress', 'Dresses & dress robes', 'fa-person-dress', 'Fill my dress rail'],
-    ['outer', 'Cloaks & coats', 'fa-vest', 'Fill my cloak pegs'], ['sleep', 'Pyjamas & socks', 'fa-moon', 'Fill my pyjama drawer'], ['shoes', 'Shoes & boots', 'fa-shoe-prints', 'Fill my shoe rack'], ['acc', 'Scarves, hats & jewellery', 'fa-gem', 'Fill my jewellery box']];
+export const GROWN = false; // grown-up phone: has a lingerie drawer (false on the Hogwarts phone)
+export const SLOTS = [
+    ['robes', 'Robes & uniform', 'fa-hat-wizard', 'Hang all my robes', 'school or work robes, house uniform pieces, Quidditch robes, work robes for their job'],
+    ['top', 'Tops', 'fa-shirt', 'Hang all my shirts', 't-shirts, cropped tops, blouses, shirts, jumpers, knit sweaters, tanks'],
+    ['bottom', 'Bottoms', 'fa-person-dress', 'Fold all my bottoms', 'skirts, shorts, pants, jeans, trousers'],
+    ['dress', 'Full body', 'fa-person-dress', 'Fill my dress rail', 'dress robes, evening gowns, dresses, rompers, jumpsuits, track suits'],
+    ['outer', 'Outerwear', 'fa-vest', 'Fill my cloak pegs', 'cloaks, travelling cloaks, capes, jackets, coats, cardigans'],
+    ['char', "{{char}}'s clothes", 'fa-shirt', "Raid {{char}}'s wardrobe", "{{char}}'s own clothes that {{user}} can borrow, steal and wear: their jumpers, house scarf, shirts, hoodies, Quidditch jersey, robes, matching their style and size from their description"],
+    ['merch', 'Band & tour merch', 'fa-guitar', 'Fill my merch drawer', 'band tees, hoodies, beanies and tour merch named after tours with the city or year: wizarding bands (The Weird Sisters, Celestina Warbeck, The Hobgoblins, Kappa Kappa) and, where it fits, real Muggle bands to their taste (e.g. Sleep Token, Pierce the Veil); Quidditch team jerseys and scarves fit here too'],
+    ...(GROWN ? [['lingerie', 'Lingerie & sleepwear', 'fa-heart', 'Fill my lingerie drawer', 'bras, knickers, lingerie sets, stockings, slips, nightgowns, silk dressing gowns, pyjamas']]
+        : [['sleep', 'Pyjamas & socks', 'fa-moon', 'Fill my pyjama drawer', 'pyjamas, nightshirts, dressing gowns, slippers, cosy and novelty socks']]),
+    ['shoes', 'Shoes & boots', 'fa-shoe-prints', 'Fill my shoe rack', 'school shoes, dragonhide boots, heels, trainers, flats, slippers'],
+    ['jewel', 'Jewellery box', 'fa-gem', 'Fill my jewellery box', 'necklaces, lockets, rings, bracelets, earrings, brooches, watches, charmed jewellery and matching sets'],
+    ['acc', 'Accessories', 'fa-bag-shopping', 'Fill my accessory drawer', 'house scarves, hats, gloves, bags, satchels, belts, hair ribbons and clips, glasses (no jewellery)'],
+    ['scent', 'Perfumes', 'fa-spray-can-sparkles', 'Fill my perfume shelf', 'perfumes and colognes, some enchanted (e.g. one that smells like Amortentia to others), each named with its main notes'],
+];
+export function charName() { try { return str(SillyTavern.getContext().name2, 40); } catch { return ''; } }
+/** Section text with {{char}} / {{user}} filled in. */
+export function slotText(t) { return String(t || '').replace(/\{\{char\}\}/g, charName() || 'Their').replace(/\{\{user\}\}/g, storyName()); }
+const JEWEL_RE = /\b(necklace|choker|chain|rings?|bracelet|bangle|anklet|earrings?|studs|hoops|pendant|locket|brooch|piercing|jewel(le)?ry|watch|tiara|diamonds?|pearls?)\b/i;
+const SCENT_RE = /\b(perfume|parfum|eau de|cologne|body mist|fragrance|scent)\b/i;
+const MERCH_RE = /\b(merch|band tee|tour|weird sisters|celestina|hobgoblins|kappa kappa|jersey|harpies|cannons|tornados|magpies|puddlemere|wasps|sleep token|pierce the veil|bring me the horizon|my chemical romance)\b/i;
 const ADULT = 'Everyone involved in anything flirty or sexual is an adult. Anyone under 18 is never part of sexual or flirty content.';
 const id8 = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -22,21 +42,31 @@ export function closetStore() {
     if (!c.seen || typeof c.seen !== 'object') c.seen = {};
     return c;
 }
-export const closet = () => closetStore().items;
+export function closet() {
+    const c = closetStore();
+    if (!c.v2) { for (const x of c.items) { if (x.slot === 'acc' && JEWEL_RE.test(x.name)) x.slot = 'jewel'; if (!SLOTS.some((s) => s[0] === x.slot)) x.slot = closetSlotFor(x.name) || 'acc'; } c.v2 = true; saveMeta(); }
+    return c.items;
+}
+export function setClosetStyle(slot, text) { const c = closetStore(); c.style = { ...(c.style || {}), [slot]: str(text, 300) }; saveMeta(); }
 
 const SLOT_WORDS = [
-    ['sleep', /\b(pyjamas?|pajamas?|nightgown|nightie|nightshirt|dressing gown|bathrobe|socks|slipper socks|onesie)\b/i],
+    ['scent', SCENT_RE],
+    ['jewel', JEWEL_RE],
+    [GROWN ? 'lingerie' : 'sleep', GROWN ? /\b(lingerie|bra|bralette|knickers|panties|thong|stockings|garter|negligee|chemise|slip|nightgown|nightie|pyjamas?|pajamas?|dressing gown|bathrobe)\b/i : /\b(pyjamas?|pajamas?|nightgown|nightie|nightshirt|dressing gown|bathrobe|socks|slipper socks|onesie)\b/i],
     ['robes', /\b(robes?|uniform|school robe|quidditch robes|house robes)\b/i],
     ['shoes', /\b(shoes?|boots?|heels?|sneakers?|trainers?|sandals?|loafers?|slippers?|mary janes|brogues|flats)\b/i],
-    ['dress', /\b(dress(es)?|gown|dress robes|ball ?gown|jumpsuit|romper|two.?piece|set)\b/i],
+    ['dress', /\b(dress(es)?|gown|dress robes|ball ?gown|jumpsuit|romper|track ?suit|two.?piece|set)\b/i],
     ['outer', /\b(cloak|cape|coat|jacket|blazer|cardigan|hoodie|parka|trench|shawl|mantle|travelling cloak)\b/i],
     ['bottom', /\b(trousers|jeans|pants|skirt|shorts|leggings|tights|stockings|kilt)\b/i],
     ['acc', /\b(scarf|hat|beanie|beret|gloves?|mittens|necklace|pendant|ring|bracelet|earrings?|brooch|tie|bow|ribbon|headband|tiara|bag|satchel|purse|watch|glasses|locket|hair ?clip|belt|socks|badge|pin)\b/i],
     ['top', /\b(top|blouse|shirt|tee|t-?shirt|jumper|sweater|pullover|vest|tank|camisole|corset|turtleneck|polo|crop)\b/i],
 ];
-const NOT_WEARABLE = /\b(wand|broom|potion|book|quill|parchment|ink|cauldron|owl|toad|cat|sweets?|chocolate|frog|butterbeer|ticket|candle|perfume|toy|pet)\b/i;
+const NOT_WEARABLE = /\b(wand|broom|potion|book|quill|parchment|ink|cauldron|owl|toad|cat|sweets?|chocolate|frog|butterbeer|ticket|candle|toy|pet)\b/i;
 export function closetSlotFor(name, hint = '') {
+    const text = `${name} ${hint}`;
+    if (MERCH_RE.test(text) && /\b(tee|t-?shirt|shirt|hoodie|jumper|sweatshirt|long ?sleeve|beanie|cap|hat|scarf|jersey|patch|jacket|merch)\b/i.test(text)) return 'merch';
     if (NOT_WEARABLE.test(name)) return null;
+    const cn = charName(); if (cn && new RegExp(`\\b${cn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[’']s\\b`, 'i').test(text)) return 'char';
     for (const [slot, re] of SLOT_WORDS) if (re.test(`${name} ${hint}`)) return slot;
     return null;
 }
@@ -67,7 +97,8 @@ export function closetFromPurchase(name, { slot = '', hint = '', from = '', forc
 export function wearOutfit(ids) {
     const items = closet().filter((x) => ids.includes(x.id));
     if (!items.length) throw new Error('Pick something to wear.');
-    const text = items.map((x) => x.name).join(', ');
+    const scent = items.find((x) => x.slot === 'scent'), worn = items.filter((x) => x.slot !== 'scent');
+    const text = worn.map((x) => x.name).join(', ') + (scent ? `${worn.length ? '; ' : ''}scent of the day: ${scent.name}` : '');
     closetStore().outfit = { items: ids, text, chatLength: chatMessages().length, at: Date.now() };
     saveMeta();
     logSocialToChat(`${storyName()} gets dressed: ${text}. Characters may notice and react to the outfit.`);
@@ -86,7 +117,7 @@ function personaText() {
 export async function styleMe(occasion) {
     const list = closet().map((x) => `${x.id}: ${x.name} (${x.slot})`).join('\n');
     if (!list) throw new Error('Your closet is empty. Tap Fill closet first.');
-    const obj = await ask(`You are a stylist charm in a wizarding-world phone. Build ${storyName()} one outfit for "${str(occasion, 80) || 'today'}" using ONLY these closet pieces, and say why in one fun line. Consider the setting and weather in the story.
+    const obj = await ask(`You are a stylist charm in a wizarding-world phone. Build ${storyName()} one outfit for "${str(occasion, 80) || 'today'}" using ONLY these closet pieces (at most one perfume as the scent of the day) — closet pieces, and say why in one fun line. Consider the setting and weather in the story.
 ${list}
 RECENT STORY:
 ${recentStory(8) || '(the story has just started)'}
@@ -102,17 +133,18 @@ export async function fillCloset({ perSlot = 50, onProgress = null, only = '' } 
     const n = Math.max(5, Math.min(50, Number(perSlot) || 50)), story = recentStory(10) || '(the story has just started)';
     let added = 0, failed = 0;
     const todo = only ? SLOTS.filter((x) => x[0] === only) : SLOTS;
-    for (const [i, [slot, label]] of todo.entries()) {
+    for (const [i, [slot, label0, , , what]] of todo.entries()) {
+        const label = slotText(label0);
         onProgress?.(todo.length > 1 ? `Filling ${label} (${i + 1}/${todo.length})…` : `Filling ${label}…`);
         const have = c.items.filter((x) => x.slot === slot).map((x) => x.name);
         const want = n - have.length; if (want <= 0) continue;
         try {
-            const obj = await ask(`You are the closet app on ${storyName()}'s phone in an ongoing Harry Potter–world roleplay. List ${want} different pieces for the "${label}" section of their wardrobe that they would really own, matching their persona, style, house, age, job, budget and the era, plus anything the story shows them wearing or buying. Mix wizarding and Muggle pieces where it fits, and vary them: everyday, school or work, cozy, going out, special occasion.
+            const obj = await ask(`You are the closet app on ${storyName()}'s phone in an ongoing Harry Potter–world roleplay. List ${want} different pieces for the "${label}" section (${slotText(what)}) of their wardrobe that they would really own, matching their persona, style, house, age, job, budget and the era, plus anything the story shows them wearing or buying. Mix wizarding and Muggle pieces where it fits, and vary them: everyday, school or work, cozy, going out, special occasion.
 Give each a short specific name with the color (e.g. "Emerald silk dress robes") and a hex color.
 PERSONA: ${persona || '(none given)'}
 ${scenario ? `SCENARIO: ${scenario}\n` : ''}RECENT STORY:
 ${story}
-Already in this section (do not repeat): ${have.join('; ') || 'nothing'}
+${str(c.style?.[slot]) ? `STYLE CHOICES FROM THE PLAYER (follow these closely): ${str(c.style[slot], 300)}\n` : ''}Already in this section (do not repeat): ${have.join('; ') || 'nothing'}
 ${ADULT}
 Return JSON only: {"items":[{"name":"","color":"#000000"}]}`, Math.min(4000, 400 + want * 45));
             for (const x of (Array.isArray(obj.items) ? obj.items : []).slice(0, want)) {
@@ -150,7 +182,7 @@ export function closetSync(silent = false) {
 
 export function closetInjectBlock() {
     if (!isPhoneAppInstalled('closet')) return '';
-    const c = closetStore(), lines = ['CLOSET: whenever {{user}} buys, is gifted or otherwise gets a piece of clothing, robes, shoes or an accessory in the story, add it: <!--tel:closet:{"name":"short item name with color","slot":"robes|top|bottom|dress|outer|sleep|shoes|acc","from":"shop or who gave it"}--> (one tag per piece; skip things that are not worn).'];
+    const c = closetStore(), lines = [`CLOSET: whenever {{user}} buys, is gifted or otherwise gets a piece of clothing, robes, shoes or an accessory in the story, add it: <!--tel:closet:{"name":"short item name with color","slot":"robes|top|bottom|dress|outer|char|merch|${GROWN ? 'lingerie' : 'sleep'}|shoes|jewel|acc|scent","from":"shop or who gave it"}--> (one tag per piece; slot char = something of {{char}}’s that {{user}} takes or borrows; skip things that are not worn).`];
     if (c.outfit && chatMessages().length - c.outfit.chatLength < 40) lines.push(`{{user}} is wearing: ${c.outfit.text}.`);
     return lines.join('\n');
 }
