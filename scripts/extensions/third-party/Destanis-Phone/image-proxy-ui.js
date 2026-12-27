@@ -7,6 +7,7 @@ import { openPhoneSheet, closePhoneSheet } from './phone-modal.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TYPES = [
+    ['google', 'Google AI Studio key', 'Your own Gemini key from aistudio.google.com (starts with AIza). The URL fills itself in.'],
     ['openai', 'OpenAI-style images', 'Proxies with /v1/images/generations (gpt-image, DALL·E, Flux…)'],
     ['chat', 'Chat model that draws', 'OpenRouter and similar: /v1/chat/completions with an image model (Gemini image, GPT image…)'],
     ['gemini', 'Gemini (Google style)', 'Proxies with /v1beta/models/…:generateContent'],
@@ -29,15 +30,25 @@ export function openImageProxy(host, api) {
         <div class="gp-imgproxy-row"><button type="button" class="gp-save-preset" data-check>Check connection</button><button class="gp-save-preset gp-primary">Save</button></div>
         <p data-status class="gp-imgproxy-status" role="status"></p></form>`);
     const form = shade.querySelector('form'), status = shade.querySelector('[data-status]');
-    const read = () => ({ enabled: form.elements.enabled.checked, apiType: form.elements.apiType.value, endpoint: form.elements.endpoint.value.trim(), apiKey: form.elements.apiKey.value.trim(), model: form.elements.model.value.trim() });
-    form.elements.apiType.onchange = () => { shade.querySelector('[data-type-hint]').textContent = TYPES.find((t) => t[0] === form.elements.apiType.value)?.[2] || ''; };
+    const GOOGLE_URL = 'https://generativelanguage.googleapis.com';
+    const read = () => { const v = { enabled: form.elements.enabled.checked, apiType: form.elements.apiType.value, endpoint: form.elements.endpoint.value.trim(), apiKey: form.elements.apiKey.value.trim(), model: form.elements.model.value.trim() };
+        if (v.apiType === 'google') { v.endpoint ||= GOOGLE_URL; v.model ||= 'gemini-2.5-flash-image'; } return v; };
+    const typeChanged = () => {
+        const t = form.elements.apiType.value; shade.querySelector('[data-type-hint]').textContent = TYPES.find((x) => x[0] === t)?.[2] || '';
+        if (t === 'google') { if (!form.elements.endpoint.value.trim()) form.elements.endpoint.value = GOOGLE_URL; if (!form.elements.model.value.trim()) form.elements.model.value = 'gemini-2.5-flash-image'; form.elements.apiKey.placeholder = 'AIza…'; }
+        else if (form.elements.endpoint.value.trim() === GOOGLE_URL) form.elements.endpoint.value = '';
+    };
+    form.elements.apiType.onchange = typeChanged;
+    // Pasting an AI Studio key picks the Google type for you
+    form.elements.apiKey.addEventListener('input', () => { if (/^AIza/.test(form.elements.apiKey.value.trim()) && form.elements.apiType.value !== 'google') { form.elements.apiType.value = 'google'; typeChanged(); } });
     shade.querySelector('[data-check]').onclick = async () => {
         const v = read(); if (!v.endpoint || !v.apiKey) { status.textContent = 'Fill in the URL and key first.'; return; }
         status.textContent = 'Checking…';
         try {
             const base = v.endpoint.replace(/\/+$/, '').replace(/\/v1(?:beta)?$/i, '');
-            const r = await fetch(v.apiType === 'gemini' ? `${base}/v1beta/models` : `${base}/v1/models`, { headers: { Authorization: `Bearer ${v.apiKey}`, 'x-goog-api-key': v.apiKey } });
-            if (!r.ok) throw new Error(`The proxy said ${r.status}. Check the URL and key.`);
+            const google = v.apiType === 'google' || /googleapis\.com/i.test(base) || /^AIza/.test(v.apiKey);
+            const r = await fetch(google || v.apiType === 'gemini' ? `${base}/v1beta/models` : `${base}/v1/models`, { headers: google ? { 'x-goog-api-key': v.apiKey } : { Authorization: `Bearer ${v.apiKey}` } });
+            if (!r.ok) throw new Error(r.status === 400 || r.status === 403 ? `Google said ${r.status}: the key looks wrong or has no access. Copy it again from AI Studio.` : `The proxy said ${r.status}. Check the URL and key.`);
             const j = await r.json().catch(() => ({}));
             const ids = (j.data || j.models || []).map((m) => String(m.id || m.name || '').replace(/^models\//, '')).filter(Boolean);
             const imgIds = ids.filter((id) => /image|dall|flux|sdxl|diffusion|imagen|banana|seedream|recraft/i.test(id));
