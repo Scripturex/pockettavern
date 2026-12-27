@@ -330,6 +330,8 @@ export function getContext() {
     getCharacterCardFields: () => cardFields(),
     // PocketTavern only: make a photo with the app's own image generator (Settings → Extensions → Image generation).
     pocketTavernImage: host.generateImage ? (description, options) => host.generateImage(description, options) : undefined,
+    // PocketTavern only: every character and persona ({characters, personas}: [{key, name, avatar}]).
+    pocketTavernRoster: host.roster ? () => host.roster() : undefined,
     getWorldInfoPrompt: (messages, maxContext, isDryRun, scanData) => host.worldInfo(messages, scanData),
     generateRaw, generateRawData, generateQuietPrompt,
     setExtensionPrompt,

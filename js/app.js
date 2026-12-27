@@ -5368,6 +5368,11 @@ function connectStBridge() {
     getGroup: () => (S.group && S.chat && S.chat.groupId === S.group.id ? S.group : null),
     getMembers: () => groupMembers(),
     getPersona: () => activePersona(),
+    // Every character and persona, for extensions that let you set things per person (the phone's reference images)
+    roster: async () => ({
+      characters: (await db.getAll('characters')).map((c) => ({ key: c.id, name: c.name || 'Character', avatar: c.avatar || '' })),
+      personas: S.settings.personas.map((p) => ({ key: p.id, name: p.name || 'Persona', avatar: p.avatar || '' })),
+    }),
     getPreset: () => S.settings.preset,
     isChatCompletion: () => !isTextConn(),
     saveChat: (chat) => saveChat(chat),
