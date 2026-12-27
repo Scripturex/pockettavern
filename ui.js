@@ -21,6 +21,7 @@ import { clearPhoneNotifications } from './phone-notifications.js';
 import { parsePhoneJson, normalizePhoneSpaces, normalizePhoneTextNodes } from './phone-text.js';
 import { renderPhoneSettings, parkPhoneSettings } from './phone-settings.js';
 import { openImageProxy } from './image-proxy-ui.js';
+import { openFillApps } from './fill-apps.js';
 import { openRefImages } from './ref-images.js';
 import { openBankSetup, maybeAutoBank } from './bank-autofill.js';
 import { installEmojiButtons } from './emoji-packs.js';
@@ -914,7 +915,7 @@ export function render() {
     else if (currentScreen === 'mystream') renderMyStream(screen);
     else if (currentScreen === 'notes') renderNotes(screen);
     else if (currentScreen === 'calendar') renderPlans(screen);
-    else if (currentScreen === 'settings') renderPhoneSettings(screen,{changed:()=>{updatePhoneInjection();render();},home:()=>goto('home'),appstore:()=>goto('appstore'),appearance:()=>goto('appearance'),lock:()=>editLockAppearance(screen,{render,toast}),values:()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection}),chats:()=>editThreadAppearance(screen,null,{render,toast},{scope:'all'}),imageProxy:()=>openImageProxy(screen,{render,toast}),refImages:()=>openRefImages(screen,{render,toast}),arrange:()=>openArrangeApps(screen,{changed:()=>{}},openPhoneSheet,closePhoneSheet)});
+    else if (currentScreen === 'settings') renderPhoneSettings(screen,{changed:()=>{updatePhoneInjection();render();},home:()=>goto('home'),appstore:()=>goto('appstore'),appearance:()=>goto('appearance'),lock:()=>editLockAppearance(screen,{render,toast}),values:()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection}),chats:()=>editThreadAppearance(screen,null,{render,toast},{scope:'all'}),fillApps:()=>openFillApps(screen,{render,toast,changed:()=>{updatePhoneInjection();}}),imageProxy:()=>openImageProxy(screen,{render,toast}),refImages:()=>openRefImages(screen,{render,toast}),arrange:()=>openArrangeApps(screen,{changed:()=>{}},openPhoneSheet,closePhoneSheet)});
     else if (currentScreen === 'appearance') renderAppearance(screen);
     else if (DP_APPS.includes(currentScreen)) renderDpApp(screen, currentScreen, { home: () => goto('home'), open: goto, render, toast, changed: () => { updatePhoneInjection(); updateFabBadge(); render(); } });
     else renderHome(screen);
