@@ -10,7 +10,7 @@ import { evaluateMacros } from './macros.js';
 import { normalizeBook, normalizeEntry, exportBook, POSITIONS, LOGIC } from './worldinfo.js';
 import { applyRegex, parseRegexFile, normalizeScript, runScript as runRegexScript, regexFromString, PLACEMENT, PLACEMENT_LABELS } from './regex.js';
 import { importSTPreset, exportSTPreset, isSTPreset, MARKER_LABELS, AUTO_SLOTS } from './preset.js';
-import { formatMessage, renderInto, setThemeShadowCss, setExternalMedia } from './render.js';
+import { formatMessage, renderInto, setThemeShadowCss, setExternalMedia, isFoldClick, foldState, restoreFolds } from './render.js';
 import { runScript, COMMANDS } from './stscript.js';
 import { DEFAULT_ENHANCE_SETTINGS, ENHANCE_TOGGLES, buildEnhancementPrompt, buildRawEnhancement, migrateEnhanceSettings, normalizeGeneratedText, DEFAULT_SUMMARIZE_SETTINGS } from './enhance.js';
 import * as MEM from './memory.js';
@@ -19,7 +19,7 @@ import { openZip, classify, readEntry, readText, readJson, baseName, parseStChat
 import { checkForUpdate, hideUpdate, ORIGINAL_REPO } from './update.js';
 import { CHAT_STYLES, AVATAR_SHAPES, THEMES, COLOR_FIELDS, DEFAULT_APPEARANCE, paletteOf, applyAppearance, importThemeFile, exportTheme } from './theme.js';
 
-const VERSION = '1.12.2';
+const VERSION = '1.12.3';
 const DEFAULT_MAIN = "Write {{char}}'s next reply in a fictional chat between {{char}} and {{user}}. Write one reply only, in an immersive roleplay style. Stay in character. Never write {{user}}'s dialogue or actions.";
 
 function defaultSettings() {
@@ -2599,10 +2599,13 @@ function renderMessages(scrollBottom = false) {
   const lc = liveContinuity(S.chat);
   S.liveAuditId = lc ? lc.msg.id : null;
   avatarCss();
+  const foldKey = (el) => `${el.dataset.mid}:${el.closest('.msg').getAttribute('swipeid')}`;
+  const folds = new Map([...box.querySelectorAll('.text[data-mid]')].map((el) => [foldKey(el), foldState(el)]));
   box.innerHTML = msgs.length
     ? msgs.map((m, i) => msgHtml(m, i === msgs.length - 1)).join('')
     : `<div class="empty muted">Say hello to ${esc(S.char.name)}.</div>`;
   hydrateMessages(box);
+  box.querySelectorAll('.text[data-mid]').forEach((el) => restoreFolds(el, folds.get(foldKey(el))));
   const eb = $('#edit-box');
   if (eb) autosize(eb);
   const again = anchorId && box.querySelector(`.msg[data-id="${CSS.escape(anchorId)}"]`);
@@ -5040,6 +5043,8 @@ const actions = {
 
 document.addEventListener('click', (e) => {
   if (e.target.closest('textarea, input, select, summary')) return;
+  // Inside message HTML e.target is only the message itself; let its dropdowns work.
+  if (isFoldClick(e)) return;
   const el = e.target.closest('[data-action]');
   if (!el || el.disabled) return;
   const fn = actions[el.dataset.action];
