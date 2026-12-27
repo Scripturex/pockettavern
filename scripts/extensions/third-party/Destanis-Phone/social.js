@@ -3276,7 +3276,8 @@ async function _generatePostImage(post, onStatus = null, signal = null, cancelKe
 
     // Встроенный драйвер (форки без экспортов)
     if (mod.builtin) {
-        return _generateViaBuiltin(post, { prompt, wantChar, isUserPost: userInFrame&&(!isShop||tryOnAvatar), scene: imageSubjects.matchText||post.caption||"", slayRefs: await imageProviderSupportsReferences(mod,sourceSettings)?slayRefs:null, onStatus, signal, instruction:post.mediaKind==='sticker'?{...externalInstruction,style:'chibi sticker illustration, cute expressive character, clean bold outline, flat colors, no photorealism'}:post.mediaKind==='meme'&&post.mediaStyle?{...externalInstruction,style:post.mediaStyle}:externalInstruction,contactReferences:contactRefsSupported?contactSubjects.filter(item=>item.src):[] });
+        const refsOk = await imageProviderSupportsReferences(mod,sourceSettings);
+        return _withKeyRotation(() => _generateViaBuiltin(post, { prompt, wantChar, isUserPost: userInFrame&&(!isShop||tryOnAvatar), scene: imageSubjects.matchText||post.caption||"", slayRefs: refsOk?slayRefs:null, onStatus, signal, instruction:post.mediaKind==='sticker'?{...externalInstruction,style:'chibi sticker illustration, cute expressive character, clean bold outline, flat colors, no photorealism'}:post.mediaKind==='meme'&&post.mediaStyle?{...externalInstruction,style:post.mediaStyle}:externalInstruction,contactReferences:contactRefsSupported?contactSubjects.filter(item=>item.src):[] }));
     }
 
     // Settings belong to this request; never overwrite the image extension's state.
@@ -3448,6 +3449,29 @@ async function _fetchB64(url) {
             fr.readAsDataURL(blob);
         });
     } catch (e) { return null; }
+}
+
+// Image proxy with several saved keys: when one runs out (rate limit / quota), move to the next and try again.
+const KEY_SPENT = /\b(429|402)\b|quota|RESOURCE_EXHAUSTED|rate.?limit|exceeded|billing|\b403\b/i;
+export function switchImageKey(step = 1) {
+    const p = getSettings().phoneImage, keys = (p?.keys || []).filter((k) => k?.key);
+    if (!p || keys.length < 2) return null;
+    const at = keys.findIndex((k) => k.key === p.apiKey), next = keys[(at + step + keys.length) % keys.length];
+    p.apiKey = next.key; saveSettingsDebounced(); resetImageExtCache();
+    return next;
+}
+async function _withKeyRotation(run) {
+    const p = getSettings().phoneImage, tries = p?.enabled && p.autoRotate !== false ? Math.max(0, (p.keys || []).filter((k) => k?.key).length - 1) : 0;
+    for (let i = 0; ; i++) {
+        try { return await run(); }
+        catch (e) {
+            if (i >= tries || e instanceof ImageGenCancelled || e?.name === 'AbortError' || !phoneImageCfg() || !KEY_SPENT.test(String(e?.message || ''))) throw e;
+            const next = switchImageKey(1);
+            if (!next) throw e;
+            try { document.dispatchEvent(new CustomEvent('gp-image-key-switched', { detail: next.label })); } catch { /* ignore */ }
+            console.info(`[Destani's Phone] image key switched to ${next.label}`);
+        }
+    }
 }
 
 async function _generateViaBuiltin(post, { prompt, wantChar, isUserPost, scene = '', slayRefs = null, onStatus, signal = null, instruction = null,contactReferences=[] }) {
