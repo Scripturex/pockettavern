@@ -9,8 +9,8 @@ import { hash32, str, norm, chatMessages, storyName, parseJsonObject, recentStor
 import { logSocialToChat } from './social.js';
 
 export const CLOSET_APPS = ['closet'];
-export const SLOTS = [['robes', 'Robes & uniform', 'fa-hat-wizard'], ['top', 'Tops & jumpers', 'fa-shirt'], ['bottom', 'Bottoms', 'fa-person-dress'], ['dress', 'Dresses & dress robes', 'fa-person-dress'],
-    ['outer', 'Cloaks & coats', 'fa-vest'], ['shoes', 'Shoes & boots', 'fa-shoe-prints'], ['acc', 'Scarves, hats & jewellery', 'fa-gem']];
+export const SLOTS = [['robes', 'Robes & uniform', 'fa-hat-wizard', 'Hang all my robes'], ['top', 'Tops & jumpers', 'fa-shirt', 'Hang all my shirts'], ['bottom', 'Bottoms', 'fa-person-dress', 'Fold all my bottoms'], ['dress', 'Dresses & dress robes', 'fa-person-dress', 'Fill my dress rail'],
+    ['outer', 'Cloaks & coats', 'fa-vest', 'Fill my cloak pegs'], ['sleep', 'Pyjamas & socks', 'fa-moon', 'Fill my pyjama drawer'], ['shoes', 'Shoes & boots', 'fa-shoe-prints', 'Fill my shoe rack'], ['acc', 'Scarves, hats & jewellery', 'fa-gem', 'Fill my jewellery box']];
 const ADULT = 'Everyone involved in anything flirty or sexual is an adult. Anyone under 18 is never part of sexual or flirty content.';
 const id8 = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -25,6 +25,7 @@ export function closetStore() {
 export const closet = () => closetStore().items;
 
 const SLOT_WORDS = [
+    ['sleep', /\b(pyjamas?|pajamas?|nightgown|nightie|nightshirt|dressing gown|bathrobe|socks|slipper socks|onesie)\b/i],
     ['robes', /\b(robes?|uniform|school robe|quidditch robes|house robes)\b/i],
     ['shoes', /\b(shoes?|boots?|heels?|sneakers?|trainers?|sandals?|loafers?|slippers?|mary janes|brogues|flats)\b/i],
     ['dress', /\b(dress(es)?|gown|dress robes|ball ?gown|jumpsuit|romper|two.?piece|set)\b/i],
@@ -96,12 +97,13 @@ Return JSON only: {"ids":["piece ids"],"why":"one line"}`, 500);
 }
 
 /** Fill closet: the AI builds a wardrobe from your persona and the story, one section at a time. */
-export async function fillCloset({ perSlot = 50, onProgress = null } = {}) {
+export async function fillCloset({ perSlot = 50, onProgress = null, only = '' } = {}) {
     const { persona, scenario } = personaText(), c = closetStore();
     const n = Math.max(5, Math.min(50, Number(perSlot) || 50)), story = recentStory(10) || '(the story has just started)';
     let added = 0, failed = 0;
-    for (const [i, [slot, label]] of SLOTS.entries()) {
-        onProgress?.(`Filling ${label} (${i + 1}/${SLOTS.length})…`);
+    const todo = only ? SLOTS.filter((x) => x[0] === only) : SLOTS;
+    for (const [i, [slot, label]] of todo.entries()) {
+        onProgress?.(todo.length > 1 ? `Filling ${label} (${i + 1}/${todo.length})…` : `Filling ${label}…`);
         const have = c.items.filter((x) => x.slot === slot).map((x) => x.name);
         const want = n - have.length; if (want <= 0) continue;
         try {
@@ -120,7 +122,7 @@ Return JSON only: {"items":[{"name":"","color":"#000000"}]}`, Math.min(4000, 400
                 added++;
             }
             saveMeta();
-        } catch (e) { failed++; if (failed >= 3 && !added) throw e; }
+        } catch (e) { failed++; if ((failed >= 3 || todo.length === 1) && !added) throw e; }
     }
     saveMeta();
     return added;
@@ -148,7 +150,7 @@ export function closetSync(silent = false) {
 
 export function closetInjectBlock() {
     if (!isPhoneAppInstalled('closet')) return '';
-    const c = closetStore(), lines = ['CLOSET: whenever {{user}} buys, is gifted or otherwise gets a piece of clothing, robes, shoes or an accessory in the story, add it: <!--tel:closet:{"name":"short item name with color","slot":"robes|top|bottom|dress|outer|shoes|acc","from":"shop or who gave it"}--> (one tag per piece; skip things that are not worn).'];
+    const c = closetStore(), lines = ['CLOSET: whenever {{user}} buys, is gifted or otherwise gets a piece of clothing, robes, shoes or an accessory in the story, add it: <!--tel:closet:{"name":"short item name with color","slot":"robes|top|bottom|dress|outer|sleep|shoes|acc","from":"shop or who gave it"}--> (one tag per piece; skip things that are not worn).'];
     if (c.outfit && chatMessages().length - c.outfit.chatLength < 40) lines.push(`{{user}} is wearing: ${c.outfit.text}.`);
     return lines.join('\n');
 }
