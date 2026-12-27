@@ -35,6 +35,7 @@ export const PHONE_APPS = [
     ['greenhouse','Теплица','Greenhouse','fa-seedling','#3a7a3a','Растения и уход','Your plants and their care'],
     ['divination','Прорицания','Divination','fa-eye','#5a3a7a','Гадания и пророчества','Fortunes and prophecies'],
     ['creatures','Существа','Creatures','fa-dragon','#7a3a2a','Питомцы и бестиарий','Pets and bestiary'],
+    ['closet','Гардероб','Closet','fa-shirt','#c0507f','Гардероб','Your wardrobe: outfits, Style me and Fill closet'],
     ['frogcards','Карточки','Frog Cards','fa-frog','#6a4a2a','Коллекция карточек','Chocolate Frog card collection'],
     ['quidditch','Квиддич','Quidditch','fa-broom','#8a6a1a','Лига, матчи и команда','League, fixtures and your team'],
     ['ministry','Министерство','Ministry','fa-landmark','#3a3a4a','Официальные уведомления','Official notices and warnings'],

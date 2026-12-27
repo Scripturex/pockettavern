@@ -11,7 +11,7 @@ export const CUSTOM_ICON_FILES = {
     'timetable': 'timetable', 'report-card': 'report', 'sorting-quiz': 'sorting', 'clubs': 'clubs',
     'hogsmeade': 'hogsmeade', 'dances': 'dances', 'love-letters': 'letters',
     'wand': 'wand', 'patronus': 'patronus', 'greenhouse': 'greenhouse', 'divination': 'divination',
-    'creatures': 'creatures', 'frog-cards': 'frogcards', 'quidditch': 'quidditch', 'ministry': 'ministry',
+    'creatures': 'creatures', 'closet': 'closet', 'frog-cards': 'frogcards', 'quidditch': 'quidditch', 'ministry': 'ministry',
     // Other phone apps
     'phone': 'phone', 'contacts': 'contacts', 'events': 'events', 'onlyfans': 'of', 'channels': 'chans',
     'casino': 'casino', 'browser': 'browser', 'maps': 'maps', 'discord': 'discord', 'twitch': 'twitch',
