@@ -590,3 +590,21 @@ button.gp-hog-row { cursor: pointer; }
 #gp-phone .gp-acct-tx span { display: flex; flex-direction: column; }
 #gp-phone .gp-acct-tx small { opacity: .6; }
 #gp-phone .gp-acct-tx .is-income { color: #22c55e; }
+/* Closet as a list, with Move and Reorganize */
+.gp-ww-closet .gp-cl-grid { grid-template-columns: 1fr; }
+.gp-ww-closet .gp-cl-row { display: flex; gap: 6px; align-items: stretch; }
+.gp-ww-closet .gp-cl-row .gp-cl-piece { flex: 1; min-width: 0; }
+.gp-ww-closet .gp-cl-name { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.gp-ww-closet .gp-cl-move { flex: 0 0 74px; width: 74px; padding: 0 6px; border-radius: 12px; border: 1px solid var(--gp-border-soft, rgba(255,255,255,.15)); background: var(--gp-glass, rgba(255,255,255,.06)); color: inherit; font-size: 11px; }
+.gp-ww-closet .gp-cl-move option { color: #222; }
+.gp-ww-closet .gp-cl-fillrow { flex-wrap: wrap; }
+.gp-ww-closet .gp-cl-fillrow .gp-cl-reorg { flex: 0 0 auto; width: auto; margin: 0; padding-left: 12px; padding-right: 12px; }
+/* Bank → Fill my bills, Shared bills */
+#gp-phone .gp-wallet-fillbills { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 0 0 12px; padding: 11px; border-radius: 14px; border: 1px solid rgba(127,127,127,.3); background: rgba(127,127,127,.12); color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+#gp-phone .gp-wallet-fillbills svg { width: 18px; height: 18px; }
+#gp-phone .gp-acct-group { margin: 6px 2px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; opacity: .65; }
+#gp-phone .gp-sbill { cursor: default; }
+#gp-phone .gp-sbill-pay { padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(127,127,127,.35); background: rgba(127,127,127,.12); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+#gp-phone .gp-sbill-pay:disabled { opacity: .55; }
+#gp-phone .gp-sbill-x { padding: 4px; border: 0; background: none; color: inherit; opacity: .55; font-size: 11px; cursor: pointer; }
+#gp-phone .gp-wallet-section-title small { opacity: .7; }

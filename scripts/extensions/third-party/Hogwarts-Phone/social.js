@@ -115,6 +115,22 @@ Return JSON only: {"accounts":[{"name":"short account name","kind":"one of: ${ki
     return result.accounts;
 }
 
+// Bank → Fill my bills: the human's own bills, and (when they are married or live together) the
+// character's and the household's bills as shared ones.
+export async function generateBankBills(currency, existing = [], wizard = false) {
+    const owner=getMeta(),ctx=SillyTavern.getContext();
+    const header=await buildPhoneConversationContext({name:ctx.name2||ctx.name1||'Bank'}, {medium:'setup',includeSms:false,utterance:'List the human persona\u2019s monthly bills so they fit the story.'});
+    const prompt=`${header}\nSETUP TASK: list the monthly bills of the HUMAN PERSONA ${JSON.stringify(ctx.name1)} so they fit the scenario, the character descriptions, the persona description, the setting${wizard?' (the wizarding world: owl post, Floo Network fees, Daily Prophet subscription, broom servicing and similar, plus Muggle ones if they live like Muggles)':''} and the story so far. Groups: "utilities" (rent or mortgage only if they pay it, electricity, water, gas, heating), "services" (phone, internet, insurance, gym, car, childcare), "subscriptions" (streaming, apps, boxes, memberships), "other". Use exact amounts when the story states them; otherwise believable ones in ${currency}.
+Then decide: are ${JSON.stringify(ctx.name1)} and ${JSON.stringify(ctx.name2||'the character')} married, engaged and living together, or otherwise sharing a home? Only if the card, scenario or story says so, set "together" to a short reason, list the household bills and ${JSON.stringify(ctx.name2||'the character')}'s own bills under "shared" (with "holder": who mainly pays it), and do NOT repeat those in "bills". Otherwise "together" is false and "shared" is empty.
+Already listed, do not repeat: ${JSON.stringify(existing.slice(0,30))}.
+Return JSON only: {"bills":[{"name":"","amount":0,"day":1,"group":"utilities|services|subscriptions|other"}],"together":false,"shared":[{"name":"","amount":0,"day":1,"group":"utilities|services|subscriptions|other","holder":""}]}
+3-10 bills. ${uiLangLine()}`;
+    const result=parseJsonObject(await socialGen(prompt,{setupTask:true,maxTokens:1800}));
+    if(getMeta()!==owner)throw new Error('The chat changed');
+    if(!result||!Array.isArray(result.bills))throw new Error('Could not read the bills');
+    return result;
+}
+
 export async function generateStoryQuestions(story) {
     requirePhoneApp('ig');
     if(getSettings().storyQuestionsEnabled===false||!story.questionsEnabled)throw new Error('Анонимные вопросы выключены');
