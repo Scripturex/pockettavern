@@ -3,7 +3,7 @@ import { SLOTS, closet, closetStore, addCloset, removeCloset, wearOutfit, styleM
 import { esc, ic, header, keepScroll } from './hogwarts-ui.js';
 import { saveMeta } from './state.js';
 
-const ui = { sel: new Set(), busy: '', why: '', msg: '' };
+const ui = { sel: new Set(), busy: '', why: '', msg: '', open: new Set() };
 
 export function renderClosetApp(screen, id, api) {
     const c = closetStore(), items = closet();
@@ -17,7 +17,7 @@ export function renderClosetApp(screen, id, api) {
             <button type="submit" class="gp-hog-big" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'style' ? ic('fa-spinner fa-spin') : ic('fa-wand-sparkles')} Style me</button></form>
         ${ui.why ? `<div class="gp-hog-row"><span class="gp-hog-sigil">${ic('fa-wand-sparkles')}</span><span class="gp-hog-row-main">${esc(ui.why)}</span></div>` : ''}
         ${!items.length ? `<div class="gp-hog-sort gp-ww-empty"><span class="gp-hog-crest gp-hog-crest-lg gp-hog-crest-none">${ic('fa-shirt')}</span><h3>Your closet is empty</h3><p>Tap Fill closet to stock it all, or fill one section at a time with the buttons below. Things you buy or are given in the story land here too.</p></div>` : ''}
-        ${SLOTS.map(([slot, label, , fillLabel]) => { const list = items.filter((x) => x.slot === slot); const fb = `<button type="button" class="gp-cl-slotfill" data-cl-slot="${slot}" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'fill:' + slot ? ic('fa-spinner fa-spin') + ' Filling…' : ic('fa-wand-magic-sparkles') + ' ' + fillLabel}</button>`; return `<div class="gp-hog-section gp-cl-sec"><span>${label}${list.length ? ` · ${list.length}` : ''}</span>${fb}</div>` + (!list.length ? '' : `<div class="gp-cl-grid">${list.map((x) => `<button type="button" class="gp-cl-piece ${ui.sel.has(x.id) ? 'on' : ''}" data-cl-sel="${esc(x.id)}" aria-pressed="${ui.sel.has(x.id)}"><span class="gp-cl-swatch" style="background:${esc(x.color)}"></span><span class="gp-cl-name">${esc(x.name)}${x.isNew ? '<em class="gp-cl-new">NEW</em>' : ''}${x.from ? `<small>${esc(x.from)}</small>` : ''}</span><i class="gp-cl-x" data-cl-rm="${esc(x.id)}" role="button" aria-label="Remove ${esc(x.name)}">${ic('fa-xmark')}</i></button>`).join('')}</div>`); }).join('')}
+        ${SLOTS.map(([slot, label, , fillLabel]) => { const list = items.filter((x) => x.slot === slot); const fb = `<button type="button" class="gp-cl-slotfill" data-cl-slot="${slot}" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'fill:' + slot ? ic('fa-spinner fa-spin') + ' Filling…' : ic('fa-wand-magic-sparkles') + ' ' + fillLabel}</button>`; const open = ui.open.has(slot); return `<div class="gp-hog-section gp-cl-sec"><button type="button" class="gp-cl-toggle" data-cl-toggle="${slot}" aria-expanded="${open}">${ic(open ? 'fa-chevron-down' : 'fa-chevron-right')} ${label}${list.length ? ` · ${list.length}` : ''}</button>${fb}</div>` + (!list.length || !open ? '' : `<div class="gp-cl-grid">${list.map((x) => `<button type="button" class="gp-cl-piece ${ui.sel.has(x.id) ? 'on' : ''}" data-cl-sel="${esc(x.id)}" aria-pressed="${ui.sel.has(x.id)}"><span class="gp-cl-swatch" style="background:${esc(x.color)}"></span><span class="gp-cl-name">${esc(x.name)}${x.isNew ? '<em class="gp-cl-new">NEW</em>' : ''}${x.from ? `<small>${esc(x.from)}</small>` : ''}</span><i class="gp-cl-x" data-cl-rm="${esc(x.id)}" role="button" aria-label="Remove ${esc(x.name)}">${ic('fa-xmark')}</i></button>`).join('')}</div>`); }).join('')}
         ${items.length ? `<button type="button" class="gp-hog-big gp-cl-wear" data-cl-wear>${ic('fa-check')} Wear this (${ui.sel.size})</button>` : ''}
         <div class="gp-hog-section">Add to closet</div>
         <form class="gp-hog-plan" data-cl-add><label class="gp-hog-field"><span>Piece</span><input name="name" maxlength="60" required placeholder="e.g. Slytherin knit scarf"></label>
@@ -27,7 +27,8 @@ export function renderClosetApp(screen, id, api) {
     keepScroll(screen, `<div class="gp-hog gp-ww gp-ww-closet">${header('Closet')}<div class="gp-hog-scroll">${body}</div></div>`);
     screen.querySelector('[data-hog-home]')?.addEventListener('click', () => api.home());
     const run = async (what, fn) => { if (ui.busy) return; ui.busy = what; api.render(); try { await fn(); } catch (e) { api.toast(e.message || 'Something went wrong', 'fa-circle-exclamation'); } finally { ui.busy = ''; api.changed(); } };
-    screen.querySelectorAll('[data-cl-slot]').forEach((b) => b.onclick = () => { const slot = b.dataset.clSlot; run('fill:' + slot, async () => { const n = await fillCloset({ perSlot: c.fillPer || 50, only: slot }); api.toast(n ? `Added ${n} pieces` : 'That section is already full', 'fa-shirt'); }); });
+    screen.querySelectorAll('[data-cl-toggle]').forEach((b) => b.onclick = () => { const k = b.dataset.clToggle; ui.open.has(k) ? ui.open.delete(k) : ui.open.add(k); api.render(); });
+    screen.querySelectorAll('[data-cl-slot]').forEach((b) => b.onclick = () => { const slot = b.dataset.clSlot; ui.open.add(slot); run('fill:' + slot, async () => { const n = await fillCloset({ perSlot: c.fillPer || 50, only: slot }); api.toast(n ? `Added ${n} pieces` : 'That section is already full', 'fa-shirt'); }); });
     screen.querySelector('[data-cl-n]')?.addEventListener('change', (e) => { c.fillPer = Number(e.target.value); saveMeta(); });
     screen.querySelector('[data-cl-fill]')?.addEventListener('click', () => run('fill', async () => {
         ui.msg = '';
