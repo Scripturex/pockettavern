@@ -801,30 +801,36 @@ export function closetFromPurchase(name, { slot = '', hint = '', from = '', forc
     g.closet.push(item); if (save) saveMeta();
     return item;
 }
-/** Closet → Fill closet: the AI builds a wardrobe from the persona and the story so far. */
-export async function fillCloset({ replaceStarter = true } = {}) {
-    const g = dpStore(), items = closet(), ctx = SillyTavern.getContext();
+/** Closet → Fill closet: the AI builds a wardrobe from the persona and the story, one section at a time. */
+export async function fillCloset({ perSlot = 50, onProgress = null } = {}) {
+    const g = dpStore(), ctx = SillyTavern.getContext(); closet();
     let persona = '', scenario = '';
     try { const f = ctx.getCharacterCardFields?.() || {}; persona = str(f.persona || ctx.powerUserSettings?.persona_description, 1500); scenario = str(f.scenario, 600); } catch { /* fields are optional */ }
-    const have = items.map((x) => x.name).join('; ');
-    const obj = await ask(`You are a closet app on ${storyName()}'s phone in an ongoing roleplay. Fill their wardrobe with 16-24 pieces they would really own, matching their persona, style, body, job, budget, age (adult), setting and era, and anything the story shows them wearing or buying.
-Spread them across slots: tops, bottoms, dresses & sets, jackets, shoes, accessories. Give each a short specific name with the color (e.g. "Pink bat-print silk crop tank"), a slot and a hex color.
+    const n = Math.max(5, Math.min(50, Number(perSlot) || 50));
+    const starter = new Set(STARTER.map(([nm]) => norm(nm)));
+    if (g.closet.length && g.closet.every((x) => starter.has(norm(x.name)))) g.closet = [];
+    const story = storyBlock();
+    let added = 0, failed = 0;
+    for (const [i, [slot, label]] of SLOTS.entries()) {
+        onProgress?.(`Filling ${label} (${i + 1}/${SLOTS.length})…`);
+        const have = g.closet.filter((x) => x.slot === slot).map((x) => x.name);
+        const want = n - have.length; if (want <= 0) continue;
+        try {
+            const obj = await ask(`You are a closet app on ${storyName()}'s phone in an ongoing roleplay. List ${want} different ${label.toLowerCase()} they would really own, matching their persona, style, body, job, budget, age (adult), setting and era, and anything the story shows them wearing or buying. Vary them: everyday, going out, cozy, special occasion.
+Give each a short specific name with the color (e.g. "Pink bat-print silk crop tank") and a hex color.
 PERSONA: ${persona || '(none given)'}
-${scenario ? `SCENARIO: ${scenario}\n` : ''}${storyBlock()}
-Already in the closet (do not repeat): ${have || 'nothing'}
+${scenario ? `SCENARIO: ${scenario}\n` : ''}${story}
+Already in this section (do not repeat): ${have.join('; ') || 'nothing'}
 ${ADULT}
-Return JSON only: {"items":[{"name":"","slot":"top|bottom|dress|outer|shoes|acc","color":"#000000"}]}`, 1800);
-    const list = (Array.isArray(obj.items) ? obj.items : []).filter((x) => x && str(x.name));
-    if (!list.length) throw new Error('No clothes came back. Try again.');
-    const starter = new Set(STARTER.map(([n]) => norm(n)));
-    if (replaceStarter && g.closet.length && g.closet.every((x) => starter.has(norm(x.name)))) g.closet = [];
-    let added = 0;
-    for (const x of list.slice(0, 30)) {
-        const name = str(x.name, 60);
-        if (g.closet.some((c) => norm(c.name) === norm(name))) continue;
-        const slot = SLOTS.some((s) => s[0] === x.slot) ? x.slot : closetSlotFor(name) || 'top';
-        g.closet.push({ id: 'cl' + id8(), name, slot, color: /^#[0-9a-f]{3,6}$/i.test(x.color) ? x.color : '#888', at: Date.now(), isNew: true, from: 'Filled by AI' });
-        added++;
+Return JSON only: {"items":[{"name":"","color":"#000000"}]}`, Math.min(4000, 400 + want * 45));
+            for (const x of (Array.isArray(obj.items) ? obj.items : []).slice(0, want)) {
+                const name = str(x?.name, 60);
+                if (!name || g.closet.some((c) => norm(c.name) === norm(name))) continue;
+                g.closet.push({ id: 'cl' + id8(), name, slot, color: /^#[0-9a-f]{3,6}$/i.test(x.color) ? x.color : '#888', at: Date.now(), isNew: true, from: 'Filled by AI' });
+                added++;
+            }
+            saveMeta();
+        } catch (e) { failed++; if (failed >= 3 && !added) throw e; }
     }
     g.closetSeeded = true; saveMeta();
     return added;
