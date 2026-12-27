@@ -18,6 +18,7 @@ import { tinderInjectLine, inAppMatchNames } from './tinder.js';
 import { pendingConsequences } from './social-events.js';
 import { instagramInjectLine } from './instagram.js';
 import { hogwartsInjectBlock, hogwartsQuietRule } from './hogwarts.js';
+import { closetInjectBlock } from './closet.js';
 import { wizardingInjectLine } from './wizarding.js';
 
 const CHAT_KEY = EXT_NAME;
@@ -152,6 +153,7 @@ function buildPrompt() {
     add(notesInjectBlock);
     add(wizardingInjectLine);
     add(hogwartsInjectBlock);
+    add(closetInjectBlock);
     if(isPhoneAppInstalled('shop'))add(()=>shopOrdersContext(getMeta()));
     add(twitchInjectLine);
     add(anonInjectLine);

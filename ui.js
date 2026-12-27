@@ -101,6 +101,8 @@ import { getDiscord, findDServer, findDChannel, refreshDiscordServers, createOwn
 import { getTwitch, findStream, refreshStreams, tickStream, donateToStream, startMyStream, tickMyStream, endMyStream, getTwitchNick, setTwitchNick } from './twitch.js';
 import { renderNotesApp } from './notes-ui.js';
 import { renderHogwartsApp } from './hogwarts-ui.js';
+import { renderClosetApp } from './closet-ui.js';
+import { CLOSET_APPS } from './closet.js';
 import { HOGWARTS_APPS, hogState, inviteList, homeworkList } from './hogwarts.js';
 import { worldState, ministryUnread } from './hogwarts-world.js';
 import {
@@ -919,6 +921,7 @@ export function render() {
     else if (currentScreen === 'stream') renderStream(screen);
     else if (currentScreen === 'mystream') renderMyStream(screen);
     else if (currentScreen === 'notes') renderNotes(screen);
+    else if (CLOSET_APPS.includes(currentScreen)) renderClosetApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (HOGWARTS_APPS.includes(currentScreen)) renderHogwartsApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (currentScreen === 'calendar') renderPlans(screen);
     else if (currentScreen === 'settings') renderPhoneSettings(screen,{changed:()=>{updatePhoneInjection();render();},home:()=>goto('home'),appstore:()=>goto('appstore'),appearance:()=>goto('appearance'),lock:()=>editLockAppearance(screen,{render,toast}),values:()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection}),chats:()=>editThreadAppearance(screen,null,{render,toast},{scope:'all'})});
@@ -1633,6 +1636,7 @@ function renderHome(screen) {
                 <div class="gp-app" data-app="greenhouse"><div class="gp-app-icon gp-app-greenhouse">${ic('fa-seedling')}</div><div class="gp-app-name">Greenhouse</div></div>
                 <div class="gp-app" data-app="divination"><div class="gp-app-icon gp-app-divination">${ic('fa-eye')}</div><div class="gp-app-name">Divination</div></div>
                 <div class="gp-app" data-app="creatures"><div class="gp-app-icon gp-app-creatures">${ic('fa-dragon')}</div><div class="gp-app-name">Creatures</div></div>
+                <div class="gp-app" data-app="closet"><div class="gp-app-icon gp-app-closet">${ic('fa-shirt')}</div><div class="gp-app-name">Closet</div></div>
                 <div class="gp-app" data-app="frogcards"><div class="gp-app-icon gp-app-frogcards">${ic('fa-frog')}</div><div class="gp-app-name">Frog Cards</div></div>
                 <div class="gp-app" data-app="quidditch"><div class="gp-app-icon gp-app-quidditch">${ic('fa-broom')}</div><div class="gp-app-name">Quidditch</div></div>
                 <div class="gp-app" data-app="ministry"><div class="gp-app-icon gp-app-ministry">${ic('fa-landmark')}${hogMinistryBadge() ? `<span class="gp-app-badge">${hogMinistryBadge()}</span>` : ''}</div><div class="gp-app-name">Ministry</div></div>
