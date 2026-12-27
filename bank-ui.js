@@ -10,7 +10,7 @@ import { openCurrencyPicker } from './currency-picker.js';
 import { openPhoneSheet, closePhoneSheet } from './phone-modal.js';
 import { bankIcon as icon } from './bank-icons.js';
 import { trDom, lang } from './i18n.js';
-import { accountsSectionHtml, bindAccounts } from './bank-accounts.js';
+import { accountsSectionHtml, bindAccounts, openBillsFill, sharedBillsHtml, bindSharedBills } from './bank-accounts.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CATS = ['еда','транспорт','жильё','подписка','одежда','развлечения','красота','здоровье','подарок','зарплата','перевод','другое'];
@@ -103,9 +103,11 @@ function billCard(bill) {
 function billsHtml() {
     const b = getBank(), creditDue = getBankReminders().filter(r=>r.kind === 'loan');
     return `${header('Bills','bank',`<button type="button" class="gp-wallet-icon-button" data-wallet="new-bill" aria-label="Add a bill">${icon('Plus')}</button>`)}<div class="gp-wallet-scroll">
+        <button type="button" class="gp-wallet-fillbills" data-wallet="fill-bills">${icon('Sparkles')}<span>Fill my bills</span></button>
         <div class="gp-wallet-bill-templates">${[['House','Utilities','жильё'],['Smartphone','Mobile service','подписка'],['Repeat2','Subscriptions','подписка'],['ReceiptText','Other','другое']].map(([i,label,cat])=>`<button type="button" data-wallet-template="${cat}" data-wallet-template-name="${label}">${icon(i)}<span>${label}</span></button>`).join('')}</div>
         ${creditDue.length ? `<div class="gp-wallet-section-title"><h3>Due now</h3></div>${creditDue.map(r=>`<button type="button" class="gp-wallet-due" data-wallet-pay-loan="${esc(r.id)}"><span class="gp-wallet-operation-icon">${icon('CreditCard')}</span><span><b>${esc(r.name)}</b><small>${r.overdue ? 'Payment overdue' : 'Payment due today'}</small></span><strong>${esc(fmtMoney(r.amount))}</strong>${icon('ChevronRight')}</button>`).join('')}` : ''}
         <div class="gp-wallet-section-title"><h3>My bills</h3></div>${b.recurring.map(billCard).join('') || empty('Add utilities, subscriptions or a custom bill')}
+        ${sharedBillsHtml()}
     </div>`;
 }
 
@@ -208,6 +210,7 @@ export function renderBankApp(host, api) {
     host.innerHTML = `<div class="gp-wallet">${api.view === 'banktx' ? txHtml() : api.view === 'bankrec' ? billsHtml() : api.view === 'bankloan' || api.view === 'bankmortgage' ? loansHtml(api.view === 'bankmortgage') : mainHtml()}</div>`;
     const scroll = host.querySelector('.gp-wallet-scroll'); if (scroll) scroll.scrollTop = top;
     if (api.view === 'bank') bindAccounts(host, { render: api.render, toast: api.toast, updateInjection: api.updateInjection });
+    if (api.view === 'bankrec') bindSharedBills(host, { render: api.render, toast: api.toast, updateInjection: api.updateInjection });
     const s = state(), b = getBank();
     const navigate = view => api.navigate(view);
     host.querySelector('.gp-wallet').onclick = event => {
@@ -217,6 +220,7 @@ export function renderBankApp(host, api) {
         if (action === 'currency') openCurrencyPicker(host, ()=>{api.updateInjection();api.render();});
         if (['income','spend','transfer'].includes(action)) { s.sign=action==='income'?1:-1;s.transfer=action==='transfer';s.tx={};navigate('banktx'); }
         if (action === 'bills') navigate('bankrec');
+        if (action === 'fill-bills') openBillsFill(host, { render: api.render, toast: api.toast, updateInjection: api.updateInjection });
         if (action === 'loans') navigate('bankloan');
         if (action === 'mortgage') navigate('bankmortgage');
         if (action === 'all') { s.all=!s.all;api.render(); }

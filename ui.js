@@ -926,7 +926,7 @@ export function render() {
         if(header&&!header.querySelector('[data-user-values]')) {
             const button=document.createElement('button');button.type='button';button.className='gp-iconbtn';button.dataset.userValues='';button.title=lang()==='en'?'Edit balance':'Изменить баланс';button.setAttribute('aria-label',button.title);button.innerHTML=ic('fa-sliders');
             button.onclick=()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection},{balanceOnly:true});header.appendChild(button);
-            const story=document.createElement('button');story.type='button';story.className='gp-iconbtn';story.title='Set up from story';story.setAttribute('aria-label',story.title);story.innerHTML=ic('fa-wand-magic-sparkles');
+            const story=document.createElement('button');story.type='button';story.className='gp-iconbtn';story.title='Fill my bank';story.setAttribute('aria-label',story.title);story.innerHTML=ic('fa-wand-magic-sparkles');
             story.onclick=()=>openBankSetup(screen,{render,toast,changed:updatePhoneInjection});header.appendChild(story);
         }
     }
