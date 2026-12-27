@@ -127,6 +127,57 @@ Return JSON only: {"ids":["piece ids"],"why":"one line"}`, 500);
     return { ids, why: str(obj.why, 200) };
 }
 
+// ---------- Saved outfits & look books ----------
+export function savedOutfits() { const c = closetStore(); if (!Array.isArray(c.saved)) c.saved = []; return c.saved; }
+export function saveOutfit(name, ids, note = '') {
+    const items = closet().filter((x) => ids.includes(x.id));
+    if (!items.length) throw new Error('Pick some pieces first.');
+    const list = savedOutfits();
+    list.unshift({ id: 'of' + id8(), name: str(name, 60) || `Outfit ${list.length + 1}`, items: items.map((x) => x.id), names: items.map((x) => x.name), note: str(note, 200), at: Date.now() });
+    if (list.length > 80) list.length = 80;
+    saveMeta(); return list[0];
+}
+export function removeOutfit(id) { const c = closetStore(); c.saved = savedOutfits().filter((x) => x.id !== id); saveMeta(); }
+export function wearSaved(id) {
+    const o = savedOutfits().find((x) => x.id === id); if (!o) throw new Error('That outfit is gone.');
+    const have = new Set(closet().map((x) => x.id)), ids = o.items.filter((i) => have.has(i));
+    wearOutfit(ids); return ids;
+}
+export function lookbooks() { const c = closetStore(); if (!Array.isArray(c.looks)) c.looks = []; return c.looks; }
+export function removeLook(id) { const c = closetStore(); c.looks = lookbooks().filter((x) => x.id !== id); saveMeta(); }
+/** Look book: the AI styles new looks from the story, mixing closet pieces with a few new ones. */
+export async function generateLookbook(theme = '') {
+    const items = closet(), c = closetStore(), { persona } = personaText();
+    const list = SLOTS.flatMap(([slot]) => items.filter((x) => x.slot === slot).slice(0, 25)).map((x) => `${x.id}: ${x.name} (${x.slot})`).join('\n');
+    const obj = await ask(`You are the Look book in ${storyName()}'s closet app in an ongoing Harry Potter–world roleplay. Style 3 complete outfits ("looks") for what is happening in the story right now and coming up next: the place, plans, weather, mood and who they will see.${str(theme) ? ` Theme the player asked for: "${str(theme, 120)}".` : ''}${str(c.style?._all) ? ` Their overall style: ${str(c.style._all, 300)}.` : ''}
+Build each look mostly from their closet pieces (use the ids), and add at most 3 new pieces per look that would finish it (name with colour, slot, hex colour). At most one perfume per look.
+PERSONA: ${persona || '(none given)'}
+CLOSET:
+${list || '(empty)'}
+RECENT STORY:
+${recentStory(10) || '(the story has just started)'}
+${ADULT}
+Return JSON only: {"looks":[{"title":"short look name","vibe":"one line on the look and why it fits the story","ids":["closet ids"],"new":[{"name":"","slot":"${SLOTS.map((x) => x[0]).join('|')}","color":"#000000"}]}]}`, 1400);
+    const looks = (Array.isArray(obj.looks) ? obj.looks : []).map((l) => {
+        const pieces = (Array.isArray(l?.ids) ? l.ids : []).map((i) => items.find((x) => x.id === str(i, 30))).filter(Boolean).map((x) => ({ id: x.id, name: x.name, slot: x.slot, color: x.color }));
+        for (const n of (Array.isArray(l?.new) ? l.new : []).slice(0, 3)) { const name = str(n?.name, 60); if (name) pieces.push({ name, slot: SLOTS.some((x) => x[0] === n.slot) ? n.slot : closetSlotFor(name) || 'acc', color: /^#[0-9a-f]{3,6}$/i.test(n.color || '') ? n.color : shadeFor(name), isNew: true }); }
+        return { id: 'lk' + id8(), title: str(l?.title, 60) || 'Look', vibe: str(l?.vibe, 200), pieces, theme: str(theme, 120), at: Date.now() };
+    }).filter((l) => l.pieces.length);
+    if (!looks.length) throw new Error('No looks came back. Try again.');
+    const all = lookbooks(); all.unshift(...looks); if (all.length > 30) all.length = 30;
+    saveMeta(); return looks.length;
+}
+function lookIds(l) {
+    const c = closetStore(); closet();
+    return l.pieces.map((p) => {
+        let it = (p.id && c.items.find((x) => x.id === p.id)) || c.items.find((x) => norm(x.name) === norm(p.name));
+        if (!it) { it = { id: 'cl' + id8(), name: p.name, slot: p.slot, color: p.color, at: Date.now(), isNew: true, from: 'Look book' }; c.items.push(it); }
+        p.id = it.id; delete p.isNew; return it.id;
+    });
+}
+export function wearLook(id) { const l = lookbooks().find((x) => x.id === id); if (!l) throw new Error('That look is gone.'); const ids = lookIds(l); wearOutfit(ids); return ids; }
+export function saveLook(id) { const l = lookbooks().find((x) => x.id === id); if (!l) throw new Error('That look is gone.'); const ids = lookIds(l); return saveOutfit(l.title, ids, l.vibe); }
+
 /** Fill closet: the AI builds a wardrobe from your persona and the story, one section at a time. */
 export async function fillCloset({ perSlot = 50, onProgress = null, only = '' } = {}) {
     const { persona, scenario } = personaText(), c = closetStore();
@@ -144,7 +195,7 @@ Give each a short specific name with the color (e.g. "Emerald silk dress robes")
 PERSONA: ${persona || '(none given)'}
 ${scenario ? `SCENARIO: ${scenario}\n` : ''}RECENT STORY:
 ${story}
-${str(c.style?.[slot]) ? `STYLE CHOICES FROM THE PLAYER (follow these closely): ${str(c.style[slot], 300)}\n` : ''}Already in this section (do not repeat): ${have.join('; ') || 'nothing'}
+${str(c.style?._all) ? `THE PLAYER'S STYLE FOR THEIR WHOLE WARDROBE (follow closely): ${str(c.style._all, 300)}\n` : ''}${str(c.style?.[slot]) ? `STYLE CHOICES FROM THE PLAYER (follow these closely): ${str(c.style[slot], 300)}\n` : ''}Already in this section (do not repeat): ${have.join('; ') || 'nothing'}
 ${ADULT}
 Return JSON only: {"items":[{"name":"","color":"#000000"}]}`, Math.min(4000, 400 + want * 45));
             for (const x of (Array.isArray(obj.items) ? obj.items : []).slice(0, want)) {
