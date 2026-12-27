@@ -567,3 +567,4 @@ button.gp-hog-row { cursor: pointer; }
 .gp-ww-closet .gp-cl-toggle { flex: 1; display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 4px 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; cursor: pointer; }
 .gp-ww-closet .gp-cl-toggle i { width: 10px; font-size: 10px; }
 .gp-ww-closet .gp-cl-grid { margin: 8px 0 4px; }
+.gp-ww-closet .gp-cl-stylebox { margin: 8px 0; }
