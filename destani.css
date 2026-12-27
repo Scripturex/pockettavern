@@ -908,3 +908,4 @@
 #gp-phone .gp-imgkey-del { width: 36px; border-radius: 10px; border: 1px solid rgba(127,127,127,.3); background: transparent; color: inherit; font-size: 18px; }
 #gp-phone .gp-imgkeys-add { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
 #gp-phone .gp-imgkeys-add input { width: 100%; box-sizing: border-box; }
+#gp-phone .dp-fill-closet { margin-bottom: 10px; }
