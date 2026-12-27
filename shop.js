@@ -1,5 +1,6 @@
 
 import { getMeta, saveMeta, getRpDateTime, rpTimeTagged, resolveContactKey, contactOriginalName, displayName } from './state.js';
+import { closetFromPurchase } from './closet.js';
 import { generateShopContent, logSocialToChat, getUserName } from './social.js';
 import { addTransaction, getBank, fmtMoney, roundMoney } from './bank.js';
 import { lang } from './i18n.js';
@@ -174,6 +175,10 @@ export function buyItem(catId, storeId, itemId, deliveryMinutes = null, delivery
     const recipient=recipientKey?contactOriginalName(recipientKey,deliveryTo.name):'user';
     const payment = getShopPayer();
     addTransaction({ amount: -item.price, label: item.name, category: 'покупки', payer:payment.payer, appPurchase:true });
+    // Wearables bought for yourself go straight into the Closet app
+    if ((typeof recipient === 'undefined' || recipient === 'user') && !['food', 'grocery', 'hotels', 'travel'].includes(catId)) {
+        try { closetFromPurchase(item.name, { hint: item.desc || '', from: store.name, force: /cloth|robe|wear|fashion|madam malkin|twilfitt/i.test(`${catId} ${store.name}`) }); } catch (e) { /* closet is optional */ }
+    }
 
     // Корзина: пока курьер не выехал, добор из того же магазина идёт в тот же
     // заказ. Иначе два круассана из одной «Азбуки» ехали бы по отдельности,

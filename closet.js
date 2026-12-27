@@ -1,0 +1,147 @@
+// Closet: the wardrobe of the player's witch or wizard.
+// Pieces come from you (add by hand), from "Fill closet" (AI, from your persona and the story),
+// from Diagon Alley / shop purchases, and from the story itself:
+//   <!--tel:closet:{"name":"Emerald silk dress robes","slot":"robes","from":"Twilfitt and Tatting's"}-->
+// Stored in chat metadata under "wizcloset".
+import { getMeta, saveMeta, isPhoneAppInstalled } from './state.js';
+import { generateRaw } from '../../../../script.js';
+import { hash32, str, norm, chatMessages, storyName, parseJsonObject, recentStory } from './hogwarts.js';
+import { logSocialToChat } from './social.js';
+
+export const CLOSET_APPS = ['closet'];
+export const SLOTS = [['robes', 'Robes & uniform', 'fa-hat-wizard'], ['top', 'Tops & jumpers', 'fa-shirt'], ['bottom', 'Bottoms', 'fa-person-dress'], ['dress', 'Dresses & dress robes', 'fa-person-dress'],
+    ['outer', 'Cloaks & coats', 'fa-vest'], ['shoes', 'Shoes & boots', 'fa-shoe-prints'], ['acc', 'Scarves, hats & jewellery', 'fa-gem']];
+const ADULT = 'Everyone involved in anything flirty or sexual is an adult. Anyone under 18 is never part of sexual or flirty content.';
+const id8 = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+export function closetStore() {
+    const m = getMeta();
+    if (!m.wizcloset || typeof m.wizcloset !== 'object') m.wizcloset = {};
+    const c = m.wizcloset;
+    if (!Array.isArray(c.items)) c.items = [];
+    if (!c.seen || typeof c.seen !== 'object') c.seen = {};
+    return c;
+}
+export const closet = () => closetStore().items;
+
+const SLOT_WORDS = [
+    ['robes', /\b(robes?|uniform|school robe|quidditch robes|house robes)\b/i],
+    ['shoes', /\b(shoes?|boots?|heels?|sneakers?|trainers?|sandals?|loafers?|slippers?|mary janes|brogues|flats)\b/i],
+    ['dress', /\b(dress(es)?|gown|dress robes|ball ?gown|jumpsuit|romper|two.?piece|set)\b/i],
+    ['outer', /\b(cloak|cape|coat|jacket|blazer|cardigan|hoodie|parka|trench|shawl|mantle|travelling cloak)\b/i],
+    ['bottom', /\b(trousers|jeans|pants|skirt|shorts|leggings|tights|stockings|kilt)\b/i],
+    ['acc', /\b(scarf|hat|beanie|beret|gloves?|mittens|necklace|pendant|ring|bracelet|earrings?|brooch|tie|bow|ribbon|headband|tiara|bag|satchel|purse|watch|glasses|locket|hair ?clip|belt|socks|badge|pin)\b/i],
+    ['top', /\b(top|blouse|shirt|tee|t-?shirt|jumper|sweater|pullover|vest|tank|camisole|corset|turtleneck|polo|crop)\b/i],
+];
+const NOT_WEARABLE = /\b(wand|broom|potion|book|quill|parchment|ink|cauldron|owl|toad|cat|sweets?|chocolate|frog|butterbeer|ticket|candle|perfume|toy|pet)\b/i;
+export function closetSlotFor(name, hint = '') {
+    if (NOT_WEARABLE.test(name)) return null;
+    for (const [slot, re] of SLOT_WORDS) if (re.test(`${name} ${hint}`)) return slot;
+    return null;
+}
+const SHADES = [['black|onyx|ebony', '#111'], ['white|ivory|pearl', '#eee'], ['red|scarlet|crimson|gryffindor', '#8e1b1b'], ['gold|golden|yellow|hufflepuff', '#d4af37'], ['green|emerald|slytherin', '#1f5f3a'], ['blue|navy|ravenclaw|sapphire', '#1f3a6b'], ['silver|grey|gray', '#9aa0a8'], ['pink|rose|blush', '#e88aa8'], ['purple|violet|plum|lilac', '#6b3fa0'], ['brown|tan|camel|tweed', '#7a5636'], ['bronze|copper', '#a8692e']];
+const shadeFor = (t) => (SHADES.find(([re]) => new RegExp(`\\b(${re})\\b`, 'i').test(t)) || [])[1] || '#888';
+
+export function addCloset(name, slot, color, from = '') {
+    name = str(name, 60); if (!name) throw new Error('Name the piece.');
+    const c = closetStore();
+    c.items.push({ id: 'cl' + id8(), name, slot: SLOTS.some((x) => x[0] === slot) ? slot : closetSlotFor(name) || 'top', color: /^#[0-9a-f]{3,6}$/i.test(color || '') ? color : shadeFor(name), from: str(from, 60), at: Date.now(), isNew: !!from });
+    saveMeta();
+}
+export function removeCloset(id) { const c = closetStore(); c.items = c.items.filter((x) => x.id !== id); saveMeta(); }
+export function clearNew() { let ch = false; for (const x of closet()) if (x.isNew && Date.now() - (x.at || 0) > 5000) { delete x.isNew; ch = true; } if (ch) saveMeta(); }
+
+/** Bought or gifted wearables land here. force = clothes shop, add even if the slot is unclear. */
+export function closetFromPurchase(name, { slot = '', hint = '', from = '', force = false } = {}) {
+    name = str(name, 60); if (!name || !isPhoneAppInstalled('closet')) return null;
+    const sl = SLOTS.some((x) => x[0] === slot) ? slot : closetSlotFor(name, hint) || (force ? 'acc' : null);
+    if (!sl) return null;
+    const c = closetStore();
+    if (c.items.some((x) => norm(x.name) === norm(name) && Date.now() - (x.at || 0) < 6e4)) return null;
+    const item = { id: 'cl' + id8(), name, slot: sl, color: shadeFor(`${name} ${hint}`), from: str(from, 60), at: Date.now(), isNew: true };
+    c.items.push(item); saveMeta();
+    return item;
+}
+
+export function wearOutfit(ids) {
+    const items = closet().filter((x) => ids.includes(x.id));
+    if (!items.length) throw new Error('Pick something to wear.');
+    const text = items.map((x) => x.name).join(', ');
+    closetStore().outfit = { items: ids, text, chatLength: chatMessages().length, at: Date.now() };
+    saveMeta();
+    logSocialToChat(`${storyName()} gets dressed: ${text}. Characters may notice and react to the outfit.`);
+}
+
+async function ask(prompt, length) {
+    const obj = parseJsonObject(await generateRaw({ prompt, responseLength: length }));
+    if (!obj) throw new Error('No answer came back. Try again.');
+    return obj;
+}
+function personaText() {
+    try { const ctx = SillyTavern.getContext(), f = ctx.getCharacterCardFields?.() || {}; return { persona: str(f.persona || ctx.powerUserSettings?.persona_description, 1500), scenario: str(f.scenario, 600) }; }
+    catch { return { persona: '', scenario: '' }; }
+}
+
+export async function styleMe(occasion) {
+    const list = closet().map((x) => `${x.id}: ${x.name} (${x.slot})`).join('\n');
+    if (!list) throw new Error('Your closet is empty. Tap Fill closet first.');
+    const obj = await ask(`You are a stylist charm in a wizarding-world phone. Build ${storyName()} one outfit for "${str(occasion, 80) || 'today'}" using ONLY these closet pieces, and say why in one fun line. Consider the setting and weather in the story.
+${list}
+RECENT STORY:
+${recentStory(8) || '(the story has just started)'}
+Return JSON only: {"ids":["piece ids"],"why":"one line"}`, 500);
+    const ids = (Array.isArray(obj.ids) ? obj.ids : []).map((x) => str(x, 30)).filter((x) => closet().some((c) => c.id === x));
+    if (!ids.length) throw new Error('The charm fizzled. Try again.');
+    return { ids, why: str(obj.why, 200) };
+}
+
+/** Fill closet: the AI builds a wardrobe from your persona and the story. */
+export async function fillCloset() {
+    const { persona, scenario } = personaText(), c = closetStore();
+    const obj = await ask(`You are the closet app on ${storyName()}'s phone in an ongoing Harry Potter–world roleplay. Fill their wardrobe with 16-24 pieces they would really own: school or work robes if they fit the story, everyday Muggle or wizarding clothes, cloaks, shoes and accessories like house scarves. Match their persona, style, house, age, job, budget and the era, plus anything the story shows them wearing or buying.
+Give each a short specific name with the color (e.g. "Emerald silk dress robes"), a slot and a hex color.
+PERSONA: ${persona || '(none given)'}
+${scenario ? `SCENARIO: ${scenario}\n` : ''}RECENT STORY:
+${recentStory(10) || '(the story has just started)'}
+Already in the closet (do not repeat): ${c.items.map((x) => x.name).join('; ') || 'nothing'}
+${ADULT}
+Return JSON only: {"items":[{"name":"","slot":"robes|top|bottom|dress|outer|shoes|acc","color":"#000000"}]}`, 1800);
+    const list = (Array.isArray(obj.items) ? obj.items : []).filter((x) => x && str(x.name));
+    if (!list.length) throw new Error('No clothes came back. Try again.');
+    let added = 0;
+    for (const x of list.slice(0, 30)) {
+        const name = str(x.name, 60);
+        if (c.items.some((i) => norm(i.name) === norm(name))) continue;
+        c.items.push({ id: 'cl' + id8(), name, slot: SLOTS.some((s) => s[0] === x.slot) ? x.slot : closetSlotFor(name) || 'top', color: /^#[0-9a-f]{3,6}$/i.test(x.color || '') ? x.color : shadeFor(name), from: 'Filled by AI', at: Date.now(), isNew: true });
+        added++;
+    }
+    saveMeta();
+    return added;
+}
+
+const TAG_RE = /<!--\s*tel:closet:(\{[\s\S]*?\})\s*-->/gi;
+/** New closet tags in the story → pieces in the closet (each tag once). */
+export function closetSync(silent = false) {
+    if (!isPhoneAppInstalled('closet')) return [];
+    const c = closetStore(), out = [];
+    chatMessages().forEach((m, i) => {
+        const text = String(m?.mes || ''); TAG_RE.lastIndex = 0; let hit;
+        while ((hit = TAG_RE.exec(text))) {
+            const key = `${hash32(hit[1]).toString(36)}:${m.send_date || i}`;
+            if (c.seen[key]) continue; c.seen[key] = true;
+            let j = null; try { j = JSON.parse(hit[1]); } catch { continue; }
+            const added = closetFromPurchase(j.name, { slot: norm(j.slot), from: j.from, force: true });
+            if (added && !silent) out.push({ text: `Added to your closet: ${added.name}`, icon: 'fa-shirt', app: 'closet' });
+        }
+    });
+    const keys = Object.keys(c.seen); if (keys.length > 500) c.seen = Object.fromEntries(keys.slice(-300).map((k) => [k, true]));
+    saveMeta();
+    return out;
+}
+
+export function closetInjectBlock() {
+    if (!isPhoneAppInstalled('closet')) return '';
+    const c = closetStore(), lines = ['CLOSET: whenever {{user}} buys, is gifted or otherwise gets a piece of clothing, robes, shoes or an accessory in the story, add it: <!--tel:closet:{"name":"short item name with color","slot":"robes|top|bottom|dress|outer|shoes|acc","from":"shop or who gave it"}--> (one tag per piece; skip things that are not worn).'];
+    if (c.outfit && chatMessages().length - c.outfit.chatLength < 40) lines.push(`{{user}} is wearing: ${c.outfit.text}.`);
+    return lines.join('\n');
+}

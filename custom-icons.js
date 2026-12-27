@@ -8,7 +8,7 @@ export const CUSTOM_ICON_FILES = {
     // Wizarding apps
     'owl-post': 'msg', 'gringotts': 'bank', 'diagon-alley': 'shop', 'knockturn-alley': 'knockturn', 'daily-prophet': 'tw', 'wizardgram': 'ig',
     'ministry-career': 'career', 'auror-case-files': 'cases', 'st-mungos': 'mungos', 'floo-network': 'floo', 'wizarding-home': 'dwelling',
-    'portkey-travel': 'portkey', 'witch-weekly': 'witchweekly', 'leaky-cauldron': 'leaky', 'quidditch': 'quidditch', 'duelling-circuit': 'duelling',
+    'portkey-travel': 'portkey', 'witch-weekly': 'witchweekly', 'leaky-cauldron': 'leaky', 'quidditch': 'quidditch', 'duelling-circuit': 'duelling', 'closet': 'closet',
     'spellbook': 'spells', 'potions': 'potions', 'creatures': 'creatures',
     // Other phone apps
     'phone': 'phone', 'contacts': 'contacts', 'events': 'events', 'onlyfans': 'of', 'channels': 'chans',
