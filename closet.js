@@ -53,6 +53,36 @@ export function closet() {
     if (!c.v2) { for (const x of c.items) { if (x.slot === 'acc' && JEWEL_RE.test(x.name)) x.slot = 'jewel'; if (!SLOTS.some((s) => s[0] === x.slot)) x.slot = closetSlotFor(x.name) || 'acc'; } c.v2 = true; saveMeta(); }
     return c.items;
 }
+/** Move one piece to another section by hand. */
+export function moveCloset(id, slot) {
+    closet(); const it = closetStore().items.find((x) => x.id === id);
+    if (!it || !SLOTS.some((x) => x[0] === slot)) return null;
+    it.slot = slot; saveMeta(); return it;
+}
+/** Closet → Reorganize: the AI checks every piece, moves the ones in the wrong section and takes out anything that is not clothing. */
+export async function reorganizeCloset(onProgress = null) {
+    closet(); const all = closetStore().items, sections = SLOTS.map(([id, l, , , what]) => `${id} = ${slotText(l)} (${slotText(what)})`).join('\n');
+    let moved = 0, removed = 0;
+    for (let i = 0; i < all.length; i += 80) {
+        const chunk = all.slice(i, i + 80);
+        onProgress?.(`Checking ${Math.min(i + 80, all.length)}/${all.length}…`);
+        const obj = await ask(`You are the closet app on ${storyName()}'s phone, tidying the closet. Check each piece and say which section it really belongs in.
+SECTIONS:
+${sections}
+Rules: a piece named as ${charName() || 'the character'}’s belongs in "char". Band, artist or sports merch belongs in "merch". Formal and evening wear belongs in "formal". Anything that is not clothing, shoes, jewellery, accessories or perfume for the player themselves (food, groceries, children's items, household things) gets "none".
+PIECES (id: name [current section]):
+${chunk.map((x) => `${x.id}: ${x.name} [${x.slot}]`).join('\n')}
+List ONLY the pieces that are in the wrong section or are not clothing. Return JSON only: {"moves":[{"id":"","to":"section id or none"}]}`, 1500);
+        for (const m of (Array.isArray(obj?.moves) ? obj.moves : [])) {
+            const it = all.find((x) => x.id === m?.id); if (!it) continue;
+            const to = String(m.to || '').trim().toLowerCase();
+            if (to === 'none') { const k = all.indexOf(it); if (k >= 0) { all.splice(k, 1); removed++; } }
+            else if (to !== it.slot && SLOTS.some((x) => x[0] === to)) { it.slot = to; moved++; }
+        }
+        saveMeta();
+    }
+    return { moved, removed };
+}
 export function setClosetStyle(slot, text) { const c = closetStore(); c.style = { ...(c.style || {}), [slot]: str(text, 300) }; saveMeta(); }
 
 const SLOT_WORDS = [
@@ -68,13 +98,17 @@ const SLOT_WORDS = [
     ['acc', /\b(scarf|hat|beanie|beret|gloves?|mittens|necklace|pendant|ring|bracelet|earrings?|brooch|tie|bow|ribbon|headband|tiara|bag|satchel|purse|watch|glasses|locket|hair ?clip|belt|socks|badge|pin)\b/i],
     ['top', /\b(top|blouse|shirt|tee|t-?shirt|jumper|sweater|pullover|vest|tank|camisole|corset|turtleneck|polo|crop)\b/i],
 ];
-const NOT_WEARABLE = /\b(wand|broom|potion|book|quill|parchment|ink|cauldron|owl|toad|cat|sweets?|chocolate|frog|butterbeer|ticket|candle|toy|pet)\b/i;
-export function closetSlotFor(name, hint = '') {
+const NOT_WEARABLE = /\b(wand|broom|potion|book|quill|parchment|ink|cauldron|owl|toad|cat|sweets?|chocolate|frog|butterbeer|ticket|candle|toy|pet|bread|breads|baguette|loaf|loaves|bagels?|croissants?|muffins?|cakes?|cupcakes?|cookies?|pastr(y|ies)|donuts?|doughnuts?|pies?|sandwich(es)?|groceries|milk|eggs?|cheese|fruit|vegetables?|meal|lunch|dinner|breakfast|cereal|juice|soda|wine|beer|tea|flour|sugar|butter|pasta|rice|meat|chicken|diapers?|formula|wipes|bottle of|crayons?|stroller|crib|furniture|lamp|blanket|pillow|sheets|towels?|dishes|plates?|mugs?|cups?|pans?|pots?|plants?|flowers?|bouquet)\b/i;
+const KID_RE = /\b(kids?|kid's|kids'|children'?s?|child'?s|toddlers?|infants?|newborns?|boys'|girls'|youth|daughter'?s?|son's|for my son|baby(?! ?(blue|pink|doll|tee|tees|bump))|babies)\b/i;
+/** Which closet section a piece goes in, from its NAME. useHint = a clothing store, so its description may help too. */
+export function closetSlotFor(name, hint = '', useHint = false) {
+    if (NOT_WEARABLE.test(name) || KID_RE.test(name) || (useHint && KID_RE.test(hint))) return null;
+    if (!useHint) hint = '';
     const text = `${name} ${hint}`;
     if (MERCH_RE.test(text) && /\b(tee|t-?shirt|shirt|hoodie|jumper|sweatshirt|long ?sleeve|beanie|cap|hat|scarf|jersey|patch|jacket|merch)\b/i.test(text)) return 'merch';
-    if (NOT_WEARABLE.test(name)) return null;
     const cn = charName(); if (cn && new RegExp(`\\b${cn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[’']s\\b`, 'i').test(text)) return 'char';
-    for (const [slot, re] of SLOT_WORDS) if (re.test(`${name} ${hint}`)) return slot;
+    for (const [slot, re] of SLOT_WORDS) if (re.test(name)) return slot;
+    if (hint) for (const [slot, re] of SLOT_WORDS) if (re.test(text)) return slot;
     return null;
 }
 const SHADES = [['black|onyx|ebony', '#111'], ['white|ivory|pearl', '#eee'], ['red|scarlet|crimson|gryffindor', '#8e1b1b'], ['gold|golden|yellow|hufflepuff', '#d4af37'], ['green|emerald|slytherin', '#1f5f3a'], ['blue|navy|ravenclaw|sapphire', '#1f3a6b'], ['silver|grey|gray', '#9aa0a8'], ['pink|rose|blush', '#e88aa8'], ['purple|violet|plum|lilac', '#6b3fa0'], ['brown|tan|camel|tweed', '#7a5636'], ['bronze|copper', '#a8692e']];
@@ -92,7 +126,8 @@ export function clearNew() { let ch = false; for (const x of closet()) if (x.isN
 /** Bought or gifted wearables land here. force = clothes shop, add even if the slot is unclear. */
 export function closetFromPurchase(name, { slot = '', hint = '', from = '', force = false } = {}) {
     name = str(name, 60); if (!name || !isPhoneAppInstalled('closet')) return null;
-    const sl = SLOTS.some((x) => x[0] === slot) ? slot : closetSlotFor(name, hint) || (force ? 'acc' : null);
+    if (NOT_WEARABLE.test(name) || KID_RE.test(name)) return null;
+    const sl = SLOTS.some((x) => x[0] === slot) ? slot : closetSlotFor(name, hint, force) || (force ? 'acc' : null);
     if (!sl) return null;
     const c = closetStore();
     if (c.items.some((x) => norm(x.name) === norm(name) && Date.now() - (x.at || 0) < 6e4)) return null;
@@ -194,8 +229,11 @@ export async function fillCloset({ perSlot = 50, onProgress = null, only = '' } 
     for (const [i, [slot, label0, , , what]] of todo.entries()) {
         const label = slotText(label0);
         onProgress?.(todo.length > 1 ? `Filling ${label} (${i + 1}/${todo.length})…` : `Filling ${label}…`);
+        for (let round = 0, dry = 0; round < 8 && dry < 2; round++) {
         const have = c.items.filter((x) => x.slot === slot).map((x) => x.name);
-        const want = n - have.length; if (want <= 0) continue;
+        const left = n - have.length; if (left <= 0) break;
+        const want = Math.min(25, left), before = added;
+        if (round) onProgress?.(`Filling ${label} (${have.length}/${n})…`);
         try {
             const obj = await ask(`You are the closet app on ${storyName()}'s phone in an ongoing Harry Potter–world roleplay. List ${want} different pieces for the "${label}" section (${slotText(what)}) of their wardrobe${slot === 'char' ? `. These are ${charName() || 'the character'}’s OWN clothes, not ${storyName()}’s: pick what ${charName() || 'they'} would choose for themselves, in ${charName() || 'their'}’s taste and style, sized for ${charName() || 'their'}’s body and build as the character card below describes, plus anything the story shows ${charName() || 'them'} wearing` : ` that they would really own, matching their persona, style, house, age, job, budget and the era, plus anything the story shows them wearing or buying`}. Mix wizarding and Muggle pieces where it fits, and vary them: everyday, school or work, cozy, going out, special occasion.
 Give each a short specific name with the color (e.g. "Emerald silk dress robes") and a hex color.
@@ -204,7 +242,8 @@ ${scenario ? `SCENARIO: ${scenario}\n` : ''}RECENT STORY:
 ${story}
 ${slot !== 'char' && str(c.style?._all) ? `THE PLAYER'S STYLE FOR THEIR WHOLE WARDROBE (follow closely): ${str(c.style._all, 300)}\n` : ''}${str(c.style?.[slot]) ? `STYLE CHOICES FROM THE PLAYER (follow these closely): ${str(c.style[slot], 300)}\n` : ''}Already in this section (do not repeat): ${have.join('; ') || 'nothing'}
 ${ADULT}
-Return JSON only: {"items":[{"name":"","color":"#000000"}]}`, Math.min(4000, 400 + want * 45));
+List exactly ${want} items; do not stop early.
+Return JSON only: {"items":[{"name":"","color":"#000000"}]}`, Math.min(4000, 500 + want * 60));
             for (const x of (Array.isArray(obj.items) ? obj.items : []).slice(0, want)) {
                 const name = str(x?.name, 60);
                 if (!name || c.items.some((i2) => norm(i2.name) === norm(name))) continue;
@@ -212,7 +251,9 @@ Return JSON only: {"items":[{"name":"","color":"#000000"}]}`, Math.min(4000, 400
                 added++;
             }
             saveMeta();
-        } catch (e) { failed++; if ((failed >= 3 || todo.length === 1) && !added) throw e; }
+        } catch (e) { failed++; if ((failed >= 3 || todo.length === 1) && !added) throw e; break; }
+        if (added === before) dry++;
+        }
     }
     saveMeta();
     return added;

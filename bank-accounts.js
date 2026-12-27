@@ -2,8 +2,8 @@
 // The main "Personal account" stays the phone's balance; these sit beside it, each with its own
 // balance and history, and money can move between them and the main account.
 import { getMeta, saveMeta, isPhoneAppInstalled } from './state.js';
-import { getBank, addTransaction, roundMoney, fmtMoney } from './bank.js';
-import { generateBankAccounts } from './social.js';
+import { getBank, addTransaction, addRecurring, roundMoney, fmtMoney } from './bank.js';
+import { generateBankAccounts, generateBankBills } from './social.js';
 import { openPhoneSheet, closePhoneSheet } from './phone-modal.js';
 
 /** The wizard phones set this to true (Gringotts vaults). */
@@ -85,18 +85,20 @@ const whose = (a) => a.owner === 'me' ? 'yours' : a.owner === 'joint' ? `joint w
 
 /** One line for the roleplay prompt, so the story knows these accounts exist. */
 export function bankAccountsLine() {
-    const list = getMeta().bank?.accounts;
-    if (!Array.isArray(list) || !list.length || !isPhoneAppInstalled('bank')) return '';
+    const list = getMeta().bank?.accounts || [], shared = getMeta().bank?.sharedBills || [];
+    if ((!list.length && !shared.length) || !isPhoneAppInstalled('bank')) return '';
+    const sharedLine = shared.length ? ` Shared household bills (paid by ${[...new Set(shared.map((x) => x.holder))].join(', ')} or together): ${shared.map((x) => `${x.name} ${fmtMoney(x.amount)}/month`).join(', ')}.` : '';
+    if (!list.length) return `- ${sharedLine.trim()}`;
     const parts = list.map((a) => `${a.name} (${kindOf(a.kind)[1].toLowerCase()}, ${a.owner === 'me' ? 'their own' : a.owner === 'joint' ? `joint with ${a.holder}` : `${a.holder}'s account, ${a.access === 'view' ? 'they can only see it' : a.access === 'card' ? 'they have the card' : 'they have full access'}`}): ${fmtMoney(a.balance)}${a.limit ? ` of ${fmtMoney(a.limit)} limit` : ''}${a.note ? ` — ${a.note}` : ''}`);
-    return `- Their other bank accounts besides the main one: ${parts.join('; ')}. When someone uses an account they do not own, the owner can notice the spending.`;
+    return `- Their other bank accounts besides the main one: ${parts.join('; ')}. When someone uses an account they do not own, the owner can notice the spending.${sharedLine}`;
 }
 
 // ── UI ──
 export function accountsSectionHtml(icon) {
     const list = accounts();
     const rows = list.map((a) => `<button type="button" class="gp-acct" data-acct="${esc(a.id)}"><span class="gp-acct-ic gp-acct-${a.owner}"><i class="fa-solid ${kindOf(a.kind)[2]}" aria-hidden="true"></i></span><span class="gp-acct-main"><b>${esc(a.name)}</b><small>${esc(kindOf(a.kind)[1])} · ${esc(whose(a))}${a.owner !== 'me' && a.access !== 'full' ? ` · ${a.access === 'card' ? 'card' : 'view only'}` : ''}</small></span><strong class="${a.balance < 0 ? 'is-negative' : ''}">${esc(fmtMoney(a.balance))}</strong></button>`).join('');
-    return `<div class="gp-wallet-section-title"><h3>${WIZARD ? 'Vaults & accounts' : 'Accounts'}</h3><button type="button" data-acct-story title="Find accounts from the story"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> From story</button></div>
-        <section class="gp-accts">${rows || `<p class="gp-acct-empty">Add savings, cards, joint accounts, or ${esc(charName() || 'your character')}’s accounts you can use.</p>`}<button type="button" class="gp-acct-add" data-acct-new><i class="fa-solid fa-plus" aria-hidden="true"></i> Add account</button></section>`;
+    return `<div class="gp-wallet-section-title"><h3>${WIZARD ? 'Vaults & accounts' : 'Accounts'}</h3><button type="button" data-acct-story title="The AI adds the accounts that fit your story"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Fill my accounts</button></div>
+        <section class="gp-accts">${rows || `<p class="gp-acct-empty">Add savings, cards, joint accounts, or ${esc(charName() || 'your character')}’s accounts you can use.</p>`}<button type="button" class="gp-acct-add" data-acct-new><i class="fa-solid fa-plus" aria-hidden="true"></i> Add account</button></section>${sharedBillsHtml()}`;
 }
 
 /** Wires the Accounts section. api: {render, toast, updateInjection} */
@@ -105,6 +107,7 @@ export function bindAccounts(host, api) {
     host.querySelector('[data-acct-new]')?.addEventListener('click', () => openAccountForm(host, api));
     host.querySelector('[data-acct-story]')?.addEventListener('click', () => openAccountStory(host, api));
     host.querySelectorAll('[data-acct]').forEach((b) => b.addEventListener('click', () => openAccount(host, api, b.dataset.acct)));
+    bindSharedBills(host, api);
 }
 const done = (api) => { api.updateInjection?.(); api.render?.(); };
 
@@ -168,9 +171,9 @@ function openAccount(host, api, id) {
 let running = null;
 function openAccountStory(host, api) {
     const owner = getMeta(), ch = charName() || 'your character';
-    const shade = openPhoneSheet(host, 'Accounts from story', `<div class="gp-group-composer">
+    const shade = openPhoneSheet(host, 'Fill my accounts', `<div class="gp-group-composer">
         <p>Reads the scenario, the character bios and your persona, then adds the other accounts ${esc(userName() || 'you')} would have: savings, cards, joint accounts, and any of ${esc(ch)}’s accounts or cards you have access to.</p>
-        <button type="button" class="gp-save-preset gp-primary" data-go>Find my accounts</button><p data-status role="status"></p></div>`);
+        <button type="button" class="gp-save-preset gp-primary" data-go>Fill my accounts</button><p data-status role="status"></p></div>`);
     const go = shade.querySelector('[data-go]'), status = shade.querySelector('[data-status]');
     go.onclick = async () => {
         if (running) { status.textContent = 'Already working on it…'; return; }
@@ -182,5 +185,80 @@ function openAccountStory(host, api) {
             closePhoneSheet(shade); done(api); api.toast?.(n ? `Added ${n} account${n === 1 ? '' : 's'}` : 'No new accounts found', 'fa-building-columns');
         } catch (e) { if (shade.isConnected) status.textContent = e.message || 'Could not read the story'; }
         finally { running = null; if (shade.isConnected) go.disabled = false; }
+    };
+}
+
+// ── Bills: Fill my bills, and shared bills for married or live-in couples ──
+const BILL_CAT = { utilities: 'жильё', housing: 'жильё', rent: 'жильё', services: 'подписка', phone: 'подписка', subscriptions: 'подписка', subscription: 'подписка', other: 'другое' };
+const GROUP_LABEL = { utilities: 'Utilities', services: 'Services', subscriptions: 'Subscriptions', other: 'Other' };
+export function sharedBills() { const b = getBank(); if (!Array.isArray(b.sharedBills)) b.sharedBills = []; return b.sharedBills; }
+const monthKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}`; };
+/** The account a shared bill is paid from: a joint account with that person, else their account I can use. */
+function payingAccount(x) {
+    const list = accounts(), h = String(x.holder || '').toLowerCase();
+    return list.find((a) => a.owner === 'joint' && (!h || a.holder.toLowerCase() === h)) || list.find((a) => a.owner === 'joint') || null;
+}
+export function applyBills(r) {
+    const b = getBank(); let mine = 0, shared = 0;
+    const have = new Set(b.recurring.map((x) => String(x.name).toLowerCase()));
+    for (const x of (Array.isArray(r?.bills) ? r.bills : []).slice(0, 16)) {
+        const name = str(x?.name, 40), amount = Math.abs(Number(x?.amount)); if (!name || !(amount > 0) || have.has(name.toLowerCase())) continue;
+        const rec = addRecurring({ name, amount, day: x.day, category: BILL_CAT[String(x.group || '').toLowerCase()] || 'другое' }); if (rec) { rec.fromStory = true; have.add(name.toLowerCase()); mine++; }
+    }
+    const list = sharedBills(), haveS = new Set(list.map((x) => x.name.toLowerCase()));
+    for (const x of (r?.together && Array.isArray(r.shared) ? r.shared : []).slice(0, 16)) {
+        const name = str(x?.name, 40), amount = Math.abs(Number(x?.amount)); if (!name || !(amount > 0) || haveS.has(name.toLowerCase())) continue;
+        const g = String(x.group || '').toLowerCase();
+        list.push({ id: genId(), name, amount: roundMoney(amount), day: Math.max(1, Math.min(31, parseInt(x.day) || 1)), group: GROUP_LABEL[g] ? g : 'other', holder: str(x.holder, 50) || charName(), paidMonth: '' });
+        haveS.add(name.toLowerCase()); shared++;
+    }
+    if (r?.together) b.together = str(r.together === true ? 'yes' : r.together, 120);
+    saveMeta(); return { mine, shared };
+}
+export function paySharedBill(id) {
+    const x = sharedBills().find((y) => y.id === id); if (!x) return null;
+    const acct = payingAccount(x);
+    if (acct) accountTx(acct.id, -x.amount, x.name);
+    x.paidMonth = monthKey(); saveMeta(); return acct;
+}
+export function removeSharedBill(id) { const b = getBank(); b.sharedBills = sharedBills().filter((x) => x.id !== id); saveMeta(); }
+
+export function sharedBillsHtml() {
+    const list = sharedBills(); if (!list.length) return '';
+    const groups = Object.keys(GROUP_LABEL).map((g) => [g, list.filter((x) => (x.group || 'other') === g)]).filter(([, l]) => l.length);
+    const total = list.reduce((s2, x) => s2 + x.amount, 0);
+    return `<div class="gp-wallet-section-title"><h3>Shared bills</h3><small>${esc(fmtMoney(total))}/month</small></div><section class="gp-accts gp-shared-bills">${groups.map(([g, l]) => `<p class="gp-acct-group">${GROUP_LABEL[g]}</p>${l.map((x) => {
+        const paid = x.paidMonth === monthKey();
+        return `<div class="gp-acct gp-sbill"><span class="gp-acct-ic gp-acct-joint"><i class="fa-solid ${g === 'utilities' ? 'fa-house' : g === 'services' ? 'fa-mobile-screen' : g === 'subscriptions' ? 'fa-repeat' : 'fa-receipt'}" aria-hidden="true"></i></span><span class="gp-acct-main"><b>${esc(x.name)}</b><small>${esc(x.holder)}’s · day ${x.day}${paid ? ' · paid this month' : ''}</small></span><strong>${esc(fmtMoney(x.amount))}</strong><button type="button" class="gp-sbill-pay" data-sbill-pay="${esc(x.id)}" ${paid ? 'disabled' : ''}>${paid ? 'Paid' : 'Pay'}</button><button type="button" class="gp-sbill-x" data-sbill-rm="${esc(x.id)}" aria-label="Remove ${esc(x.name)}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>`;
+    }).join('')}`).join('')}</section>`;
+}
+export function bindSharedBills(host, api) {
+    host.querySelectorAll('[data-sbill-pay]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const a = paySharedBill(b.dataset.sbillPay); done(api); api.toast?.(a ? `Paid from ${a.name}` : 'Marked as paid', 'fa-check'); }));
+    host.querySelectorAll('[data-sbill-rm]').forEach((b) => b.addEventListener('click', (e) => {
+        e.stopPropagation(); if (!b.dataset.sure) { b.dataset.sure = '1'; b.innerHTML = 'Delete?'; return; }
+        removeSharedBill(b.dataset.sbillRm); done(api);
+    }));
+}
+
+let billsRunning = null;
+export function openBillsFill(host, api) {
+    const owner = getMeta(), ch = charName() || 'your character';
+    const shade = openPhoneSheet(host, 'Fill my bills', `<div class="gp-group-composer">
+        <p>Reads the scenario, the character bios, your persona and the story, then adds the utilities, services, subscriptions and other bills ${esc(userName() || 'you')} would really pay.</p>
+        <p>If you and ${esc(ch)} are married or live together, ${esc(ch)}’s bills and the household ones go under <b>Shared bills</b>, below your accounts.</p>
+        <button type="button" class="gp-save-preset gp-primary" data-go>Fill my bills</button><p data-status role="status"></p></div>`);
+    const go = shade.querySelector('[data-go]'), status = shade.querySelector('[data-status]');
+    go.onclick = async () => {
+        if (billsRunning) { status.textContent = 'Already working on it…'; return; }
+        go.disabled = true; status.textContent = 'Reading the story, bios and persona…';
+        try {
+            const b = getBank();
+            billsRunning = generateBankBills(b.currency, [...b.recurring.map((x) => x.name), ...sharedBills().map((x) => x.name)], WIZARD); const r = await billsRunning;
+            if (getMeta() !== owner) return;
+            const n = applyBills(r);
+            closePhoneSheet(shade); done(api);
+            api.toast?.(n.mine || n.shared ? `Added ${n.mine} bill${n.mine === 1 ? '' : 's'}${n.shared ? ` and ${n.shared} shared` : ''}` : 'No new bills found', 'fa-receipt');
+        } catch (e) { if (shade.isConnected) status.textContent = e.message || 'Could not read the story'; }
+        finally { billsRunning = null; if (shade.isConnected) go.disabled = false; }
     };
 }
