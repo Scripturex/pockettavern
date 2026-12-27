@@ -26,19 +26,45 @@ export function openImageProxy(host, api) {
         <small data-type-hint>${esc(TYPES.find((t) => t[0] === p.apiType)?.[2] || '')}</small>
         <label>Proxy URL<input name="endpoint" placeholder="https://openrouter.ai/api/v1" value="${esc(p.endpoint)}" autocomplete="off" spellcheck="false"></label>
         <label>API key<input name="apiKey" type="password" placeholder="sk-…" value="${esc(p.apiKey)}" autocomplete="off"></label>
+        <fieldset class="gp-imgkeys"><legend>Saved keys</legend>
+            <small>Keep several keys (like a few Gemini keys) and swap between them. The one in the API key box is the one in use.</small>
+            <div class="gp-imgkeys-list"></div>
+            <div class="gp-imgkeys-add"><input name="keyLabel" placeholder="Name for this key, e.g. Gemini 2" maxlength="30" autocomplete="off"><button type="button" class="gp-save-preset" data-key-add>Save key</button></div>
+            <label class="gp-imgproxy-on"><input type="checkbox" name="autoRotate" ${p.autoRotate === false ? '' : 'checked'}> When a key runs out, switch to the next one</label>
+        </fieldset>
         <label>Model<input name="model" placeholder="google/gemini-2.5-flash-image" value="${esc(p.model)}" autocomplete="off" spellcheck="false" list="gp-imgproxy-models"><datalist id="gp-imgproxy-models"></datalist></label>
         <div class="gp-imgproxy-row"><button type="button" class="gp-save-preset" data-check>Check connection</button><button class="gp-save-preset gp-primary">Save</button></div>
         <p data-status class="gp-imgproxy-status" role="status"></p></form>`);
     const form = shade.querySelector('form'), status = shade.querySelector('[data-status]');
+    const keys = (Array.isArray(p.keys) ? p.keys : []).filter((k) => k?.key).map((k) => ({ ...k }));
+    const tail = (k) => '…' + String(k).slice(-4);
+    const drawKeys = () => {
+        const cur = form.elements.apiKey.value.trim(), box = shade.querySelector('.gp-imgkeys-list');
+        box.innerHTML = keys.map((k, i) => `<div class="gp-imgkey ${k.key === cur ? 'on' : ''}"><button type="button" data-key-use="${i}" aria-pressed="${k.key === cur}"><i class="fa-solid ${k.key === cur ? 'fa-circle-check' : 'fa-circle'}" aria-hidden="true"></i><b>${esc(k.label)}</b><small>${esc(tail(k.key))}</small></button><button type="button" class="gp-imgkey-del" data-key-del="${i}" aria-label="Delete ${esc(k.label)}">×</button></div>`).join('') || '<small>No saved keys yet. Type a key in the API key box, name it below and tap Save key.</small>';
+        box.querySelectorAll('[data-key-use]').forEach((b) => b.onclick = () => { form.elements.apiKey.value = keys[+b.dataset.keyUse].key; form.elements.apiKey.dispatchEvent(new Event('input')); drawKeys(); status.textContent = `Using “${keys[+b.dataset.keyUse].label}”. Tap Save to keep it.`; });
+        box.querySelectorAll('[data-key-del]').forEach((b) => b.onclick = () => { keys.splice(+b.dataset.keyDel, 1); drawKeys(); });
+    };
+    shade.querySelector('[data-key-add]').onclick = () => {
+        const key = form.elements.apiKey.value.trim(); if (!key) { status.textContent = 'Type the key in the API key box first.'; return; }
+        const label = form.elements.keyLabel.value.trim() || `Key ${keys.length + 1}`;
+        const same = keys.find((k) => k.key === key);
+        if (same) same.label = label; else keys.push({ id: Date.now().toString(36), label, key });
+        form.elements.keyLabel.value = ''; drawKeys(); status.textContent = `Saved “${label}”. Paste another key above to add more.`;
+    };
+    form.elements.apiKey.addEventListener('input', drawKeys);
     const GOOGLE_URL = 'https://generativelanguage.googleapis.com';
     const read = () => { const v = { enabled: form.elements.enabled.checked, apiType: form.elements.apiType.value, endpoint: form.elements.endpoint.value.trim(), apiKey: form.elements.apiKey.value.trim(), model: form.elements.model.value.trim() };
-        if (v.apiType === 'google') { v.endpoint ||= GOOGLE_URL; v.model ||= 'gemini-2.5-flash-image'; } return v; };
+        if (v.apiType === 'google') { v.endpoint ||= GOOGLE_URL; v.model ||= 'gemini-2.5-flash-image'; }
+        v.keys = keys; v.autoRotate = form.elements.autoRotate.checked;
+        if (!v.apiKey && keys.length) v.apiKey = keys[0].key;
+        return v; };
     const typeChanged = () => {
         const t = form.elements.apiType.value; shade.querySelector('[data-type-hint]').textContent = TYPES.find((x) => x[0] === t)?.[2] || '';
         if (t === 'google') { if (!form.elements.endpoint.value.trim()) form.elements.endpoint.value = GOOGLE_URL; if (!form.elements.model.value.trim()) form.elements.model.value = 'gemini-2.5-flash-image'; form.elements.apiKey.placeholder = 'AIza…'; }
         else if (form.elements.endpoint.value.trim() === GOOGLE_URL) form.elements.endpoint.value = '';
     };
     form.elements.apiType.onchange = typeChanged;
+    drawKeys();
     // Pasting an AI Studio key picks the Google type for you
     form.elements.apiKey.addEventListener('input', () => { if (/^AIza/.test(form.elements.apiKey.value.trim()) && form.elements.apiType.value !== 'google') { form.elements.apiType.value = 'google'; typeChanged(); } });
     shade.querySelector('[data-check]').onclick = async () => {

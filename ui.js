@@ -729,6 +729,7 @@ export function openPhone(threadKey = null) {
     createPhone();
     applySkin();
     installEmojiButtons();
+    if (!window.__gpKeyToast) { window.__gpKeyToast = true; document.addEventListener('gp-image-key-switched', (e) => toast(`Image key ran out, switched to “${e.detail}”`, 'fa-key')); }
     const ov = document.getElementById('gp-overlay');
     ov.classList.add('gp-open');
     // Стадии заказов двигает время ролевой: пока телефон был закрыт, курьер мог

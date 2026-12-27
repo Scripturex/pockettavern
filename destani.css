@@ -894,3 +894,17 @@
 #gp-phone .gp-refs-edit label { display: block; margin-top: 8px; font-weight: 600; }
 #gp-phone .gp-refs-edit label small { font-weight: 400; opacity: .7; }
 #gp-phone .gp-refs-edit textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
+
+/* Image proxy: saved keys */
+#gp-phone .gp-imgkeys { margin: 12px 0 0; border: 1px solid rgba(127,127,127,.3); border-radius: 12px; padding: 8px 10px 10px; }
+#gp-phone .gp-imgkeys legend { font-weight: 700; padding: 0 4px; }
+#gp-phone .gp-imgkeys-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+#gp-phone .gp-imgkey { display: flex; gap: 6px; }
+#gp-phone .gp-imgkey > button:first-child { flex: 1; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(127,127,127,.3); background: transparent; color: inherit; text-align: left; }
+#gp-phone .gp-imgkey.on > button:first-child { border-color: #6fd39b; background: rgba(111,211,155,.12); }
+#gp-phone .gp-imgkey.on i { color: #6fd39b; }
+#gp-phone .gp-imgkey b { flex: 1; }
+#gp-phone .gp-imgkey small { margin: 0 !important; font-family: monospace; }
+#gp-phone .gp-imgkey-del { width: 36px; border-radius: 10px; border: 1px solid rgba(127,127,127,.3); background: transparent; color: inherit; font-size: 18px; }
+#gp-phone .gp-imgkeys-add { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+#gp-phone .gp-imgkeys-add input { width: 100%; box-sizing: border-box; }
