@@ -369,6 +369,42 @@ export function setupCouple(partner, since) {
     const c = couple(); c.partner = partner; c.since = since || dayToIso(today()); saveMeta();
     logAction('couple', `set up a couples app with ${partner}.`);
 }
+/** Pick the start date: an exact date if the story gives one, else a random month and day in the right year. */
+export function sinceFromLength({ date = '', years = 0, months = 0 } = {}) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(date)) && isoToDay(date) !== null && isoToDay(date) <= today()) return date;
+    const now = new Date(today() * 864e5), y = Math.max(0, Math.floor(Number(years) || 0)), m = Math.max(0, Math.floor(Number(months) || 0));
+    if (!y && !m) return '';
+    let d;
+    if (y) d = new Date(Date.UTC(now.getUTCFullYear() - y, Math.floor(Math.random() * 12), 1 + Math.floor(Math.random() * 28)));
+    else d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - m, 1 + Math.floor(Math.random() * 28)));
+    if (d.getTime() > now.getTime()) d.setUTCFullYear(d.getUTCFullYear() - 1);
+    return d.toISOString().slice(0, 10);
+}
+/** Couples → set itself up when the card or story says {{user}} and {{char}} are already together. */
+export async function autoSetupCouple({ force = false } = {}) {
+    const c = couple();
+    if (!force && (c.partner || c.autoTried)) return false;
+    c.autoTried = true; saveMeta();
+    const ctx = SillyTavern.getContext(); let card = '', persona = '', scenario = '';
+    try { const f = ctx.getCharacterCardFields?.() || {}; card = str([f.description, f.personality].filter(Boolean).join('\n'), 2000); persona = str(f.persona || ctx.powerUserSettings?.persona_description, 1200); scenario = str(f.scenario, 800); } catch { /* optional */ }
+    const obj = await ask(`You are a couples app on ${storyName()}'s phone in an ongoing roleplay. Decide if ${storyName()} and ${charName() || 'the character'} are ALREADY in a relationship (dating, engaged or married) according to the character card, persona, scenario or story. Do not guess from flirting alone.
+If they are, say how long they have been together: an exact start date only if the text gives one; otherwise the number of years and/or months the text says (e.g. "married for 10 years" = years 10). If they are married, also say how many years ago the wedding was, if the text says.
+CHARACTER CARD (${charName() || 'character'}): ${card || '(none)'}
+PERSONA (${storyName()}): ${persona || '(none)'}
+${scenario ? `SCENARIO: ${scenario}\n` : ''}${storyBlock(8)}
+Return JSON only: {"together":false,"partner":"${charName() || ''}","status":"dating|engaged|married","date":"YYYY-MM-DD or empty","years":0,"months":0,"weddingYearsAgo":0,"reason":"short"}`, 400);
+    if (!obj?.together) { saveMeta(); return false; }
+    const since = sinceFromLength(obj) || dayToIso(today());
+    setupCouple(str(obj.partner, 60) || charName(), since);
+    const cc = couple(); cc.status = ['dating', 'engaged', 'married'].includes(obj.status) ? obj.status : 'dating'; cc.autoReason = str(obj.reason, 200);
+    if (cc.status === 'married') {
+        const wy = Math.floor(Number(obj.weddingYearsAgo) || 0);
+        const wed = wy ? sinceFromLength({ years: wy }) : '';
+        if (wed && !cc.milestones.some((m) => /married|wedding/i.test(m.title))) cc.milestones.push({ id: 'm' + id8(), title: 'We got married', iso: wed < since ? since : wed });
+    }
+    cc.milestones.sort((a, b) => a.iso.localeCompare(b.iso));
+    saveMeta(); return true;
+}
 export function together() {
     const c = couple(); const start = isoToDay(c.since); const d = today();
     if (start === null) return null;
