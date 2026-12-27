@@ -919,3 +919,5 @@
 #gp-phone .dp-cl-head { padding: 8px 0; border-bottom: 1px solid var(--gp-border, rgba(255,255,255,.1)); }
 #gp-phone .dp-cl-toggle { flex: 1; display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 4px 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; cursor: pointer; }
 #gp-phone .dp-cl-toggle i { width: 10px; font-size: 10px; }
+#gp-phone .dp-cl-style { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; font-size: 11px; color: var(--gp-text-dim); }
+#gp-phone .dp-cl-style input { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--gp-border, rgba(255,255,255,.15)); background: rgba(255,255,255,.05); color: var(--gp-text); font-size: 13px; }
