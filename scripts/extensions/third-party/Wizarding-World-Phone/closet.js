@@ -14,7 +14,8 @@ export const SLOTS = [
     ['robes', 'Robes & uniform', 'fa-hat-wizard', 'Hang all my robes', 'school or work robes, house uniform pieces, Quidditch robes, work robes for their job'],
     ['top', 'Tops', 'fa-shirt', 'Hang all my shirts', 't-shirts, cropped tops, blouses, shirts, jumpers, knit sweaters, tanks'],
     ['bottom', 'Bottoms', 'fa-person-dress', 'Fold all my bottoms', 'skirts, shorts, pants, jeans, trousers'],
-    ['dress', 'Full body', 'fa-person-dress', 'Fill my dress rail', 'dress robes, evening gowns, dresses, rompers, jumpsuits, track suits'],
+    ['dress', 'Full body', 'fa-person-dress', 'Fill my dress rail', 'everyday dresses, pinafores, rompers, jumpsuits, track suits (no dress robes or gowns)'],
+    ['formal', 'Evening & formal wear', 'fa-champagne-glasses', 'Fill my formal wardrobe', 'dress robes, ball gowns, formal suits and tuxedos, velvet and silk evening robes for balls, Ministry galas, weddings and Slug Club dinners'],
     ['outer', 'Outerwear', 'fa-vest', 'Fill my cloak pegs', 'cloaks, travelling cloaks, capes, jackets, coats, cardigans'],
     ['char', "{{char}}'s clothes", 'fa-shirt', "Raid {{char}}'s wardrobe", "{{char}}'s own clothes that {{user}} can borrow, steal and wear: their jumpers, house scarf, shirts, hoodies, Quidditch jersey, robes, matching their style and size from their description"],
     ['merch', 'Band & tour merch', 'fa-guitar', 'Fill my merch drawer', 'band tees, hoodies, beanies and tour merch named after tours with the city or year: wizarding bands (The Weird Sisters, Celestina Warbeck, The Hobgoblins, Kappa Kappa) and, where it fits, real Muggle bands to their taste (e.g. Sleep Token, Pierce the Veil); Quidditch team jerseys and scarves fit here too'],
@@ -26,6 +27,11 @@ export const SLOTS = [
     ['scent', 'Perfumes', 'fa-spray-can-sparkles', 'Fill my perfume shelf', 'perfumes and colognes, some enchanted (e.g. one that smells like Amortentia to others), each named with its main notes'],
 ];
 export function charName() { try { return str(SillyTavern.getContext().name2, 40); } catch { return ''; } }
+/** The character's own description, for {{char}}'s clothes. */
+function charCard() {
+    try { const ctx = SillyTavern.getContext(), f = ctx.getCharacterCardFields?.() || {}, c = ctx.characters?.[ctx.characterId] || {};
+        return str([f.description || c.description, f.personality || c.personality].filter(Boolean).join('\n'), 1800); } catch { return ''; }
+}
 /** Section text with {{char}} / {{user}} filled in. */
 export function slotText(t) { return String(t || '').replace(/\{\{char\}\}/g, charName() || 'Their').replace(/\{\{user\}\}/g, storyName()); }
 const JEWEL_RE = /\b(necklace|choker|chain|rings?|bracelet|bangle|anklet|earrings?|studs|hoops|pendant|locket|brooch|piercing|jewel(le)?ry|watch|tiara|diamonds?|pearls?)\b/i;
@@ -50,12 +56,13 @@ export function closet() {
 export function setClosetStyle(slot, text) { const c = closetStore(); c.style = { ...(c.style || {}), [slot]: str(text, 300) }; saveMeta(); }
 
 const SLOT_WORDS = [
+    ['formal', /\b(dress robes|evening robes|ball ?gown|evening gown|gala|cocktail dress|tux(edo)?|formal|black.?tie|yule ball)\b|\b(?<!(track|swim|body|cat|jump|sweat|snow) ?)suits?\b/i],
     ['scent', SCENT_RE],
     ['jewel', JEWEL_RE],
     [GROWN ? 'lingerie' : 'sleep', GROWN ? /\b(lingerie|bra|bralette|knickers|panties|thong|stockings|garter|negligee|chemise|slip|nightgown|nightie|pyjamas?|pajamas?|dressing gown|bathrobe)\b/i : /\b(pyjamas?|pajamas?|nightgown|nightie|nightshirt|dressing gown|bathrobe|socks|slipper socks|onesie)\b/i],
     ['robes', /\b(robes?|uniform|school robe|quidditch robes|house robes)\b/i],
     ['shoes', /\b(shoes?|boots?|heels?|sneakers?|trainers?|sandals?|loafers?|slippers?|mary janes|brogues|flats)\b/i],
-    ['dress', /\b(dress(es)?|gown|dress robes|ball ?gown|jumpsuit|romper|track ?suit|two.?piece|set)\b/i],
+    ['dress', /\b(dress(es)?|gown|jumpsuit|romper|track ?suit|two.?piece|set)\b/i],
     ['outer', /\b(cloak|cape|coat|jacket|blazer|cardigan|hoodie|parka|trench|shawl|mantle|travelling cloak)\b/i],
     ['bottom', /\b(trousers|jeans|pants|skirt|shorts|leggings|tights|stockings|kilt)\b/i],
     ['acc', /\b(scarf|hat|beanie|beret|gloves?|mittens|necklace|pendant|ring|bracelet|earrings?|brooch|tie|bow|ribbon|headband|tiara|bag|satchel|purse|watch|glasses|locket|hair ?clip|belt|socks|badge|pin)\b/i],
@@ -190,12 +197,12 @@ export async function fillCloset({ perSlot = 50, onProgress = null, only = '' } 
         const have = c.items.filter((x) => x.slot === slot).map((x) => x.name);
         const want = n - have.length; if (want <= 0) continue;
         try {
-            const obj = await ask(`You are the closet app on ${storyName()}'s phone in an ongoing Harry Potter–world roleplay. List ${want} different pieces for the "${label}" section (${slotText(what)}) of their wardrobe that they would really own, matching their persona, style, house, age, job, budget and the era, plus anything the story shows them wearing or buying. Mix wizarding and Muggle pieces where it fits, and vary them: everyday, school or work, cozy, going out, special occasion.
+            const obj = await ask(`You are the closet app on ${storyName()}'s phone in an ongoing Harry Potter–world roleplay. List ${want} different pieces for the "${label}" section (${slotText(what)}) of their wardrobe${slot === 'char' ? `. These are ${charName() || 'the character'}’s OWN clothes, not ${storyName()}’s: pick what ${charName() || 'they'} would choose for themselves, in ${charName() || 'their'}’s taste and style, sized for ${charName() || 'their'}’s body and build as the character card below describes, plus anything the story shows ${charName() || 'them'} wearing` : ` that they would really own, matching their persona, style, house, age, job, budget and the era, plus anything the story shows them wearing or buying`}. Mix wizarding and Muggle pieces where it fits, and vary them: everyday, school or work, cozy, going out, special occasion.
 Give each a short specific name with the color (e.g. "Emerald silk dress robes") and a hex color.
-PERSONA: ${persona || '(none given)'}
+${slot === 'char' ? `CHARACTER CARD (${charName() || 'character'}): ${charCard() || '(none given)'}\n` : ''}PERSONA: ${persona || '(none given)'}
 ${scenario ? `SCENARIO: ${scenario}\n` : ''}RECENT STORY:
 ${story}
-${str(c.style?._all) ? `THE PLAYER'S STYLE FOR THEIR WHOLE WARDROBE (follow closely): ${str(c.style._all, 300)}\n` : ''}${str(c.style?.[slot]) ? `STYLE CHOICES FROM THE PLAYER (follow these closely): ${str(c.style[slot], 300)}\n` : ''}Already in this section (do not repeat): ${have.join('; ') || 'nothing'}
+${slot !== 'char' && str(c.style?._all) ? `THE PLAYER'S STYLE FOR THEIR WHOLE WARDROBE (follow closely): ${str(c.style._all, 300)}\n` : ''}${str(c.style?.[slot]) ? `STYLE CHOICES FROM THE PLAYER (follow these closely): ${str(c.style[slot], 300)}\n` : ''}Already in this section (do not repeat): ${have.join('; ') || 'nothing'}
 ${ADULT}
 Return JSON only: {"items":[{"name":"","color":"#000000"}]}`, Math.min(4000, 400 + want * 45));
             for (const x of (Array.isArray(obj.items) ? obj.items : []).slice(0, want)) {

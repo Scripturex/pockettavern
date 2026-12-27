@@ -9,7 +9,8 @@ import { smsQueue, enqueueSms, takeSmsQueue } from './sms-batch.js';
 import { smsReactions, preserveSmsMedia, appleReaction } from './sms-reactions.js';
 import { uploadPhoneMedia, phoneMediaHtml, isVideoMedia } from './phone-media.js';
 import { chatMediaKey } from './chat-media.js';
-import { getRpNow, realToRpDate, phoneRecordElapsedMs } from './state.js';
+import { getRpNow, realToRpDate, phoneRecordElapsedMs, clock12 } from './state.js';
+import { openBankSetup, maybeAutoBank } from './bank-autofill.js';
 import { cancelPhoneImageGenerations } from './social.js';
 import { saveSticker } from './chat-media.js';
 import { renderAppStore } from './app-store.js';
@@ -95,7 +96,10 @@ import {
 } from './channels.js';
 import { casinoStats, spinSlots, spinRoulette, canBet } from './casino.js';
 import { renderPhoneBrowser, renderPhoneMaps } from './web-ui.js';
-import { enhancePhoneHome, homeInteractionBusy, disposePhoneHome } from './home-layout.js';
+import { enhancePhoneHome, homeInteractionBusy, disposePhoneHome, openArrangeApps } from './home-layout.js';
+import { openImageProxy } from './image-proxy-ui.js';
+import { openRefImages } from './ref-images.js';
+import { installEmojiButtons } from './emoji-packs.js';
 import { renderPhoneBook, callBadge, stopPhoneCallTimer, startPhoneCall } from './calls.js';
 import { getDiscord, findDServer, findDChannel, refreshDiscordServers, createOwnDServer, refreshDChannel, postToDChannel, deleteDServer, addDMember, delDMember, markDChannelRead } from './discord.js';
 import { getTwitch, findStream, refreshStreams, tickStream, donateToStream, startMyStream, tickMyStream, endMyStream, getTwitchNick, setTwitchNick } from './twitch.js';
@@ -744,6 +748,8 @@ export function openPhone(threadKey = null) {
     syncPhoneViewOwner();
     createPhone();
     applySkin();
+    installEmojiButtons();
+    if (!window.__gpKeyToast) { window.__gpKeyToast = true; document.addEventListener('gp-image-key-switched', (e) => toast(`Image key ran out, switched to “${e.detail}”`, 'fa-key')); }
     const ov = document.getElementById('gp-overlay');
     ov.classList.add('gp-open');
     // Стадии заказов двигает время ролевой: пока телефон был закрыт, курьер мог
@@ -818,11 +824,11 @@ function tickClock() {
         // RP-время если есть, иначе реальное
         const h = rpDt?.hours ?? new Date().getHours();
         const m = rpDt?.minutes ?? new Date().getMinutes();
-        el.textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        el.textContent = clock12(h, m, false);
     }
     const homeClock = document.querySelector('#gp-screen .gp-home-clock');
-    document.querySelectorAll('#gp-screen .gp-lock-clock').forEach(clock=>{clock.textContent=String(rpDt?.hours??new Date().getHours()).padStart(2,'0')+':'+String(rpDt?.minutes??new Date().getMinutes()).padStart(2,'0');});
-    if (homeClock) { const h = rpDt?.hours ?? new Date().getHours(); const m = rpDt?.minutes ?? new Date().getMinutes(); homeClock.textContent = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); }
+    document.querySelectorAll('#gp-screen .gp-lock-clock').forEach(clock=>{clock.textContent=clock12(rpDt?.hours??new Date().getHours(),rpDt?.minutes??new Date().getMinutes(),false);});
+    if (homeClock) { const h = rpDt?.hours ?? new Date().getHours(); const m = rpDt?.minutes ?? new Date().getMinutes(); homeClock.textContent = clock12(h, m, false); }
     const rp = document.getElementById('gp-rpdate');
     if (rp) {
         rp.textContent = rpDt?.label || '';
@@ -933,16 +939,19 @@ export function render() {
     else if (GROWN_APPS.includes(currentScreen)) renderGrownApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (HOGWARTS_APPS.includes(currentScreen)) renderHogwartsApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (currentScreen === 'calendar') renderPlans(screen);
-    else if (currentScreen === 'settings') renderPhoneSettings(screen,{changed:()=>{updatePhoneInjection();render();},home:()=>goto('home'),appstore:()=>goto('appstore'),appearance:()=>goto('appearance'),lock:()=>editLockAppearance(screen,{render,toast}),values:()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection}),chats:()=>editThreadAppearance(screen,null,{render,toast},{scope:'all'})});
+    else if (currentScreen === 'settings') renderPhoneSettings(screen,{changed:()=>{updatePhoneInjection();render();},home:()=>goto('home'),appstore:()=>goto('appstore'),appearance:()=>goto('appearance'),lock:()=>editLockAppearance(screen,{render,toast}),values:()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection}),chats:()=>editThreadAppearance(screen,null,{render,toast},{scope:'all'}),imageProxy:()=>openImageProxy(screen,{render,toast}),refImages:()=>openRefImages(screen,{render,toast}),arrange:()=>openArrangeApps(screen,{changed:()=>{}},openPhoneSheet,closePhoneSheet)});
     else if (currentScreen === 'appearance') renderAppearance(screen);
     else renderHome(screen);
     // Возвращаем набранный текст: перерисовка (генерация картинки, публикация,
     // новое сообщение) больше не стирает то, что юзер печатает
     if (currentScreen==='bank') {
+        maybeAutoBank({render,toast});
         const header=screen.querySelector('.gp-wallet-header');
         if(header&&!header.querySelector('[data-user-values]')) {
             const button=document.createElement('button');button.type='button';button.className='gp-iconbtn';button.dataset.userValues='';button.title=lang()==='en'?'Edit balance':'Изменить баланс';button.setAttribute('aria-label',button.title);button.innerHTML=ic('fa-sliders');
             button.onclick=()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection},{balanceOnly:true});header.appendChild(button);
+            const story=document.createElement('button');story.type='button';story.className='gp-iconbtn';story.title='Set up from story';story.setAttribute('aria-label',story.title);story.innerHTML=ic('fa-wand-magic-sparkles');
+            story.onclick=()=>openBankSetup(screen,{render,toast,changed:updatePhoneInjection});header.appendChild(story);
         }
     }
     if (['chan','chanpost'].includes(currentScreen)) {
@@ -1149,7 +1158,7 @@ function renderSocialHub(screen) {
     </div><div class="gp-feed gp-social-hub gp-events-hub">
         <div class="gp-events-intro"><span>ТВОЯ ИСТОРИЯ</span><h2>Что будет дальше?</h2><p>Аудитория, новые возможности и повороты сюжета.</p></div>
         <div class="gp-profile-grid">
-            <div class="gp-profile-card"><div>${brand('fa-x-twitter')} Twitter</div><b>${compactNum(s.socialProfiles.twitter.followers)}</b><span>подписчиков · ${esc(repLabelOf(s, 'twitter'))}</span></div>
+            <div class="gp-profile-card"><div>${brand('fa-x-twitter')} Twitter</div><b>${compactNum(s.socialProfiles.twitter.followers)}</b><span>подписчиков${Number.isFinite(s.socialProfiles.twitter.following) ? ` · ${compactNum(s.socialProfiles.twitter.following)} following` : ''} · ${esc(repLabelOf(s, 'twitter'))}</span></div>
             <div class="gp-profile-card"><div>${brand('fa-instagram')} Instagram</div><b>${compactNum(s.socialProfiles.instagram.followers)}</b><span>подписчиков · ${esc(repLabelOf(s, 'instagram'))}</span></div>
         </div>
         <section class="gp-social-section gp-ad-section"><h3>Реклама</h3>
@@ -3923,6 +3932,7 @@ function renderOf(screen) {
         </div>
         <div class="gp-of-stats">
             <div class="gp-of-stat"><b>${s.ofSubs}</b><span>подписчиков</span></div>
+            ${Number.isFinite(s.ofPostsShown) ? `<div class="gp-of-stat"><b>${s.ofPostsShown}</b><span>posts</span></div>` : ''}
             <div class="gp-of-stat"><b>$${s.ofEarned}</b><span>заработано</span></div>
             <div class="gp-of-stat gp-of-stat-btn" id="gp-of-bank" title="Открыть банк"><b>${esc(fmtMoney(getBank().balance))}</b><span>на счету →</span></div>
         </div>
@@ -4949,7 +4959,7 @@ function renderTwitch(screen) {
             <div class="gp-twch-head">
                 <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
                 <b>${brand('fa-twitch')} Twitch</b>
-                <button class="gp-twch-nick" id="gp-twch-nick" title="Изменить ник на Твиче">${esc(getTwitchNick())}</button>
+                <button class="gp-twch-nick" id="gp-twch-nick" title="Изменить ник на Твиче">${esc(getTwitchNick())}${Number.isFinite(getTwitch().followers) ? ` · ${compactNum(getTwitch().followers)} followers` : ''}</button>
                 <button class="gp-iconbtn" id="gp-twch-refresh" ${_twBusy ? 'disabled' : ''}>${ic(_twBusy ? 'fa-spinner fa-spin' : 'fa-rotate-right')}</button>
             </div>
             <div class="gp-twch-scroll">
@@ -7059,10 +7069,10 @@ function splitToast(text, threadKey) {
 function toastClock() {
     try {
         const d = getRpDateTime();
-        if (d && d.hours !== undefined) return `${String(d.hours).padStart(2, '0')}:${String(d.minutes || 0).padStart(2, '0')}`;
+        if (d && d.hours !== undefined) return clock12(d.hours, d.minutes || 0);
     } catch (e) { /* ignore */ }
     const n = new Date();
-    return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`;
+    return clock12(n.getHours(), n.getMinutes());
 }
 
 // Выбранный стиль. Старые значения (island/glass/bar/accent) больше не

@@ -3,6 +3,17 @@ import { getSocial } from './social.js';
 import { getBank, setUserBalance, harvestBankTags } from './bank.js';
 import { normalizeCurrency } from './currencies.js';
 
+const num=v=>Number.isFinite(Number(v))&&v!==''&&v!=null?Number(v):null;
+const prof=(social,k)=>social.socialProfiles[k]||(social.socialProfiles[k]={});
+// Extra counts you can set by hand (Settings → Balance and followers). Empty = the phone counts by itself.
+export const EXTRA = [
+    ['twFollowing','X · following',(r,s)=>num(prof(s,'twitter').following),(r,s,n)=>{prof(s,'twitter').following=n;}],
+    ['igFollowing','Instagram · following',(r,s)=>num(prof(s,'instagram').following),(r,s,n)=>{prof(s,'instagram').following=n;}],
+    ['igPosts','Instagram · posts shown on your profile',(r,s)=>num(prof(s,'instagram').postsShown),(r,s,n)=>{prof(s,'instagram').postsShown=n;}],
+    ['ofPosts','OnlyFans · posts',(r,s)=>num(s.ofPostsShown),(r,s,n)=>{s.ofPostsShown=n;}],
+    ['ofEarned','OnlyFans · earned ($)',(r,s)=>num(s.ofEarned),(r,s,n)=>{s.ofEarned=n;}],
+    ['twitch','Twitch · followers',(r)=>num(r.twitch?.followers),(r,s,n)=>{(r.twitch||(r.twitch={})).followers=n;}],
+];
 export function userValueSnapshot() {
     const root = getMeta(), social = getSocial(), bank = getBank();
     return {
@@ -10,6 +21,7 @@ export function userValueSnapshot() {
         balance:bank.balance, twitter:social.socialProfiles.twitter.followers,
         instagram:social.socialProfiles.instagram.followers, onlyfans:social.ofSubs,
         telegram:root.channels?.mine ? root.channels.mine.subs : null,
+        ...Object.fromEntries(EXTRA.map(([key,,get])=>[key,get(root,social)])),
     };
 }
 
@@ -25,8 +37,9 @@ export function parseUserValue(value, key) {
 export function applyUserValues(values, baseline, owner) {
     if (owner!==getMeta()) throw new Error('Чат изменился. Открой настройки заново.');
     const updates={};
-    for (const key of ['balance','twitter','instagram','onlyfans','telegram']) {
+    for (const key of ['balance','twitter','instagram','onlyfans','telegram',...EXTRA.map(e=>e[0])]) {
         if (!Object.hasOwn(values,key) || values[key]===null) continue;
+        if (EXTRA.some(e=>e[0]===key) && String(values[key]).trim()==='') { if (baseline[key]!==null) updates[key]=null; continue; }
         const number=parseUserValue(values[key],key);
         if (number!==baseline[key]) updates[key]=number;
     }
@@ -42,6 +55,7 @@ export function applyUserValues(values, baseline, owner) {
     if (Object.hasOwn(updates,'instagram')) social.socialProfiles.instagram.followers=updates.instagram;
     if (Object.hasOwn(updates,'onlyfans')) social.ofSubs=updates.onlyfans;
     if (Object.hasOwn(updates,'telegram')) { owner.channels.mine.subs=updates.telegram; owner.channels.mine.subsDelta=0; }
+    for (const [key,,,set] of EXTRA) if (Object.hasOwn(updates,key)) set(owner,social,updates[key]);
     if (Object.keys(updates).length) saveMeta();
     return updates;
 }
