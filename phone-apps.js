@@ -1,3 +1,4 @@
+import { MORE } from './more-list.js';
 // Virtual applications share saved data; installation controls access and activity.
 export const PHONE_APPS = [
     ['list','Сообщения','Messages','fa-comment-dots','#45b878','SMS, группы и пересылки','SMS, groups and forwards'],
@@ -29,6 +30,7 @@ export const PHONE_APPS = [
     ['leaky','Дырявый котёл','Leaky Cauldron','fa-beer-mug-empty','#6e4a26','Паб','Order drinks, rent a room, read the notice board'],
     ['duelling','Дуэли','Duelling Circuit','fa-bolt','#5b3fa0','Дуэльный клуб','Challenges, duel record, rankings and your wand'],
     ['closet','Гардероб','Closet','fa-shirt','#c0507f','Гардероб','Your wardrobe: outfits, Style me and Fill closet'],
+    ...MORE.map(([id,name,icon,color,,desc])=>[id,name,name,icon,color,desc,desc]),
     ['spells','Книга заклинаний','Spellbook','fa-wand-magic-sparkles','#6b4fb0','Заклинания из ролевой','Spells from your story, updated live'],
     ['potions','Зелья','Potions','fa-flask','#1d7a55','Рецепты, ингредиенты и варка','Recipes, ingredients and brewing log'],
     ['creatures','Существа','Creatures','fa-dragon','#7a3a2a','Питомцы и бестиарий','Pets and bestiary'],
