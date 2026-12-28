@@ -1,3 +1,4 @@
+import { MORE } from './more-list.js';
 // Virtual applications share saved data; installation controls access and activity.
 export const PHONE_APPS = [
     ['list','Messages','Messages','fa-comment-dots','#45b878','Texts, groups and forwarding','SMS, groups and forwards'],
@@ -46,6 +47,7 @@ export const PHONE_APPS = [
     ['dreams','Dreams','Dream Journal','fa-cloud-moon-rain','#4f46e5','Dream journal','Dream journal'],
     ['exfiles','Ex Files','Ex Files','fa-heart-crack','#be123c','Files on your exes','Files on your exes'],
     ['closet','Closet','Closet','fa-shirt','#db2777','Closet','Your wardrobe'],
+    ...MORE.map(([id,name,icon,color,,desc])=>[id,name,name,icon,color,desc,desc]),
     ['scratch','Scratch-Offs','Scratch-Offs','fa-ticket','#ca8a04','Lottery tickets','Scratch lottery tickets'],
     ['appearance','Appearance','Appearance','fa-palette','#8d9acb','Themes and wallpapers','Themes and wallpapers'],
     ['settings','Settings','Settings','fa-gear','#89909c','Phone settings','Phone settings',true],
