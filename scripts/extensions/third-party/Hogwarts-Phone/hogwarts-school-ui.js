@@ -2,13 +2,18 @@
 import {
     HOUSES, HOUSE_STYLE, DAYS, GRADES, SORTING_QUIZ, hogState, hogStore, setHouse, timetable, generateTimetable,
     homeworkList, setHomeworkDone, reportCard, gradeInfo, clubList, setClubJoined, scoreSorting, saveSortingResult,
+    saveLesson, removeLesson, addMyClub, updateMyClub, removeMyClub, noteClubTrip, findStoryClubs,
 } from './hogwarts.js';
+import { logSocialToChat } from './social.js';
+
+const me = () => { try { return SillyTavern.getContext().name1 || 'You'; } catch { return 'You'; } };
+const tell = (t) => { try { logSocialToChat(`${me()} ${t}`, { marker: 'school' }); } catch { /* optional */ } };
 import { esc, ic, header, tabs, crest, keepScroll } from './hogwarts-ui.js';
 import { getRpDateTime } from './state.js';
 
 export const SCHOOL_APPS = ['timetable', 'report', 'sorting', 'clubs'];
 
-const ui = { ttTab: 'week', day: '', generating: false, year: 0, reportOpen: null, quiz: null, clubTab: 'mine' };
+const ui = { ttTab: 'week', day: '', generating: false, year: 0, reportOpen: null, quiz: null, clubTab: 'mine', edit: null, finding: false, editClub: '' };
 
 export function renderSchoolApp(screen, id, api) {
     if (id === 'timetable') renderTimetable(screen, api);
@@ -44,6 +49,19 @@ function renderTimetable(screen, api) {
     const days = DAYS.filter((d, i) => i < 5 || week.some((x) => x.day === d));
     if (!days.includes(ui.day)) ui.day = days.includes(now.day) ? now.day : days[0];
     const year = ui.year || store.year || 1;
+    const ed = ui.edit;
+    const form = `<div class="gp-hog-section">${ed?.key ? 'Change lesson' : 'Add a lesson'}</div>
+            <form class="gp-hog-plan" data-hog-lesson>
+                <label class="gp-hog-field"><span>Subject</span><input name="subject" required maxlength="60" value="${esc(ed?.subject || '')}" placeholder="Potions"></label>
+                <label class="gp-hog-field"><span>Day</span><select name="day">${DAYS.map((d) => `<option ${d === (ed?.day || ui.day) ? 'selected' : ''}>${d}</option>`).join('')}</select></label>
+                <label class="gp-hog-field"><span>Starts</span><input name="time" maxlength="20" value="${esc(ed?.time || '')}" placeholder="9:00"></label>
+                <label class="gp-hog-field"><span>Ends</span><input name="end" maxlength="20" value="${esc(ed?.end || '')}" placeholder="10:30"></label>
+                <label class="gp-hog-field"><span>Room</span><input name="room" maxlength="60" value="${esc(ed?.room || '')}" placeholder="Dungeons"></label>
+                <label class="gp-hog-field"><span>Teacher</span><input name="teacher" maxlength="60" value="${esc(ed?.teacher || '')}"></label>
+                <label class="gp-hog-field"><span>Shared with</span><input name="with" maxlength="60" value="${esc(ed?.with || '')}" placeholder="Slytherin"></label>
+                <button type="submit" class="gp-hog-big">${ic(ed?.key ? 'fa-check' : 'fa-plus')} ${ed?.key ? 'Save lesson' : 'Add lesson'}</button>
+                ${ed?.key ? `<button type="button" class="gp-hog-link" data-hog-unedit>Cancel</button><button type="button" class="gp-hog-decline" data-hog-rmlesson="${esc(ed.key)}">${ic('fa-trash')} Remove this lesson</button>` : ''}
+            </form>`;
     let body;
     if (ui.ttTab === 'homework') {
         body = hw.length ? hw.map((x) => `<label class="gp-hog-row gp-hog-hw${x.done ? ' gp-hog-done' : ''}">
@@ -60,24 +78,32 @@ function renderTimetable(screen, api) {
             <div class="gp-hog-section">Which year are you in?</div>
             <div class="gp-hog-chips">${[1, 2, 3, 4, 5, 6, 7].map((y) => `<button type="button" data-hog-year="${y}" aria-pressed="${y === year}">Year ${y}</button>`).join('')}</div>
             <button type="button" class="gp-hog-big" data-hog-gen ${ui.generating ? 'disabled' : ''}>${ui.generating ? ic('fa-spinner fa-spin') + ' Writing your timetable…' : ic('fa-wand-magic-sparkles') + ' Draw up my timetable'}</button>
-        </div>`;
+        </div>${form}`;
     } else {
         const list = week.filter((x) => x.day === ui.day);
         const isToday = ui.day === now.day;
         const nextIdx = isToday ? list.findIndex((x) => (minutes(x.end) ?? (minutes(x.time) ?? 0) + 60) > now.minute) : -1;
-        body = `<div class="gp-hog-days" role="tablist">${days.map((d) => `<button type="button" role="tab" aria-selected="${d === ui.day}" data-hog-day="${d}">${d.slice(0, 3)}${d === now.day ? '<i></i>' : ''}</button>`).join('')}</div>
+        const today = week.filter((x) => x.day === now.day);
+        const ti = today.findIndex((x) => (minutes(x.end) ?? (minutes(x.time) ?? 0) + 60) > now.minute), cur = today[ti];
+        const curNow = cur && minutes(cur.time) !== null && minutes(cur.time) <= now.minute;
+        const todayCard = `<div class="gp-hog-card gp-hog-today"><div class="gp-hog-club-head"><span class="gp-hog-sigil">${ic(cur ? subjectIcon(cur.subject) : 'fa-mug-hot')}</span>
+            <span class="gp-hog-row-main"><small>${cur ? (curNow ? 'Now' : 'Next') + ' · ' + esc(now.day) : esc(now.day)}</small><b>${cur ? esc(cur.subject) : today.length ? 'Lessons are over for today' : 'No lessons today'}</b>${cur ? `<small>${esc([cur.time + (cur.end ? '–' + cur.end : ''), cur.room, cur.teacher].filter(Boolean).join(' · '))}</small>` : ''}</span>
+            ${cur ? `<button type="button" class="gp-hog-accept" data-hog-goclass="${today.indexOf(cur)}">${curNow ? 'I’m here' : 'Go to class'}</button>` : ''}</div>
+            ${today[ti + 1] ? `<small>After that: ${esc(today[ti + 1].subject)} at ${esc(today[ti + 1].time)}${today[ti + 1].room ? ' · ' + esc(today[ti + 1].room) : ''}</small>` : ''}</div>`;
+        body = todayCard + `<div class="gp-hog-days" role="tablist">${days.map((d) => `<button type="button" role="tab" aria-selected="${d === ui.day}" data-hog-day="${d}">${d.slice(0, 3)}${d === now.day ? '<i></i>' : ''}</button>`).join('')}</div>
             ${list.length ? list.map((x, i) => `<div class="gp-hog-lesson${i === nextIdx ? ' gp-hog-next' : ''}">
                 <div class="gp-hog-lesson-time"><b>${esc(x.time || '—')}</b>${x.end ? `<small>${esc(x.end)}</small>` : ''}</div>
                 <div class="gp-hog-lesson-main">
                     <b>${ic(subjectIcon(x.subject))} ${esc(x.subject)}${i === nextIdx ? ` <span class="gp-hog-pill gp-hog-live">${minutes(x.time) !== null && minutes(x.time) <= now.minute ? 'Now' : 'Next'}</span>` : ''}</b>
                     <small>${esc([x.room, x.teacher, x.with && 'with ' + x.with].filter(Boolean).join(' · '))}</small>
-                </div></div>`).join('') : `<div class="gp-hog-empty">No lessons on ${esc(ui.day)}. ${ui.day === 'Saturday' || ui.day === 'Sunday' ? 'Enjoy the weekend!' : 'A free day!'}</div>`}
+                </div><button type="button" class="gp-hog-link" data-hog-editlesson="${esc(x.day + '|' + x.time)}" aria-label="Change lesson">${ic('fa-pen')}</button></div>`).join('') : `<div class="gp-hog-empty">No lessons on ${esc(ui.day)}. ${ui.day === 'Saturday' || ui.day === 'Sunday' ? 'Enjoy the weekend!' : 'A free day!'}</div>`}
             <div class="gp-hog-section">School year</div>
             <div class="gp-hog-chips">${[1, 2, 3, 4, 5, 6, 7].map((y) => `<button type="button" data-hog-year="${y}" aria-pressed="${y === year}">Year ${y}</button>`).join('')}</div>
-            <button type="button" class="gp-hog-link" data-hog-regen ${ui.generating ? 'disabled' : ''}>${ui.generating ? ic('fa-spinner fa-spin') + ' Rewriting…' : ic('fa-rotate') + ' New timetable for Year ' + year}</button>`;
+            <button type="button" class="gp-hog-link" data-hog-regen ${ui.generating ? 'disabled' : ''}>${ui.generating ? ic('fa-spinner fa-spin') + ' Rewriting…' : ic('fa-rotate') + ' New timetable for Year ' + year}</button>
+            ${form}`;
     }
     keepScroll(screen, `<div class="gp-hog gp-hog-parchment gp-hog-timetable">
-        ${header('Timetable', week.length ? `<span class="gp-hog-count">Y${esc(year)}</span>` : '')}
+        ${header('Class Schedule', week.length ? `<span class="gp-hog-count">Y${esc(year)}</span>` : '')}
         ${tabs([['week', 'Week'], ['homework', 'Homework', todo || '']], ui.ttTab, 'hog-tt')}
         <div class="gp-hog-scroll">${body}</div>
     </div>`);
@@ -97,6 +123,19 @@ function renderTimetable(screen, api) {
         ui.generating = false;
         api.changed();
     };
+    screen.querySelectorAll('[data-hog-editlesson]').forEach((b) => b.onclick = () => { const k = b.dataset.hogEditlesson; const x = week.find((w) => `${w.day}|${w.time}` === k); ui.edit = x ? { ...x, key: k } : null; api.render(); setTimeout(() => screen.querySelector('[data-hog-lesson] input')?.focus(), 50); });
+    screen.querySelector('[data-hog-unedit]')?.addEventListener('click', () => { ui.edit = null; api.render(); });
+    screen.querySelector('[data-hog-rmlesson]')?.addEventListener('click', (e) => { removeLesson(e.currentTarget.dataset.hogRmlesson); ui.edit = null; api.toast('Lesson removed', 'fa-trash'); api.changed(); });
+    screen.querySelector('[data-hog-lesson]')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        try { const x = saveLesson(Object.fromEntries(new FormData(e.target).entries()), ui.edit?.key || ''); ui.day = x.day; api.toast(ui.edit?.key ? 'Lesson saved' : `Added ${x.subject} on ${x.day}`, 'fa-calendar-week'); ui.edit = null; api.changed(); }
+        catch (err) { api.toast(err.message, 'fa-circle-exclamation'); }
+    });
+    screen.querySelectorAll('[data-hog-goclass]').forEach((b) => b.onclick = () => {
+        const x = week.filter((w) => w.day === now.day)[+b.dataset.hogGoclass]; if (!x) return;
+        tell(`heads to ${x.subject}${x.room ? ' in ' + x.room : ''}${x.teacher ? ' with ' + x.teacher : ''} (${x.time}).`);
+        api.toast(`Off to ${x.subject}`, 'fa-person-walking');
+    });
     screen.querySelector('[data-hog-gen]')?.addEventListener('click', gen);
     screen.querySelector('[data-hog-regen]')?.addEventListener('click', gen);
 }
@@ -214,31 +253,91 @@ function renderClubs(screen, api) {
     const s = hogState();
     const all = clubList(s);
     const mine = all.filter((c) => c.joined);
-    const card = (c) => `<div class="gp-hog-card gp-hog-club${c.joined ? ' gp-hog-joined' : ''}">
+    const trips = hogStore().clubTrips;
+    const last = (id) => trips.filter((t) => t.id === id).length;
+    const card = (c) => {
+        const editing = ui.editClub === c.id;
+        return `<div class="gp-hog-card gp-hog-club${c.joined ? ' gp-hog-joined' : ''}">
         <div class="gp-hog-club-head"><span class="gp-hog-sigil">${ic(c.icon || 'fa-people-group')}</span>
-            <span class="gp-hog-row-main"><b>${esc(c.name)}</b><small>${esc([c.meets, c.leader && 'run by ' + c.leader].filter(Boolean).join(' · '))}</small></span>
+            <span class="gp-hog-row-main"><b>${esc(c.name)}</b><small>${esc([c.leader && 'run by ' + c.leader, c.founded && 'you started this', c.story && 'from the story'].filter(Boolean).join(' · '))}</small></span>
             <button type="button" class="${c.joined ? 'gp-hog-decline' : 'gp-hog-accept'}" data-hog-club="${esc(c.id)}" data-join="${c.joined ? '' : '1'}">${c.joined ? 'Leave' : 'Join'}</button></div>
         ${c.desc ? `<p>${esc(c.desc)}</p>` : ''}
+        <div class="gp-hog-meet">${ic('fa-clock')} <span>${esc(c.meets || 'Meeting time not set')}</span></div>
+        <div class="gp-hog-meet">${ic('fa-location-dot')} <span>${esc(c.where || (/,\s*(.+)$/.exec(c.meets || '') || [])[1] || 'Meeting point not set')}</span></div>
         ${c.news.length ? `<ul class="gp-hog-notes">${c.news.slice(-2).map((n) => `<li>${esc(n.text || (n.event === 'meeting' ? 'Meeting' : cap(n.event)))}${n.when ? ` · ${esc(n.when)}` : ''}${n.where ? ` · ${esc(n.where)}` : ''}</li>`).join('')}</ul>` : ''}
+        ${c.joined || c.mine ? `<div class="gp-hog-btnrow">
+            ${c.joined ? `<button type="button" class="gp-hog-accept" data-hog-meet="${esc(c.id)}">${ic('fa-person-walking')} Go to meeting${last(c.id) ? ` · ${last(c.id)}` : ''}</button>
+            <button type="button" class="gp-hog-link" data-hog-callmeet="${esc(c.id)}">${ic('fa-bullhorn')} Call a meeting</button>` : ''}
+            ${c.mine ? `<button type="button" class="gp-hog-link" data-hog-editclub="${esc(c.id)}">${ic('fa-pen')} ${editing ? 'Close' : 'Edit'}</button>` : ''}
+        </div>` : ''}
+        ${editing ? `<form class="gp-hog-plan" data-hog-clubedit="${esc(c.id)}">
+            <label class="gp-hog-field"><span>When it meets</span><input name="meets" maxlength="80" value="${esc(c.meets || '')}" placeholder="Thursdays after dinner"></label>
+            <label class="gp-hog-field"><span>Meeting point</span><input name="where" maxlength="60" value="${esc(c.where || '')}" placeholder="Empty classroom on the 3rd floor"></label>
+            <label class="gp-hog-field"><span>About</span><input name="desc" maxlength="200" value="${esc(c.desc || '')}"></label>
+            <button type="submit" class="gp-hog-big">${ic('fa-check')} Save</button>
+            <button type="button" class="gp-hog-decline" data-hog-rmclub="${esc(c.id)}">${ic('fa-trash')} Delete club</button></form>` : ''}
     </div>`;
+    };
     let body;
-    if (ui.clubTab === 'mine') body = mine.length ? mine.map(card).join('') : '<div class="gp-hog-empty">You haven’t joined any clubs yet. Browse them all and sign up, or join one in the story.</div>';
-    else if (ui.clubTab === 'all') body = all.map(card).join('');
+    if (ui.clubTab === 'mine') body = mine.length ? mine.map(card).join('') : '<div class="gp-hog-empty">You haven’t joined any clubs yet. Browse them all and sign up, start your own, or join one in the story.</div>';
+    else if (ui.clubTab === 'all') body = `<button type="button" class="gp-hog-big" data-hog-findclubs ${ui.finding ? 'disabled' : ''}>${ui.finding ? ic('fa-spinner fa-spin') + ' Looking through your story…' : ic('fa-wand-magic-sparkles') + ' Find clubs from my story'}</button>` + all.map(card).join('');
+    else if (ui.clubTab === 'start') body = `<div class="gp-hog-empty">Start your own club. You’ll be its leader, and the story is told so people can sign up.</div>
+        <form class="gp-hog-plan" data-hog-newclub>
+            <label class="gp-hog-field"><span>Club name</span><input name="name" required maxlength="60" placeholder="e.g. Midnight Astronomy Society"></label>
+            <label class="gp-hog-field"><span>What it’s about</span><input name="desc" maxlength="200"></label>
+            <label class="gp-hog-field"><span>When it meets</span><input name="meets" maxlength="80" placeholder="Fridays at 8 PM"></label>
+            <label class="gp-hog-field"><span>Meeting point</span><input name="where" maxlength="60" placeholder="Room of Requirement"></label>
+            <button type="submit" class="gp-hog-big">${ic('fa-flag')} Start the club</button></form>`;
     else body = s.clubNews.length ? s.clubNews.slice().reverse().map((n) => `<div class="gp-hog-row"><span class="gp-hog-sigil">${ic(n.event === 'meeting' ? 'fa-calendar-day' : n.event === 'joined' ? 'fa-user-plus' : n.event === 'left' ? 'fa-user-minus' : 'fa-bullhorn')}</span>
             <span class="gp-hog-row-main"><b>${esc(n.club)}</b>${n.text ? ` · ${esc(n.text)}` : ''}<small>${esc([n.when, n.where].filter(Boolean).join(' · '))}</small></span></div>`).join('')
         : '<div class="gp-hog-empty">No club news yet. Meetings and announcements from the story appear here.</div>';
     keepScroll(screen, `<div class="gp-hog gp-hog-clubs">
         ${header('Clubs & Societies')}
-        ${tabs([['mine', 'My clubs', mine.length || ''], ['all', 'All clubs'], ['news', 'News']], ui.clubTab, 'hog-ctab')}
+        ${tabs([['mine', 'My clubs', mine.length || ''], ['all', 'All clubs'], ['start', 'Start one'], ['news', 'News']], ui.clubTab, 'hog-ctab')}
         <div class="gp-hog-scroll">${body}</div>
     </div>`);
+    const byId = (id) => all.find((c) => c.id === id);
+    const where = (c) => c.where || (/,\s*(.+)$/.exec(c.meets || '') || [])[1] || '';
     screen.querySelectorAll('[data-hog-ctab]').forEach((b) => b.onclick = () => { ui.clubTab = b.dataset.hogCtab; api.render(); });
     screen.querySelectorAll('[data-hog-club]').forEach((b) => b.onclick = () => {
-        const club = all.find((c) => c.id === b.dataset.hogClub);
+        const club = byId(b.dataset.hogClub);
         const join = !!b.dataset.join;
         setClubJoined(b.dataset.hogClub, join);
         api.toast(join ? `You joined ${club?.name}` : `You left ${club?.name}`, join ? 'fa-user-plus' : 'fa-user-minus');
         api.changed();
+    });
+    screen.querySelectorAll('[data-hog-meet]').forEach((b) => b.onclick = () => {
+        const c = byId(b.dataset.hogMeet); if (!c) return;
+        noteClubTrip(c.id);
+        tell(`goes to the ${c.name} meeting${where(c) ? ' at ' + where(c) : ''}${c.leader ? ', run by ' + c.leader : ''}.`);
+        api.toast(`Off to ${c.name}`, 'fa-person-walking'); api.changed();
+    });
+    screen.querySelectorAll('[data-hog-callmeet]').forEach((b) => b.onclick = () => {
+        const c = byId(b.dataset.hogCallmeet); if (!c) return;
+        tell(`calls a ${c.name} meeting${c.meets ? ' (' + c.meets + ')' : ''}${where(c) ? ' at ' + where(c) : ''} and lets the other members know.`);
+        api.toast('Members told', 'fa-bullhorn');
+    });
+    screen.querySelectorAll('[data-hog-editclub]').forEach((b) => b.onclick = () => { ui.editClub = ui.editClub === b.dataset.hogEditclub ? '' : b.dataset.hogEditclub; api.render(); });
+    screen.querySelectorAll('[data-hog-clubedit]').forEach((f) => f.onsubmit = (e) => {
+        e.preventDefault(); const c = updateMyClub(f.dataset.hogClubedit, Object.fromEntries(new FormData(f).entries())); ui.editClub = '';
+        if (c?.founded) tell(`updates the ${c.name}: it now meets ${c.meets || 'at a time to be set'}${c.where ? ' at ' + c.where : ''}.`);
+        api.toast('Club saved', 'fa-check'); api.changed();
+    });
+    screen.querySelectorAll('[data-hog-rmclub]').forEach((b) => b.onclick = () => { removeMyClub(b.dataset.hogRmclub); ui.editClub = ''; api.toast('Club deleted', 'fa-trash'); api.changed(); });
+    screen.querySelector('[data-hog-newclub]')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        try {
+            const c = addMyClub(Object.fromEntries(new FormData(e.target).entries()), true);
+            if (!c) { api.toast('A club with that name already exists', 'fa-circle-exclamation'); return; }
+            tell(`starts a new club, the ${c.name}${c.desc ? ' (' + c.desc + ')' : ''}${c.meets ? ', meeting ' + c.meets : ''}${c.where ? ' at ' + c.where : ''}, and puts up a sign-up notice.`);
+            ui.clubTab = 'mine'; api.toast(`You started ${c.name}`, 'fa-flag'); api.changed();
+        } catch (err) { api.toast(err.message, 'fa-circle-exclamation'); }
+    });
+    screen.querySelector('[data-hog-findclubs]')?.addEventListener('click', async () => {
+        if (ui.finding) return; ui.finding = true; api.render();
+        try { const n = await findStoryClubs(); api.toast(n ? `Found ${n} clubs` : 'No new clubs found', 'fa-people-group'); }
+        catch (e) { api.toast(e.message || 'Could not find clubs', 'fa-circle-exclamation'); }
+        ui.finding = false; api.changed();
     });
 }
 const cap = (t) => String(t || '').replace(/^./, (c) => c.toUpperCase());

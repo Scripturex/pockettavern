@@ -108,6 +108,8 @@ import { renderNotesApp } from './notes-ui.js';
 import { renderHogwartsApp } from './hogwarts-ui.js';
 import { renderClosetApp } from './closet-ui.js';
 import { CLOSET_APPS } from './closet.js';
+import { renderMoreApp, moreTiles, moreBadge } from './more-apps-ui.js';
+import { MORE_APPS } from './more-list.js';
 import { HOGWARTS_APPS, hogState, inviteList, homeworkList } from './hogwarts.js';
 import { worldState, ministryUnread } from './hogwarts-world.js';
 import {
@@ -833,7 +835,7 @@ function tickClock() {
 // Приложения со своим оформлением (дискорд, твич, сторис, экран блокировки)
 // рисуют фон сами и должны доходить до краёв корпуса — общие поля экрана им
 // только мешают.
-const BLEED_SCREENS = new Set(['appstore','discord', 'dchannel', 'twitch', 'stream', 'mystream', 'igstory', 'ig', 'igview', 'ignew', 'ignewstory', 'igdms', 'igdm', 'igactivity', 'lock', 'browser', 'maps', 'phone', 'contacts', 'thread', 'bank', 'banktx', 'bankloan', 'bankmortgage', 'bankrec', 'chans', 'chan', 'chanpost', 'notes', 'shop', 'shopcat']);
+const BLEED_SCREENS = new Set([...MORE_APPS, 'appstore','discord', 'dchannel', 'twitch', 'stream', 'mystream', 'igstory', 'ig', 'igview', 'ignew', 'ignewstory', 'igdms', 'igdm', 'igactivity', 'lock', 'browser', 'maps', 'phone', 'contacts', 'thread', 'bank', 'banktx', 'bankloan', 'bankmortgage', 'bankrec', 'chans', 'chan', 'chanpost', 'notes', 'shop', 'shopcat']);
 
 let refreshFrame=0, refreshAfterInput=false;
 export function requestPhoneRefresh(){
@@ -928,6 +930,7 @@ export function render() {
     else if (currentScreen === 'stream') renderStream(screen);
     else if (currentScreen === 'mystream') renderMyStream(screen);
     else if (currentScreen === 'notes') renderNotes(screen);
+    else if (MORE_APPS.includes(currentScreen)) renderMoreApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (CLOSET_APPS.includes(currentScreen)) renderClosetApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (HOGWARTS_APPS.includes(currentScreen)) renderHogwartsApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (currentScreen === 'calendar') renderPlans(screen);
@@ -1634,7 +1637,7 @@ function renderHome(screen) {
                 <div class="gp-app" data-app="spells"><div class="gp-app-icon gp-app-spells">${ic('fa-wand-magic-sparkles')}</div><div class="gp-app-name">Spellbook</div></div>
                 <div class="gp-app" data-app="potions"><div class="gp-app-icon gp-app-potions">${ic('fa-flask')}</div><div class="gp-app-name">Potions</div></div>
                 <div class="gp-app" data-app="invites"><div class="gp-app-icon gp-app-invites">${ic('fa-envelope-open-text')}${hogInviteBadge() ? `<span class="gp-app-badge">${hogInviteBadge()}</span>` : ''}</div><div class="gp-app-name">Invitations</div></div>
-                <div class="gp-app" data-app="timetable"><div class="gp-app-icon gp-app-timetable">${ic('fa-calendar-week')}${hogHomeworkBadge() ? `<span class="gp-app-badge">${hogHomeworkBadge()}</span>` : ''}</div><div class="gp-app-name">Timetable</div></div>
+                <div class="gp-app" data-app="timetable"><div class="gp-app-icon gp-app-timetable">${ic('fa-calendar-week')}${hogHomeworkBadge() ? `<span class="gp-app-badge">${hogHomeworkBadge()}</span>` : ''}</div><div class="gp-app-name">Class Schedule</div></div>
                 <div class="gp-app" data-app="report"><div class="gp-app-icon gp-app-report">${ic('fa-graduation-cap')}</div><div class="gp-app-name">Report Card</div></div>
                 <div class="gp-app" data-app="sorting"><div class="gp-app-icon gp-app-sorting">${ic('fa-hat-wizard')}</div><div class="gp-app-name">Sorting Quiz</div></div>
                 <div class="gp-app" data-app="clubs"><div class="gp-app-icon gp-app-clubs">${ic('fa-people-group')}</div><div class="gp-app-name">Clubs</div></div>
@@ -1647,6 +1650,7 @@ function renderHome(screen) {
                 <div class="gp-app" data-app="divination"><div class="gp-app-icon gp-app-divination">${ic('fa-eye')}</div><div class="gp-app-name">Divination</div></div>
                 <div class="gp-app" data-app="creatures"><div class="gp-app-icon gp-app-creatures">${ic('fa-dragon')}</div><div class="gp-app-name">Creatures</div></div>
                 <div class="gp-app" data-app="closet"><div class="gp-app-icon gp-app-closet">${ic('fa-shirt')}</div><div class="gp-app-name">Closet</div></div>
+                ${moreTiles((id, icon, name) => { const b = moreBadge(id); return `<div class="gp-app" data-app="${id}"><div class="gp-app-icon gp-app-${id}">${ic(icon)}${b ? `<span class="gp-app-badge">${b > 9 ? '9+' : b}</span>` : ''}</div><div class="gp-app-name">${name}</div></div>`; })}
                 <div class="gp-app" data-app="frogcards"><div class="gp-app-icon gp-app-frogcards">${ic('fa-frog')}</div><div class="gp-app-name">Frog Cards</div></div>
                 <div class="gp-app" data-app="quidditch"><div class="gp-app-icon gp-app-quidditch">${ic('fa-broom')}</div><div class="gp-app-name">Quidditch</div></div>
                 <div class="gp-app" data-app="ministry"><div class="gp-app-icon gp-app-ministry">${ic('fa-landmark')}${hogMinistryBadge() ? `<span class="gp-app-badge">${hogMinistryBadge()}</span>` : ''}</div><div class="gp-app-name">Ministry</div></div>

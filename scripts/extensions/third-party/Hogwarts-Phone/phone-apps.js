@@ -1,3 +1,4 @@
+import { MORE } from './more-list.js';
 // Virtual applications share saved data; installation controls access and activity.
 export const PHONE_APPS = [
     ['list','Сообщения','Messages','fa-comment-dots','#45b878','SMS, группы и пересылки','SMS, groups and forwards'],
@@ -23,7 +24,7 @@ export const PHONE_APPS = [
     ['spells','Книга заклинаний','Spellbook','fa-wand-magic-sparkles','#6b4fb0','Заклинания из ролевой','Spells from your story, updated live'],
     ['potions','Зелья','Potions','fa-flask','#1d7a55','Рецепты, ингредиенты и варка','Recipes, ingredients and brewing log'],
     ['invites','Приглашения','Invitations','fa-envelope-open-text','#b0803e','Принять или отклонить','Accept or decline invitations'],
-    ['timetable','Расписание','Timetable','fa-calendar-week','#3d6b8f','Уроки и домашка','Lessons and homework'],
+    ['timetable','Расписание','Class Schedule','fa-calendar-week','#3d6b8f','Уроки и домашка','Your classes, rooms and homework'],
     ['report','Табель','Report Card','fa-graduation-cap','#6b5a2e','Оценки по предметам','Grades for every subject'],
     ['sorting','Распределение','Sorting Quiz','fa-hat-wizard','#5a3d7a','Какой ты факультет?','Which house are you?'],
     ['clubs','Клубы','Clubs','fa-people-group','#2e6b5a','Клубы и общества','Clubs and societies'],
@@ -36,6 +37,7 @@ export const PHONE_APPS = [
     ['divination','Прорицания','Divination','fa-eye','#5a3a7a','Гадания и пророчества','Fortunes and prophecies'],
     ['creatures','Существа','Creatures','fa-dragon','#7a3a2a','Питомцы и бестиарий','Pets and bestiary'],
     ['closet','Гардероб','Closet','fa-shirt','#c0507f','Гардероб','Your wardrobe: outfits, Style me and Fill closet'],
+    ...MORE.map(([id,name,icon,color,,desc])=>[id,name,name,icon,color,desc,desc]),
     ['frogcards','Карточки','Frog Cards','fa-frog','#6a4a2a','Коллекция карточек','Chocolate Frog card collection'],
     ['quidditch','Квиддич','Quidditch','fa-broom','#8a6a1a','Лига, матчи и команда','League, fixtures and your team'],
     ['ministry','Министерство','Ministry','fa-landmark','#3a3a4a','Официальные уведомления','Official notices and warnings'],

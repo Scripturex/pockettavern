@@ -616,3 +616,15 @@ button.gp-hog-row { cursor: pointer; }
 #gp-phone .gp-fillapps-row em:empty { display: none; }
 #gp-phone .gp-fillapps-row em.is-ok { color: #22c55e; } #gp-phone .gp-fillapps-row em.is-bad { color: #ef4444; }
 #gp-phone .gp-fillapps-per { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 12px; }
+
+/* Class Schedule: today card and lesson edit button */
+.gp-hog-today { margin-bottom: 10px; }
+.gp-hog-today > small { display: block; margin-top: 6px; color: var(--gp-text-dim); }
+.gp-hog-lesson { position: relative; }
+.gp-hog-lesson > .gp-hog-link { margin-left: auto; flex: 0 0 auto; padding: 6px 8px; }
+/* Clubs: meeting time and place, buttons */
+.gp-hog-meet { display: flex; gap: 8px; align-items: baseline; font-size: 12px; margin-top: 4px; color: var(--gp-text-dim); }
+.gp-hog-meet i { width: 14px; text-align: center; color: var(--gp-accent, #d4af37); }
+.gp-hog-btnrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+.gp-hog-btnrow button { padding: 7px 12px; border-radius: 16px; }
+.gp-hog-club form.gp-hog-plan { margin-top: 8px; }
