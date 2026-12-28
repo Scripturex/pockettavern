@@ -27,6 +27,7 @@ function css() {
 .gp-ma-sm{font-size:12px;color:#6c6372}
 .gp-ma-row{display:flex;align-items:center;gap:10px}
 .gp-ma-row>.gp-ma-grow{flex:1}
+.gp-ma-card.gp-ma-row{flex-direction:row;text-align:left}
 .gp-ma-dot{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--a) 14%,#fff);color:var(--a);flex:none}
 .gp-ma-btn{min-height:40px;padding:0 14px;border-radius:12px;border:0;background:var(--a);color:#fff;font-weight:700;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .gp-ma-btn.alt{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a)}
@@ -371,6 +372,10 @@ export function moreBadge(id) {
     return '';
 }
 
+// ── For apps that live in their own file (Wand & Broom on the wizard phones) ──
+export const kit = { esc, ic, pl, btn, busyBtn, empty, tabs, tab, opt, run: (k, f) => run(k, f), toast: (t, i) => toast(t, i), ui, open: (id) => current?.api.open?.(id) };
+const LAZY = { gear: './gear.js' };
+
 // ── Frame ──
 let current = null;
 function toast(t, i) { current?.api.toast(t, i); }
@@ -385,6 +390,12 @@ export function renderMoreApp(screen, id, api) {
     css();
     current = { id, api };
     const [, , icon, color] = info(id);
+    if (!S[id] && LAZY[id]) {
+        screen.innerHTML = `<div class="gp-ma" style="--a:${color}"><div class="gp-ma-top"><button type="button" class="gp-ma-ib" aria-label="Back">${ic('fa-house')}</button><h2>${esc(info(id)[1])}</h2></div><div class="gp-ma-body">${empty('fa-spinner fa-spin', 'Opening…', '')}</div></div>`;
+        screen.querySelector('.gp-ma-ib').onclick = () => api.home();
+        import(LAZY[id]).then((m) => { S[id] = m.screen; if (current?.id === id) api.render(); }).catch((e) => api.toast(e.message, 'fa-circle-exclamation'));
+        return;
+    }
     let v;
     try { v = S[id](); } catch (e) { console.error('[phone] app failed', e); v = { title: info(id)[1], body: empty('fa-triangle-exclamation', 'Something went wrong', e.message) }; }
     const prev = screen.querySelector('.gp-ma-body')?.scrollTop || 0, same = screen.querySelector('.gp-ma')?.dataset.app === id + (ui.view[id] || '') + (ui.tab[id] || '');
@@ -404,7 +415,7 @@ export function renderMoreApp(screen, id, api) {
         const r = act[n](t.dataset.arg, t);
         if (!(r instanceof Promise) && !ui.busy) api.changed();
     });
-    root.addEventListener('change', (e) => { if (e.target.name === 'kind' && e.target.form?.price) e.target.form.price.value = M.APPT_PRICES[e.target.value] || ''; if (e.target.matches('[data-subject]')) { ui.subject = e.target.value; ui.card = 0; ui.flip = false; ui.quiz = null; api.render(); } });
+    root.addEventListener('change', (e) => { if (e.target.matches('[data-gear-item]')) { ui.gearItem = e.target.value; api.render(); return; } if (e.target.name === 'kind' && e.target.form?.price) e.target.form.price.value = M.APPT_PRICES[e.target.value] || ''; if (e.target.matches('[data-subject]')) { ui.subject = e.target.value; ui.card = 0; ui.flip = false; ui.quiz = null; api.render(); } });
     root.addEventListener('submit', (e) => {
         const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault();
         const fn = act['form:' + f.dataset.form]; if (!fn) return;
