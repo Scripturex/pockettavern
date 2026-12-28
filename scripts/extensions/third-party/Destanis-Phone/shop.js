@@ -1,3 +1,4 @@
+import { glamFromPurchase, pantryFromPurchase } from './more-apps.js';
 
 import { getMeta, saveMeta, getRpDateTime, rpTimeTagged, resolveContactKey, contactOriginalName, displayName, isPhoneAppInstalled } from './state.js';
 import { closetFromPurchase } from './destani.js';
@@ -190,9 +191,13 @@ export function buyItem(catId, storeId, itemId, deliveryMinutes = null, delivery
     const recipient=recipientKey?contactOriginalName(recipientKey,deliveryTo.name):'user';
     const payment = getShopPayer();
     addTransaction({ amount: -item.price, label: item.name, category: 'shopping', payer:payment.payer, appPurchase:true });
-    // Wearables bought for yourself go straight into the Closet app
+    // Wearables bought for yourself go straight into the Closet app; food to Groceries, makeup to Glam
+    let worn = null;
     if (recipient === 'user' && isPhoneAppInstalled('closet') && catId !== 'food' && catId !== 'grocery' && catId !== 'hotels' && catId !== 'travel') {
-        try { closetFromPurchase(item.name, { hint: item.desc || '', from: store.name, force: catId === 'clothes' || catId === 'jewelry' }); } catch (e) { /* closet is optional */ }
+        try { worn = closetFromPurchase(item.name, { hint: item.desc || '', from: store.name, force: catId === 'clothes' || catId === 'jewelry' }); } catch (e) { /* closet is optional */ }
+    }
+    if (recipient === 'user' && !worn && !['clothes', 'jewelry', 'hotels', 'travel', 'food'].includes(catId)) {
+        try { glamFromPurchase(item.name, store.name, catId === 'beauty') || pantryFromPurchase(item.name, store.name, catId === 'grocery'); } catch (e) { /* optional */ }
     }
 
     // Корзина: пока курьер не выехал, добор из того же магазина идёт в тот же

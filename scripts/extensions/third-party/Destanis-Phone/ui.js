@@ -230,6 +230,8 @@ function avatarHtml(name, avatarUrl, cls = 'gp-avatar') {
 }
 
 import { renderDpApp, DP_APPS, dpBadge } from './destani-ui.js';
+import { renderMoreApp, moreTiles, moreBadge } from './more-apps-ui.js';
+import { MORE_APPS } from './more-list.js';
 
 function brand(name) { return `<i class="fa-brands ${name}"></i>`; }
 
@@ -821,7 +823,7 @@ function tickClock() {
 // Приложения со своим оформлением (дискорд, твич, сторис, экран блокировки)
 // рисуют фон сами и должны доходить до краёв корпуса — общие поля экрана им
 // только мешают.
-const BLEED_SCREENS = new Set(['appstore','discord', 'dchannel', 'twitch', 'stream', 'mystream', 'igstory', 'ig', 'igview', 'ignew', 'ignewstory', 'igdms', 'igdm', 'igactivity', 'lock', 'browser', 'maps', 'phone', 'contacts', 'thread', 'bank', 'banktx', 'bankloan', 'bankmortgage', 'bankrec', 'chans', 'chan', 'chanpost', 'notes', 'shop', 'shopcat']);
+const BLEED_SCREENS = new Set([...MORE_APPS, 'appstore','discord', 'dchannel', 'twitch', 'stream', 'mystream', 'igstory', 'ig', 'igview', 'ignew', 'ignewstory', 'igdms', 'igdm', 'igactivity', 'lock', 'browser', 'maps', 'phone', 'contacts', 'thread', 'bank', 'banktx', 'bankloan', 'bankmortgage', 'bankrec', 'chans', 'chan', 'chanpost', 'notes', 'shop', 'shopcat']);
 
 let refreshFrame=0, refreshAfterInput=false;
 export function requestPhoneRefresh(){
@@ -917,6 +919,7 @@ export function render() {
     else if (currentScreen === 'calendar') renderPlans(screen);
     else if (currentScreen === 'settings') renderPhoneSettings(screen,{changed:()=>{updatePhoneInjection();render();},home:()=>goto('home'),appstore:()=>goto('appstore'),appearance:()=>goto('appearance'),lock:()=>editLockAppearance(screen,{render,toast}),values:()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection}),chats:()=>editThreadAppearance(screen,null,{render,toast},{scope:'all'}),fillApps:()=>openFillApps(screen,{render,toast,changed:()=>{updatePhoneInjection();}}),imageProxy:()=>openImageProxy(screen,{render,toast}),refImages:()=>openRefImages(screen,{render,toast}),arrange:()=>openArrangeApps(screen,{changed:()=>{}},openPhoneSheet,closePhoneSheet)});
     else if (currentScreen === 'appearance') renderAppearance(screen);
+    else if (MORE_APPS.includes(currentScreen)) renderMoreApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (DP_APPS.includes(currentScreen)) renderDpApp(screen, currentScreen, { home: () => goto('home'), open: goto, render, toast, changed: () => { updatePhoneInjection(); updateFabBadge(); render(); } });
     else renderHome(screen);
     // Возвращаем набранный текст: перерисовка (генерация картинки, публикация,
@@ -1603,6 +1606,7 @@ function renderHome(screen) {
                 ${tile('exfiles', ic('fa-heart-crack'), 'Ex Files')}
                 ${tile('closet', ic('fa-shirt'), 'Closet')}
                 ${tile('scratch', ic('fa-ticket'), 'Scratch-Offs')}
+                ${moreTiles((id, icon, name) => tile(id, ic(icon), name, moreBadge(id)))}
                 <div class="gp-app" data-app="phone">
                     <div class="gp-app-icon gp-app-phone">${ic('fa-phone')}${callBadge() ? `<span class="gp-app-badge">${callBadge()}</span>` : ''}</div>
                     <div class="gp-app-name">Phone</div>

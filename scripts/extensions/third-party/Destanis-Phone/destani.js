@@ -1,3 +1,4 @@
+import { glamFromPurchase, pantryFromPurchase } from './more-apps.js';
 // Destani's Phone: the extra apps (Stores, DoorDash, Music, Find My, Camera, Weather, Health, Burner,
 // Snoop, Cash, Stocks & Crypto, Bets, Gigs, Horoscope, Truth or Dare, Pet, Voicemail, Cryptid Map,
 // Dream Journal, Ex Files, Closet, Scratch-Offs).
@@ -252,7 +253,7 @@ export function checkout(tip = 0) {
     g.orders.unshift({ id: 'o' + id8(), mode: g.cart[0].mode, store: g.cart[0].store, items, total: t.total, eta: st?.eta || '30-45 min', ...stamp() });
     g.orders = g.orders.slice(0, 30);
     logAction(g.cart[0].mode === 'food' ? 'food' : 'stores', `ordered ${items} from ${g.cart[0].store} for delivery (arrives in about ${st?.eta || '30-45 min'}). The order is real: a driver brings it in the story.`);
-    if (g.cart[0].mode !== 'food') for (const c of g.cart) closetFromPurchase(c.item, { hint: st?.items?.find((x) => x.name === c.item)?.desc || '', from: c.store, save: false });
+    if (g.cart[0].mode !== 'food') for (const c of g.cart) { if (!closetFromPurchase(c.item, { hint: st?.items?.find((x) => x.name === c.item)?.desc || '', from: c.store, save: false })) { try { glamFromPurchase(c.item, c.store) || pantryFromPurchase(c.item, c.store); } catch { /* optional */ } } }
     g.cart = [];
     saveMeta();
     return t.total;

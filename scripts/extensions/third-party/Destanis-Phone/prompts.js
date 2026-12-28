@@ -19,6 +19,7 @@ import { tinderInjectLine, inAppMatchNames } from './tinder.js';
 import { pendingConsequences } from './social-events.js';
 import { instagramInjectLine } from './instagram.js';
 import { dpInjectBlock } from './destani.js';
+import { moreInjectBlock } from './more-apps.js';
 
 const CHAT_KEY = EXT_NAME;
 const SYS_KEY = EXT_NAME + '_sys';
@@ -155,6 +156,7 @@ function buildPrompt() {
     add(anonInjectLine);
     add(() => tinderInjectLine(phoneTurn !== null));
     add(dpInjectBlock);
+    add(moreInjectBlock);
     if (!sms && dating) parts.push('Only existing in-app dating matches may use tel:sms. No actual SMS or group texts.');
     parts.push('</phone_directive>');
     return parts.filter(Boolean).join('\n');
