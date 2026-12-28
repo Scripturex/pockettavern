@@ -537,6 +537,7 @@ export const MORE_FILLS = [
     ['localnews', 'Local News', 'fa-newspaper', () => news('localnews').items.length > 0, async () => plural(await fetchNews('localnews'), 'story', 'stories')],
     ['prophet', 'Daily Prophet', 'fa-newspaper', () => news('prophet').items.length > 0, async () => plural(await fetchNews('prophet'), 'story', 'stories')],
     ['owlpost', 'Owl Post', 'fa-feather', () => owl().letters.length > 0, async () => plural(await checkOwls(), 'letter')],
+    ['gear', 'Wand & broom', 'fa-wand-sparkles', () => !!store('gear').filled, async () => (await import('./gear.js')).fillGear()],
 ].filter(([id]) => MORE_APPS.includes(id));
 
 // ── What the story should know ──
@@ -553,5 +554,6 @@ export function moreInjectBlock() {
     if (on('homes') && m.homes.home) L.push(`${m.homes.home.mode === 'buy' ? 'Made an offer on' : 'Renting'} ${m.homes.home.title} in ${m.homes.home.area}.`);
     if (on('owlpost')) { const f = (m.owlpost.letters || []).filter((l) => l.out && !arrived(l)).slice(0, 3); if (f.length) L.push(`Owls in flight: letters to ${f.map((l) => l.who).join(', ')} have not arrived yet.`); }
     if (on('castlemap') && m.castlemap.me) L.push(`${userName()} is at ${m.castlemap.me} (by the castle map).`);
+    if (on('gear') && m.gear.line) L.push(m.gear.line);
     return L.length ? `[PHONE APPS] ${L.join(' ')}` : '';
 }
