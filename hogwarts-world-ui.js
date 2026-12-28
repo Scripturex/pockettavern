@@ -47,10 +47,12 @@ function renderWand(screen, api) {
             ${lore ? `<div class="gp-hog-card"><div class="gp-hog-card-title">${ic('fa-book-open')} Wand lore</div><p class="gp-hog-muted">${esc(lore)}</p></div>` : ''}
             <div class="gp-hog-card gp-hog-wandstats"><div><b>${casts}</b><small>spells cast</small></div><div><b>${spellList(s).length}</b><small>spells known</small></div></div>
             ${wd.history.length ? `<div class="gp-hog-section">History</div>${wd.history.slice().reverse().map((h) => `<div class="gp-hog-row"><span class="gp-hog-sigil">${ic(h.event === 'broken' ? 'fa-heart-crack' : h.event === 'repaired' ? 'fa-screwdriver-wrench' : 'fa-wand-sparkles')}</span><span class="gp-hog-row-main"><b>${esc(cap(h.event))}</b><small>${esc(h.note)}</small></span></div>`).join('')}` : ''}
+            <button type="button" class="gp-hog-big" data-hog-gear>${ic('fa-screwdriver-wrench')} Stats, broom & repair shops</button>
             <button type="button" class="gp-hog-link" data-hog-wand-edit>${ic('fa-pen')} Edit details</button>`;
     }
     keepScroll(screen, `<div class="gp-hog gp-hog-parchment gp-hog-wand">${header('Wand')}<div class="gp-hog-scroll">${body}</div></div>`);
     screen.querySelector('[data-hog-wand-edit]')?.addEventListener('click', () => { ui.editWand = true; api.render(); });
+    screen.querySelector('[data-hog-gear]')?.addEventListener('click', () => api.open?.('gear'));
     screen.querySelector('[data-hog-wand-cancel]')?.addEventListener('click', () => { ui.editWand = false; api.render(); });
     const form = screen.querySelector('[data-hog-wand]');
     if (form) form.onsubmit = (e) => {
