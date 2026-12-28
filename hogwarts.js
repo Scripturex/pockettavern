@@ -54,6 +54,8 @@ export function hogStore() {
     if (!Array.isArray(h.timetable)) h.timetable = [];                 // generated weekly timetable slots
     if (!h.homeworkDone || typeof h.homeworkDone !== 'object') h.homeworkDone = {}; // homework id -> { at, chatLength }
     if (!h.clubs || typeof h.clubs !== 'object') h.clubs = {};         // club id -> { joined, at, chatLength }
+    if (!Array.isArray(h.myClubs)) h.myClubs = [];                     // clubs made in the phone: { id, name, icon, desc, meets, where, leader, founded }
+    if (!Array.isArray(h.clubTrips)) h.clubTrips = [];                 // meetings you went to: { id, at }
     if (h.quiz !== null && typeof h.quiz !== 'object') h.quiz = null;  // { house, scores, at, chatLength }
     if (h.plan !== null && typeof h.plan !== 'object') h.plan = null;  // Hogsmeade plan: { trip, places, with, note, at, chatLength }
     if (!h.asks || typeof h.asks !== 'object') h.asks = {};            // dance id -> { who, note, at, chatLength }
@@ -84,6 +86,7 @@ export function hogState() {
         trips: new Map(), visits: [], permission: '', dances: new Map(), letters: [],
         clubs: new Map(DEFAULT_CLUBS.map((c) => [c.id, { ...c, news: [], joined: false }])),
     };
+    for (const c of store.myClubs) if (!s.clubs.has(c.id)) s.clubs.set(c.id, { ...c, news: [], joined: !!c.founded, mine: true });
     for (let i = 0; i < chat.length; i++) {
         const msg = chat[i];
         if (!msg || msg.is_user) continue;
@@ -459,6 +462,43 @@ export function timetable(s) {
 }
 
 /** Ask the model for a weekly timetable that fits the story. */
+/** A lesson added or changed by hand in the Class Schedule. */
+export function saveLesson(slot, oldKey = '') {
+    const store = hogStore();
+    const x = { day: canonicalDay(slot.day), time: str(slot.time, 20), end: str(slot.end, 20), subject: str(slot.subject, 60), room: str(slot.room, 60), teacher: str(slot.teacher, 60), with: str(slot.with, 60) };
+    if (!x.day || !x.subject) throw new Error('Pick a day and a subject.');
+    store.timetable = store.timetable.filter((t) => `${t.day}|${t.time}` !== oldKey && `${t.day}|${t.time}` !== `${x.day}|${x.time}`);
+    store.timetable.push(x); saveMeta(); return x;
+}
+export function removeLesson(key) { const store = hogStore(); store.timetable = store.timetable.filter((t) => `${t.day}|${t.time}` !== key); saveMeta(); }
+
+/** Clubs you start yourself, or that the AI finds in your story. */
+export function addMyClub(c, founded = false) {
+    const store = hogStore(), name = str(c.name, 60); if (!name) throw new Error('Name the club.');
+    const id = clubId(name);
+    if (DEFAULT_CLUBS.some((d) => d.id === id) || store.myClubs.some((d) => d.id === id)) return null;
+    const club = { id, name, icon: str(c.icon, 40) || 'fa-people-group', desc: str(c.desc, 200), meets: str(c.meets, 80), where: str(c.where, 60), leader: str(c.leader, 60) || (founded ? storyName() : ''), founded: !!founded };
+    store.myClubs.push(club);
+    if (founded) store.clubs[id] = { joined: true, at: Date.now(), chatLength: chatMessages().length };
+    saveMeta(); return club;
+}
+export function updateMyClub(id, patch) { const c = hogStore().myClubs.find((x) => x.id === id); if (!c) return null; for (const k of ['meets', 'where', 'desc']) if (patch[k] !== undefined) c[k] = str(patch[k], k === 'desc' ? 200 : 80); saveMeta(); return c; }
+export function removeMyClub(id) { const store = hogStore(); store.myClubs = store.myClubs.filter((x) => x.id !== id); delete store.clubs[id]; saveMeta(); }
+export function noteClubTrip(id) { const store = hogStore(); store.clubTrips.push({ id, at: Date.now() }); store.clubTrips = store.clubTrips.slice(-40); saveMeta(); }
+export async function findStoryClubs() {
+    const s = hogState(), me = storyName();
+    const have = [...s.clubs.values()].map((c) => c.name);
+    const prompt = `List the school clubs and societies that ${me}${s.house ? ' (' + s.house + ')' : ''} could join at a school of witchcraft and wizardry in this roleplay: any mentioned in the story first, then 3-5 more that fit the story, the people in it and ${me}'s interests. For each give when it meets, where (a real place in the castle or grounds), who runs it (a teacher or student from the story where possible) and one line about it.
+Clubs already listed (do not repeat): ${have.join(', ')}
+RECENT STORY:
+${recentStory(12) || '(the story has just started)'}
+Return JSON only: {"clubs":[{"name":"","desc":"","meets":"Thursday after dinner","where":"","leader":"","icon":"fa-people-group"}]}`;
+    const obj = parseJsonObject(await generateRaw({ prompt, responseLength: 1200 }));
+    let n = 0;
+    for (const c of (Array.isArray(obj?.clubs) ? obj.clubs : []).slice(0, 8)) { try { if (addMyClub({ ...c, icon: /^fa-[a-z0-9-]+$/.test(c?.icon || '') ? c.icon : 'fa-people-group' })) n++; } catch { /* skip */ } }
+    return n;
+}
+
 export async function generateTimetable(year) {
     const s = hogState();
     const me = storyName();
@@ -816,7 +856,7 @@ export function hogwartsInjectBlock() {
     if (on('clubs')) {
         parts.push(`CLUBS: when ${me} joins or leaves a club or society, or a club ${me} is in meets or has news: <!--tel:club:{"name":"Club name","event":"joined|left|meeting|news","when":"when","where":"where","text":"short news","leader":"who runs it"}-->.`);
         const mine = clubList(s).filter((c) => c.joined);
-        if (mine.length) parts.push(`${me}’s clubs: ` + mine.map((c) => `${c.name}${c.meets ? ' (' + c.meets + ')' : ''}`).join('; ') + '.');
+        if (mine.length) parts.push(`${me}’s clubs: ` + mine.map((c) => `${c.name}${c.meets || c.where ? ' (' + [c.meets, c.where].filter(Boolean).join(', ') + ')' : ''}${c.founded ? `, started and led by ${me}` : ''}`).join('; ') + '.');
         const len = chatMessages().length;
         const changed = Object.entries(store.clubs).filter(([, c]) => len - (c.chatLength || 0) <= 6).map(([id, c]) => `${c.joined ? 'joined' : 'left'} ${s.clubs.get(id)?.name || id}`);
         if (changed.length) parts.push(`${me} just ${changed.join(' and ')} (signed up in the phone); club members may react.`);

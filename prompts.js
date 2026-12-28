@@ -20,6 +20,7 @@ import { pendingConsequences } from './social-events.js';
 import { instagramInjectLine } from './instagram.js';
 import { hogwartsInjectBlock, hogwartsQuietRule } from './hogwarts.js';
 import { closetInjectBlock } from './closet.js';
+import { moreInjectBlock } from './more-apps.js';
 import { wizardingInjectLine } from './wizarding.js';
 
 const CHAT_KEY = EXT_NAME;
@@ -155,6 +156,7 @@ function buildPrompt() {
     add(wizardingInjectLine);
     add(hogwartsInjectBlock);
     add(closetInjectBlock);
+    add(moreInjectBlock);
     if(isPhoneAppInstalled('shop'))add(()=>shopOrdersContext(getMeta()));
     add(twitchInjectLine);
     add(anonInjectLine);
