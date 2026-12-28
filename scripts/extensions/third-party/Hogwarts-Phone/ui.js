@@ -930,9 +930,9 @@ export function render() {
     else if (currentScreen === 'stream') renderStream(screen);
     else if (currentScreen === 'mystream') renderMyStream(screen);
     else if (currentScreen === 'notes') renderNotes(screen);
-    else if (MORE_APPS.includes(currentScreen)) renderMoreApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
+    else if (MORE_APPS.includes(currentScreen)) renderMoreApp(screen, currentScreen, { home: () => goto('home'), open: goto, render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (CLOSET_APPS.includes(currentScreen)) renderClosetApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
-    else if (HOGWARTS_APPS.includes(currentScreen)) renderHogwartsApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
+    else if (HOGWARTS_APPS.includes(currentScreen)) renderHogwartsApp(screen, currentScreen, { home: () => goto('home'), open: goto, render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (currentScreen === 'calendar') renderPlans(screen);
     else if (currentScreen === 'settings') renderPhoneSettings(screen,{changed:()=>{updatePhoneInjection();render();},home:()=>goto('home'),appstore:()=>goto('appstore'),appearance:()=>goto('appearance'),lock:()=>editLockAppearance(screen,{render,toast}),values:()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection}),chats:()=>editThreadAppearance(screen,null,{render,toast},{scope:'all'}),fillApps:()=>openFillApps(screen,{render,toast,changed:()=>{updatePhoneInjection();}}),imageProxy:()=>openImageProxy(screen,{render,toast}),refImages:()=>openRefImages(screen,{render,toast}),arrange:()=>openArrangeApps(screen,{changed:()=>{}},openPhoneSheet,closePhoneSheet)});
     else if (currentScreen === 'appearance') renderAppearance(screen);
