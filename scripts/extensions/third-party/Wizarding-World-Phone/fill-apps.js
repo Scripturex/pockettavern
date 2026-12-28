@@ -10,6 +10,7 @@ import { getBirthdays, saveBirthday } from './plans.js';
 import { refreshDiscordServers, getDiscord } from './discord.js';
 import { openPhoneSheet } from './phone-modal.js';
 import { trDom } from './i18n.js';
+import { MORE_FILLS } from './more-apps.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const has = (...ids) => ids.some((id) => { try { return isPhoneAppInstalled(id); } catch { return false; } });
@@ -49,6 +50,8 @@ const JOBS = [
     { id: 'discord', label: 'Discord servers', icon: 'fa-brands fa-discord', ready: () => has('discord'),
         done: () => getDiscord().servers.length > 0,
         async run() { getDiscord().autoFilled = true; await refreshDiscordServers(); return `${getDiscord().servers.length} servers`; } },
+    // Mail, Groceries, My Car, Work, Family, Wishlist, Glam, Boards, Forum, News, Owl Post…
+    ...MORE_FILLS.map(([id, label, icon, done, run]) => ({ id: 'more-' + id, label, icon, ready: () => has(id), done, run })),
 ];
 
 let running = false;
