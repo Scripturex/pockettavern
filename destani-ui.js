@@ -1059,7 +1059,7 @@ export function dpBadge(id) {
         if (id === 'scratch') return D.dpStore().tickets.filter((t) => !t.scratched).length;
         if (id === 'obgyn') return O.obAlerts().length;
         if (['snap', 'door', 'tarot', 'couple', 'wedding'].includes(id)) return L.lifeBadge(id);
-        if (id === 'pet') { const st = D.petStats(); return st && (st.hunger < 25 || st.fun < 25) ? '!' : 0; }
+        if (id === 'pet') return 0; // the shared pet app (pet.js) has its own badge
     } catch { /* no chat yet */ }
     return 0;
 }
@@ -1265,9 +1265,9 @@ function renderTarot(screen, api, h) {
         body = t.journal.length ? t.journal.map((e) => `<button type="button" class="dp-rowbtn" data-do="read" data-arg="${e.id}">${row(L.cardInfo(e.cards[0]?.name).icon, esc(e.spread === 'daily' ? `Daily: ${e.cards[0].name}` : (e.question || L.SPREADS[e.spread]?.[0] || 'Reading')), `${e.about ? `About ${esc(e.about)} · ` : ''}${D.ago(e)}`, e.cameTrue === true ? '✅' : e.cameTrue === false ? '❌' : '')}</button>`).join('')
             : empty('fa-book-open', 'No readings yet', 'Your pulls and spreads are saved here, so you can see what came true.');
     } else {
-        body = `<div class="dp-tarot-decks">${L.DECKS.map(([id, name, about, need, price]) => { const own = t.decks.includes(id);
+        body = `<div class="dp-sub">${t.decks.length} of ${L.DECKS.length} decks</div><div class="dp-tarot-decks">${[...L.DECKS].sort((x, y) => (t.decks.includes(y[0]) - t.decks.includes(x[0]))).map(([id, name, about, need, price]) => { const own = t.decks.includes(id);
             return `<div class="dp-card dp-tarot-deck"><div class="dp-tarot-card dp-deck-${id}"><span class="dp-tc-mark">XVII</span><i class="fa-solid fa-star"></i><span class="dp-tc-name">The Star</span></div>
-                <div><b>${esc(name)}</b><small class="dp-meta">${esc(about)}</small>${own ? (t.deck === id ? `<span class="dp-pill">${ic('fa-check')} In use</span>` : btn('Use this deck', 'use', id, 'dp-small')) : `<small class="dp-meta">${ic('fa-lock')} Unlocks at a ${need}-day streak</small>${btn(`Buy · ${D.money(price)}`, 'buy', id, 'dp-small')}`}</div></div>`; }).join('')}</div>`;
+                <div><b>${esc(name)}</b><small class="dp-meta">${esc(about)}</small>${own ? (t.deck === id ? `<span class="dp-pill">${ic('fa-check')} In use</span>` : btn('Use this deck', 'use', id, 'dp-small')) : `${need ? `<small class="dp-meta">${ic('fa-lock')} Unlocks at a ${need}-day streak</small>` : ''}${btn(`Buy · ${D.money(price)}`, 'buy', id, 'dp-small')}`}</div></div>`; }).join('')}</div>`;
         h.do.use = (id) => act(api, () => L.setDeck(id), 'Deck changed', 'fa-layer-group');
         h.do.buy = (id) => act(api, () => L.buyDeck(id), 'New deck!', 'fa-layer-group');
     }

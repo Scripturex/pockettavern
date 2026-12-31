@@ -924,6 +924,7 @@ export function render() {
     else if (currentScreen === 'settings') renderPhoneSettings(screen,{changed:()=>{updatePhoneInjection();render();},home:()=>goto('home'),appstore:()=>goto('appstore'),appearance:()=>goto('appearance'),lock:()=>editLockAppearance(screen,{render,toast}),values:()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection}),chats:()=>editThreadAppearance(screen,null,{render,toast},{scope:'all'}),fillApps:()=>openFillApps(screen,{render,toast,changed:()=>{updatePhoneInjection();}}),phoneSetup:()=>openPhoneSetup(screen,{toast,changed:()=>{cancelPhoneImageGenerations();clearPhoneNotifications();resetIncomingCounters();updatePhoneInjection();updateFabBadge();render();}}),personaPresets:()=>openPersonaPresets(screen,{render,toast,changed:()=>{updatePhoneInjection();render();}}),imageProxy:()=>openImageProxy(screen,{render,toast}),refImages:()=>openRefImages(screen,{render,toast}),arrange:()=>openArrangeApps(screen,{changed:()=>{}},openPhoneSheet,closePhoneSheet)});
     else if (currentScreen === 'appearance') renderAppearance(screen);
     else if (MORE_APPS.includes(currentScreen)) renderMoreApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
+    else if (currentScreen === 'pet') renderMoreApp(screen, 'pet', { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); updateFabBadge(); render(); } });
     else if (DP_APPS.includes(currentScreen)) renderDpApp(screen, currentScreen, { home: () => goto('home'), open: goto, render, toast, changed: () => { updatePhoneInjection(); updateFabBadge(); render(); } });
     else renderHome(screen);
     // Возвращаем набранный текст: перерисовка (генерация картинки, публикация,
@@ -1604,7 +1605,7 @@ function renderHome(screen) {
                 ${tile('snoop', ic('fa-eye'), 'Snoop')}
                 ${tile('horoscope', ic('fa-moon'), 'Horoscope')}
                 ${tile('tod', ic('fa-fire-flame-simple'), 'Truth or Dare')}
-                ${tile('pet', ic('fa-paw'), 'Pet')}
+                ${tile('pet', ic('fa-paw'), 'Pet', moreBadge('pet'))}
                 ${tile('voicemail', ic('fa-voicemail'), 'Voicemail')}
                 ${tile('cryptids', ic('fa-ghost'), 'Cryptids')}
                 ${tile('dreams', ic('fa-cloud-moon-rain'), 'Dreams')}

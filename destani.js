@@ -1124,7 +1124,7 @@ export function dpInjectBlock() {
     if (on('closet') && g.outfit && chatLen() - g.outfit.chatLength < 40) state.push(`{{user}} is wearing: ${g.outfit.text}.`);
     if (on('music') && g.playing?.share && fresh(g.playing, 10)) state.push(`Playing out loud right now: "${g.playing.title}" by ${g.playing.artist}.`);
     if (on('findmy')) { const sh = Object.values(g.sharing); if (sh.length) state.push(`{{user}} shares their live location with: ${sh.join(', ')}.`); }
-    if (on('pet') && g.pet) { const ps = petStats(g.pet); state.push(`{{user}} has a virtual pet app with a ${PETS.find((p) => p.id === g.pet.kind)?.name.toLowerCase()} named ${g.pet.name} (${ps.mood}). It is only an app.`); }
+    if (false && on('pet') && g.pet) { const ps = petStats(g.pet); state.push(`{{user}} has a virtual pet app with a ${PETS.find((p) => p.id === g.pet.kind)?.name.toLowerCase()} named ${g.pet.name} (${ps.mood}). It is only an app.`); }
     if (on('gigs') && g.gig) state.push(`{{user}} is currently doing a gig: "${g.gig.title}"${g.gig.where ? ` at ${g.gig.where}` : ''}.`);
     if (on('exfiles') && g.exes.length) state.push(`{{user}}'s exes (may come up naturally): ${g.exes.slice(0, 6).map((e) => `${e.name}${e.ended ? ` (${e.ended.slice(0, 60)})` : ''}`).join('; ')}.`);
     if (on('horoscope') && g.sign) state.push(`{{user}} is a ${g.sign}.`);
