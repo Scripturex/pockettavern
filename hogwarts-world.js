@@ -9,8 +9,12 @@ import { generateRaw } from '../../../../script.js';
 import { wizarding } from './wizarding.js';
 import { hogStore, hogState, hash32, safeJson, str, norm, chatMessages, storyName, parseJsonObject, recentStory } from './hogwarts.js';
 
+import { PHONE } from './more-list.js';
+import { gardenLine } from './garden.js';
 export const WORLD_APPS = ['wand', 'patronus', 'greenhouse', 'divination', 'creatures', 'frogcards', 'quidditch', 'ministry'];
-const WORLD_ON = ['creatures', 'quidditch', 'duelling', 'career', 'bank'];
+const WORLD_ON = ['creatures', 'quidditch', 'duelling', 'career', 'bank', 'patronus', 'greenhouse', 'divination', 'frogcards', 'ministry'];
+// Ministry notices go to the Ministry Notices app, or to Ministry Career when that one is removed.
+const ministryApp = () => isPhoneAppInstalled('ministry') ? 'ministry' : 'career';
 const KINDS = 'wand|patronus|animagus|plant|prophecy|creature|frogcard|frog|quidditch|ministry|vault';
 const TAG_RE = new RegExp(`<!--\\s*tel:(${KINDS}):(\\{[\\s\\S]*?\\})\\s*-->`, 'gi');
 const FRESH = 6; // player actions this many messages old or newer are mentioned to the model
@@ -235,10 +239,11 @@ export function careForPlant(id, action) { worldStore().care[id] = { action, ...
 
 // ---------- divination ----------
 export const DIVINATION_METHODS = [['tea leaves', 'fa-mug-hot', 'Tea leaves'], ['crystal ball', 'fa-circle', 'Crystal ball'], ['cards', 'fa-diamond', 'Cards'], ['stars', 'fa-star', 'The stars']];
-export async function readFortune(method) {
+export async function readFortune(method, daily = false) {
     const s = hogState();
     const me = storyName();
-    const prompt = `You are a dreamy, dramatic Divination teacher at a school of witchcraft and wizardry, reading ${me}'s ${method} in an ongoing roleplay.
+    const who = PHONE === 'W' ? `a dreamy, dramatic seer who reads fortunes in a little parlour off Diagon Alley` : `a dreamy, dramatic Divination teacher at a school of witchcraft and wizardry`;
+    const prompt = `You are ${who}, reading ${me}'s ${method} in an ongoing roleplay.${daily ? ` This is ${me}'s divination for today: what today holds (love, work, money, luck, a warning), drawn from the story.` : ''}
 ${s.house ? me + ' is in ' + s.house + '.' : ''}
 RECENT STORY:
 ${recentStory(10) || '(the story has just started)'}
@@ -251,6 +256,7 @@ Return JSON only: {"symbols":["symbol"],"reading":"the reading"}`;
     if (!reading) throw new Error('The mists are cloudy. Try again.');
     const store = worldStore();
     const item = { id: 'rd' + Date.now().toString(36), method, symbols: (Array.isArray(obj?.symbols) ? obj.symbols : []).map((x) => str(x, 40)).filter(Boolean).slice(0, 3), text: reading, ...stamp() };
+    if (daily) item.daily = new Date().toDateString();
     store.readings.push(item);
     if (store.readings.length > 60) store.readings.splice(0, store.readings.length - 60);
     saveMeta();
@@ -424,7 +430,7 @@ export function worldSync(silent) {
     const w = worldState();
     const seen = new Set(store.seen);
     const out = [];
-    const on = (id) => isPhoneAppInstalled(id === 'wand' ? 'duelling' : id === 'ministry' ? 'career' : id);
+    const on = (id) => id === 'wand' ? isPhoneAppInstalled('duelling') : id === 'ministry' ? (isPhoneAppInstalled('ministry') || isPhoneAppInstalled('career')) : isPhoneAppInstalled(id);
     for (const { key, kind, j } of w.keys) {
         if (seen.has(key)) continue;
         seen.add(key);
@@ -438,7 +444,7 @@ export function worldSync(silent) {
         else if (kind === 'vault' && on('bank')) out.push({ text: `Gringotts vault · ${/^(remove|take|taken|withdraw|withdrawn|sold|lost|used)$/i.test(str(j.action)) ? 'taken out' : 'stored'}: ${str(j.item || j.name, 40)}`, icon: 'fa-building-columns', app: 'bank' });
         else if ((kind === 'frog' || kind === 'frogcard') && on('frogcards')) out.push({ text: kind === 'frog' ? `+${Math.trunc(Number(j.qty ?? 1)) || 1} Chocolate Frog${Number(j.qty) > 1 ? 's' : ''} to open!` : `New card: ${str(j.name, 40)}`, icon: 'fa-frog', app: 'frogcards' });
         else if (kind === 'quidditch' && on('quidditch')) out.push({ text: `Quidditch · ${str(j.match, 40) || str(j.role, 30) || str(j.stat, 20) || 'update'}${str(j.result) ? ': ' + str(j.result, 40) : str(j.when) ? ' · ' + str(j.when, 30) : ''}`, icon: 'fa-broom', app: 'quidditch' });
-        else if (kind === 'ministry' && on('ministry')) out.push({ text: `Ministry · ${str(j.title, 60) || str(j.text, 60)}`, icon: norm(j.level) === 'urgent' ? 'fa-triangle-exclamation' : 'fa-landmark', app: 'career' });
+        else if (kind === 'ministry' && on('ministry')) out.push({ text: `Ministry · ${str(j.title, 60) || str(j.text, 60)}`, icon: norm(j.level) === 'urgent' ? 'fa-triangle-exclamation' : 'fa-landmark', app: ministryApp() });
     }
     return out;
 }
@@ -447,7 +453,7 @@ export function worldSync(silent) {
 export function worldInjectBlock() {
     const on0 = isPhoneAppInstalled;
     // Wand lives in the Duelling Circuit app and Ministry notices in Ministry Career on this phone.
-    const on = (id) => on0(id === 'wand' ? 'duelling' : id === 'ministry' ? 'career' : id);
+    const on = (id) => id === 'wand' ? on0('duelling') : id === 'ministry' ? (on0('ministry') || on0('career')) : on0(id);
     if (!WORLD_ON.some(on0)) return '';
     const w = worldState();
     const st = worldStore();
@@ -465,6 +471,7 @@ export function worldInjectBlock() {
     }
     if (on('greenhouse')) {
         parts.push(`GREENHOUSE: plants ${me} grows or tends: <!--tel:plant:{"name":"Mandrake","stage":"seed|sprout|growing|flowering|harvested|wilting|dead","care":"what it needs","greenhouse":"where","note":"short"}-->.`);
+        { const gl = gardenLine(); if (gl) parts.push(`${me}’s garden: ${gl}`); }
         const plants = [...w.plants.values()].filter((p) => p.stage !== 'harvested' && p.stage !== 'dead');
         if (plants.length) parts.push(`${me}’s plants: ` + plants.slice(0, 8).map((p) => `${p.name} (${p.stage})`).join(', ') + '.');
         const verb = { water: 'watered', feed: 'fed', sing: 'sang to', prune: 'pruned' };
@@ -472,7 +479,7 @@ export function worldInjectBlock() {
         if (cared.length) parts.push(`${me} just ${cared.join(', ')}; plants may respond (grow, perk up, or grumble).`);
     }
     if (on('divination')) {
-        parts.push(`DIVINATION: when someone makes a prediction or prophecy about ${me}, or a reading in class: <!--tel:prophecy:{"by":"who","kind":"tea leaves|crystal ball|cards|stars|prophecy","text":"the prediction"}-->; same text with "fulfilled":true when it comes true.`);
+        parts.push(`DIVINATION: when someone makes a prediction or prophecy about ${me}, or a reading from a seer: <!--tel:prophecy:{"by":"who","kind":"tea leaves|crystal ball|cards|stars|prophecy","text":"the prediction"}-->; same text with "fulfilled":true when it comes true.`);
         const open = [...w.prophecies.filter((p) => !p.fulfilled).slice(-3), ...st.readings.filter((r) => !r.fulfilled).slice(-2).map((r) => ({ by: `${me}’s own ${r.method} reading`, text: r.text }))];
         if (open.length) parts.push('Predictions hanging over ' + me + ' (the story may, but need not, make them come true in surprising ways): ' + open.map((p) => `${p.by ? p.by + ': ' : ''}"${p.text}"`).join('; ') + '.');
     }

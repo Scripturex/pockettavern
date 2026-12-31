@@ -728,7 +728,7 @@ function syncPhoneViewOwner() {
 }
 
 function wwTaskBadge() {
-    try { return taskList(grownState()).filter(t => t.status === 'assigned').length + ministryUnread(worldState()); } catch (e) { return 0; }
+    try { return taskList(grownState()).filter(t => t.status === 'assigned').length + (isPhoneAppInstalled('ministry') ? 0 : ministryUnread(worldState())); } catch (e) { return 0; }
 }
 function wwCaseBadge() {
     try { return caseList(grownState()).filter(c => ['open', 'active'].includes(c.status)).length; } catch (e) { return 0; }
@@ -1658,6 +1658,11 @@ function renderHome(screen) {
                 <div class="gp-app" data-app="spells"><div class="gp-app-icon gp-app-spells">${ic('fa-wand-magic-sparkles')}</div><div class="gp-app-name">Spellbook</div></div>
                 <div class="gp-app" data-app="potions"><div class="gp-app-icon gp-app-potions">${ic('fa-flask')}</div><div class="gp-app-name">Potions</div></div>
                 <div class="gp-app" data-app="creatures"><div class="gp-app-icon gp-app-creatures">${ic('fa-dragon')}</div><div class="gp-app-name">Creatures</div></div>
+                <div class="gp-app" data-app="greenhouse"><div class="gp-app-icon gp-app-greenhouse">${ic('fa-seedling')}</div><div class="gp-app-name">Greenhouse</div></div>
+                <div class="gp-app" data-app="divination"><div class="gp-app-icon gp-app-divination">${ic('fa-eye')}</div><div class="gp-app-name">Divination</div></div>
+                <div class="gp-app" data-app="patronus"><div class="gp-app-icon gp-app-patronus">${ic('fa-paw')}</div><div class="gp-app-name">Patronus</div></div>
+                <div class="gp-app" data-app="frogcards"><div class="gp-app-icon gp-app-frogcards">${ic('fa-frog')}</div><div class="gp-app-name">Frog Cards</div></div>
+                <div class="gp-app" data-app="ministry"><div class="gp-app-icon gp-app-ministry">${ic('fa-scroll')}${hogMinistryBadge() ? `<span class="gp-app-badge">${hogMinistryBadge()}</span>` : ''}</div><div class="gp-app-name">Notices</div></div>
                 <div class="gp-app" data-app="notes"><div class="gp-app-icon gp-app-notes">${ic('fa-note-sticky')}</div><div class="gp-app-name">Заметки</div></div>
                 <div class="gp-app" data-app="calendar"><div class="gp-app-icon gp-app-calendar">${ic('fa-calendar-days')}${plansBadgeCount()>0 ? `<span class="gp-app-badge">${plansBadgeCount()}</span>` : ''}</div><div class="gp-app-name">Календарь</div></div>
                 ${tinderEnabled() ? `

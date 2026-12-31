@@ -12,12 +12,15 @@ import { generateRaw } from '../../../../script.js';
 import { hash32, safeJson, str, norm, chatMessages, storyName, parseJsonObject, recentStory } from './hogwarts.js';
 import { worldState, marketScale } from './hogwarts-world.js';
 import { getBank, addTransaction, fmtMoney } from './bank.js';
+import { PHONE } from './more-list.js';
 
 export const GROWN_APPS = ['career', 'cases', 'mungos', 'floo', 'dwelling', 'portkey', 'witchweekly', 'leaky', 'quidditch', 'duelling'];
 const KINDS = 'job|task|case|clue|suspect|health|floo|home|portkey|weekly|leaky|duel';
 const TAG_RE = new RegExp(`<!--\\s*tel:(${KINDS}):(\\{[\\s\\S]*?\\})\\s*-->`, 'gi');
 const FRESH = 6; // player actions this many messages old or newer are mentioned to the model
-const on = (id) => isPhoneAppInstalled(id);
+// The Hogwarts phone borrows only these grown-up apps; the rest stay Wizarding World only.
+const HOG_GROWN = ['mungos', 'floo', 'portkey', 'witchweekly'];
+const on = (id) => (PHONE !== 'H' || HOG_GROWN.includes(id)) && isPhoneAppInstalled(id);
 const id8 = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 export const stamp = () => ({ at: Date.now(), chatLength: chatMessages().length });
 export const fresh = (x) => !!x && chatMessages().length - (x.chatLength || 0) <= FRESH;

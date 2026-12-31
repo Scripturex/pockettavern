@@ -10,6 +10,7 @@ export const CUSTOM_ICON_FILES = {
     'ministry-career': 'career', 'auror-case-files': 'cases', 'st-mungos': 'mungos', 'floo-network': 'floo', 'wizarding-home': 'dwelling',
     'portkey-travel': 'portkey', 'witch-weekly': 'witchweekly', 'leaky-cauldron': 'leaky', 'quidditch': 'quidditch', 'duelling-circuit': 'duelling', 'closet': 'closet',
     'spellbook': 'spells', 'potions': 'potions', 'creatures': 'creatures',
+    'patronus': 'patronus', 'greenhouse': 'greenhouse', 'divination': 'divination', 'frog-cards': 'frogcards', 'ministry': 'ministry',
     // Other phone apps
     'phone': 'phone', 'contacts': 'contacts', 'events': 'events', 'onlyfans': 'of', 'channels': 'chans',
     'casino': 'casino', 'browser': 'browser', 'maps': 'maps', 'discord': 'discord', 'twitch': 'twitch',
