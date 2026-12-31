@@ -15,7 +15,7 @@ export const WORLD_APPS = ['wand', 'patronus', 'greenhouse', 'divination', 'crea
 const WORLD_ON = ['creatures', 'quidditch', 'duelling', 'career', 'bank', 'patronus', 'greenhouse', 'divination', 'frogcards', 'ministry'];
 // Ministry notices go to the Ministry Notices app, or to Ministry Career when that one is removed.
 const ministryApp = () => isPhoneAppInstalled('ministry') ? 'ministry' : 'career';
-const KINDS = 'wand|patronus|animagus|plant|prophecy|creature|frogcard|frog|quidditch|ministry|vault';
+const KINDS = 'wand|patronus|animagus|plant|prophecy|creature|frogcard|frog|quidditch|ministry|vault|dream';
 const TAG_RE = new RegExp(`<!--\\s*tel:(${KINDS}):(\\{[\\s\\S]*?\\})\\s*-->`, 'gi');
 const FRESH = 6; // player actions this many messages old or newer are mentioned to the model
 
@@ -52,7 +52,7 @@ export const ANIMAGUS_STAGES = ['started', 'mandrake leaf', 'potion', 'transform
 export function worldState() {
     const w = {
         wand: { history: [] }, patronus: { form: '', status: 'none', memories: [], attempts: 0 }, animagus: { form: '', stage: '', notes: [] },
-        plants: new Map(), prophecies: [], creatures: new Map(), frogsGiven: 0, storyCards: [],
+        plants: new Map(), prophecies: [], dreams: [], creatures: new Map(), frogsGiven: 0, storyCards: [],
         fixtures: new Map(), team: {}, stats: {}, statLog: [], ministry: [], keys: [], vault: new Map(),
     };
     const chat = chatMessages();
@@ -87,6 +87,8 @@ export function worldState() {
 }
 
 function applyWorld(w, kind, j, key, at) {
+    // Dreams {{user}} wakes up from go into the dream diary in Divination.
+    if (kind === 'dream') { const text = str(j.text || j.dream, 1200); if (text) w.dreams.push({ id: key, title: str(j.title, 60) || text.slice(0, 40), text, mood: str(j.mood, 20) || 'strange', at }); return; }
     if (kind === 'wand') {
         for (const f of ['wood', 'core', 'length', 'flexibility', 'maker']) if (str(j[f])) w.wand[f] = str(j[f], 80);
         const ev = norm(j.event || j.status);
@@ -439,6 +441,7 @@ export function worldSync(silent) {
         if (kind === 'wand' && on('wand')) out.push({ text: `Wand · ${str(j.event, 20) || 'updated'}${str(j.wood) ? ': ' + [str(j.wood, 20), str(j.core, 30)].filter(Boolean).join(', ') : ''}`, icon: 'fa-wand-sparkles', app: 'duelling' });
         else if (kind === 'patronus' && on('patronus')) out.push({ text: kind === 'patronus' ? `Patronus · ${str(j.status || j.stage, 20) || 'attempt'}${str(j.form) ? ': ' + str(j.form, 30) : ''}` : `Animagus · ${str(j.stage || j.status, 30) || 'progress'}${str(j.form) ? ' (' + str(j.form, 30) + ')' : ''}`, icon: kind === 'patronus' ? 'fa-paw' : 'fa-cat', app: 'patronus' });
         else if (kind === 'plant' && on('greenhouse')) out.push({ text: `Greenhouse · ${str(j.name, 40)}${str(j.stage) ? ': ' + str(j.stage, 20) : ''}`, icon: 'fa-seedling', app: 'greenhouse' });
+        else if (kind === 'dream' && on('divination')) out.push({ text: `Dream logged: ${str(j.title, 40) || str(j.text, 40)}`, icon: 'fa-cloud-moon', app: 'divination' });
         else if (kind === 'prophecy' && on('divination')) out.push({ text: `Divination · ${j.fulfilled ? 'it came true!' : (str(j.by, 30) || 'a prophecy') + ': ' + str(j.text, 50)}`, icon: 'fa-eye', app: 'divination' });
         else if (kind === 'creature' && on('creatures')) out.push({ text: `${j.pet ? 'Your pet' : 'Bestiary'} · ${str(j.name, 40)}${str(j.note) ? ': ' + str(j.note, 40) : ''}`, icon: 'fa-dragon', app: 'creatures' });
         else if (kind === 'vault' && on('bank')) out.push({ text: `Gringotts vault · ${/^(remove|take|taken|withdraw|withdrawn|sold|lost|used)$/i.test(str(j.action)) ? 'taken out' : 'stored'}: ${str(j.item || j.name, 40)}`, icon: 'fa-building-columns', app: 'bank' });
@@ -479,6 +482,7 @@ export function worldInjectBlock() {
         if (cared.length) parts.push(`${me} just ${cared.join(', ')}; plants may respond (grow, perk up, or grumble).`);
     }
     if (on('divination')) {
+        parts.push(`DREAMS: every time ${me} wakes up from a dream (or a nightmare), log it for their dream diary: <!--tel:dream:{"title":"short title","text":"what they dreamed, 1-3 sentences","mood":"sweet|strange|scary|sad|prophetic"}-->`);
         parts.push(`DIVINATION: when someone makes a prediction or prophecy about ${me}, or a reading from a seer: <!--tel:prophecy:{"by":"who","kind":"tea leaves|crystal ball|cards|stars|prophecy","text":"the prediction"}-->; same text with "fulfilled":true when it comes true.`);
         const open = [...w.prophecies.filter((p) => !p.fulfilled).slice(-3), ...st.readings.filter((r) => !r.fulfilled).slice(-2).map((r) => ({ by: `${me}’s own ${r.method} reading`, text: r.text }))];
         if (open.length) parts.push('Predictions hanging over ' + me + ' (the story may, but need not, make them come true in surprising ways): ' + open.map((p) => `${p.by ? p.by + ': ' : ''}"${p.text}"`).join('; ') + '.');

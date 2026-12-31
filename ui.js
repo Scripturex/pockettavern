@@ -983,7 +983,7 @@ export function render() {
     applyAppSurface(screen,currentScreen);
     tickClock();
     acknowledgeVisibleAppNotifications(appNotices);
-    try { addAppTools(screen, app, { toast, changed: () => { updatePhoneInjection(); render(); } }); } catch (e) { console.warn('[phone] app tools', e); }
+    try { addAppTools(screen, currentScreen === 'shopcat' && currentShopCat === 'da_knockturn' ? 'knockturn' : app, { toast, changed: () => { updatePhoneInjection(); render(); } }); } catch (e) { console.warn('[phone] app tools', e); }
     // Перевод отрендеренного экрана (en) / восстановление оригиналов (ru)
     try { trDom(screen); } catch (e) { /* ignore */ }
     normalizePhoneTextNodes(document.getElementById('gp-phone'));

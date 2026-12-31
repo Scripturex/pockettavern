@@ -86,7 +86,7 @@ All 58 apps on Wizarding World Phone. With **Settings → Wizarding world** on, 
 ## Features
 
 **Filling and clearing apps**
-- **Fill with AI:** a small ⋯ button sits in the corner of every app. Fill with AI fills that app from your persona, the character card and the story (Contacts, Calendar, Channels, Instagram, Shop, Bank, Closet, Discord, Mail, Groceries, Recipes, Family, Wishlist, Glam, Owl Post and more).
+- **Fill with AI:** a small ⋯ button sits in the corner of every app. Fill with AI fills that app from your persona, the character card and the story (St Mungo's, Floo Network, Portkey Travel, Leaky Cauldron, Knockturn Alley, Wizarding Home, Contacts, Calendar, Channels, Instagram, Shop, Bank, Closet, Discord, Mail, Groceries, Recipes, Family, Wishlist, Glam, Owl Post and more).
 - **Fill my apps** (Settings): fill lots of apps at once, with a tick box for each.
 - **Clear all:** the same ⋯ button empties an app for the current chat (tap twice to be sure).
 
@@ -109,6 +109,9 @@ All 58 apps on Wizarding World Phone. With **Settings → Wizarding world** on, 
 - Appearance: themes, wallpapers and custom app icons.
 - **SillyTavern Extensions list:** the phone has its own entry there with Open phone and Phone settings buttons.
 - Works in SillyTavern and in the PocketTavern web app.
+
+**Story extras**
+- **Dreams:** every time you wake up from a dream in the story, it's written in the dream diary (Divination → Dreams).
 
 ## How the story keeps it updated
 
