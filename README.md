@@ -4,7 +4,7 @@ A SillyTavern-style character chat app for iPhone and Android, built as an insta
 It runs entirely on your device: characters, chats and API keys are stored locally in the browser and
 requests go straight from your phone to the AI provider.
 
-**▶ Open the app: <https://setsuna1313.github.io/pockettavern/>**
+**▶ Open the app: <https://scripturex.github.io/pockettavern/>**
 Install it to your home screen: on iPhone/iPad open it in Safari → Share → *Add to Home Screen*;
 on Android open it in Chrome → *Install* (or ⋮ → *Add to Home screen*). It also works in any desktop browser.
 
@@ -56,11 +56,28 @@ This fork includes [Phone-ST](https://github.com/Delidgi-meow/Phone-ST) by Delid
 texts, calls, social apps, a bank, a calendar and more. Open a chat and tap the floating 📱 button. The phone's language
 (Russian or English) is in the phone's own Settings app. Turn the phone off in Settings → Extensions → Phone.
 
-Three phones based on Phone-ST are included too: [Destani’s Phone](https://github.com/Scripturex/Destanis-Phone)
-(the default: 22 extra apps, photo themes and a coffin chat button), [Hogwarts Phone](https://github.com/Scripturex/Hogwarts-Phone)
-(school life at Hogwarts) and [Wizarding World Phone](https://github.com/Scripturex/Wizarding-World-Phone) (life as a grown
-witch or wizard). Pick one in Settings → Extensions → Phone → **Which phone**, then restart the app. Only one phone runs at a
-time, and they all share the same phone data for each chat.
+Three phones based on Phone-ST are included too. Pick one in Settings → Extensions → Phone → **Which phone**, then restart
+the app. Only one phone runs at a time, and they all share the same phone data for each chat.
+
+- **[Scripture’s Phone](https://github.com/Scripturex/Destanis-Phone)** (the default): 66 apps, including Snapchat, Netflix,
+  OBGYN, Doorbell, Tarot, Couples, Wedding, Spotify, DoorDash, Stores, Find My, Camera, Weather, Health, Cash App,
+  Stocks & Crypto, Sports Betting, Gig Jobs, Burner Number, Snoop, Horoscope, Truth or Dare, Virtual Pet, Voicemail,
+  Cryptid Map, Dream Journal, Ex Files, Closet, Scratch-Offs, Mail, Groceries, Recipes, Photos, My Car, Work, Trips,
+  Reservations, Boards, Forum, Local News, Family, Wishlist, Their Phone, Glam and House Hunt. Photo themes and a coffin
+  chat button.
+- **[Wizarding World Phone](https://github.com/Scripturex/Wizarding-World-Phone)**: 58 apps for life as a grown witch or
+  wizard, including Ministry Career, Auror Case Files, St Mungo's, Floo Network, Wizarding Home, Portkey Travel,
+  Witch Weekly, Leaky Cauldron, Duelling Circuit, Knockturn Alley, Spellbook, Potions, Creatures, Greenhouse,
+  Daily Divination, Patronus, Frog Cards, Ministry Notices, Pro Quidditch, Owl Post, Daily Prophet, Howlers and Wand & Broom.
+- **[Hogwarts Phone](https://github.com/Scripturex/Hogwarts-Phone)**: 58 apps for school life, including House, Class Schedule,
+  Report Card, Sorting Quiz, Clubs, Hogsmeade, Dances, Love Letters, Invitations, Castle Map, Revision, Spellbook,
+  Potions, Patronus, Greenhouse, Divination, Creatures, Floo Network, Portkey Travel, Witch Weekly, St Mungo's,
+  Frog Cards, Quidditch, Ministry and Wand & Broom.
+
+All three phones have: a ⋯ button in every app with **Fill with AI** and **Clear all**, **Fill my apps**, **Set up**
+(an empty phone with just the App Store, or every app), **Persona presets** that fill new chats for a persona,
+a **Closet** with your own sections (Build your own) and Clear section, a bank with several accounts and bills,
+editable OnlyFans and follower numbers, themes, wallpapers, custom app icons and custom emoji packs.
 
 How it works: Phone-ST is a SillyTavern extension, kept unchanged in `scripts/extensions/third-party/Phone-ST/`.
 `js/st-bridge.js` gives it what SillyTavern would: `SillyTavern.getContext()`, the chat, events, prompt injection,
@@ -74,8 +91,9 @@ To pull a newer Phone-ST:
 ```bash
 git subtree pull --prefix=scripts/extensions/third-party/Phone-ST https://github.com/Delidgi-meow/Phone-ST.git main --squash
 ```
-The magical phones update the same way:
+The other phones update the same way:
 ```bash
+git subtree pull --prefix=scripts/extensions/third-party/Destanis-Phone https://github.com/Scripturex/Destanis-Phone.git main --squash
 git subtree pull --prefix=scripts/extensions/third-party/Hogwarts-Phone https://github.com/Scripturex/Hogwarts-Phone.git main --squash
 git subtree pull --prefix=scripts/extensions/third-party/Wizarding-World-Phone https://github.com/Scripturex/Wizarding-World-Phone.git main --squash
 ```
