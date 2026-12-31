@@ -18,9 +18,9 @@ Based on [Phone-ST](https://github.com/Delidgi-meow/Phone-ST) by Delidgi1, rebui
 
 If you also have the original Phone-ST extension installed, turn it off. The two can't run at the same time.
 
-## Every app (58)
+## Every app (59)
 
-All 58 apps on Hogwarts Phone. With **Settings → Wizarding world** on, everyday apps use their wizarding names (Messages becomes Owl Post, Bank becomes Gringotts, and so on). Add or remove apps in the App Store, or use Settings → Set up.
+All 59 apps on Hogwarts Phone. With **Settings → Wizarding world** on, everyday apps use their wizarding names (Messages becomes Owl Post, Bank becomes Gringotts, and so on). Add or remove apps in the App Store, or use Settings → Set up.
 
 | App | What it does |
 |---|---|
@@ -71,6 +71,7 @@ All 58 apps on Hogwarts Phone. With **Settings → Wizarding world** on, everyda
 | Castle Map | Where everyone is in the castle |
 | Howlers | Screaming letters |
 | Wand & Broom | Stats, condition and repair shops |
+| Magical Pet | Adopt one of 50 magical pets (owls, Pygmy Puff, Kneazle, Crup, Niffler, Bowtruckle, baby dragon, Phoenix chick and more). Feed, play, cuddle, bathe, nap, explore and train it, show it off, dress it in robes and hats, and keep what it finds in its inventory. The pet shop sells outfits, toys, beds and treats in Galleons |
 | Revision | Flashcards, quizzes and a study plan |
 | St Mungo's | Injuries, curses, treatments and appointments |
 | Floo Network | Fire-call friends and travel by fireplace |

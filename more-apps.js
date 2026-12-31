@@ -543,7 +543,7 @@ export const MORE_FILLS = [
 // ── What the story should know ──
 export function moreInjectBlock() {
     const m = getMeta().more; if (!m) return '';
-    const L = [], on = (id) => MORE_APPS.includes(id) && has(id) && m[id];
+    const L = [], on = (id) => (id === 'pet' || MORE_APPS.includes(id)) && has(id) && m[id];
     if (on('reserve') && m.reserve.bookings?.length) L.push(`Reservations: ${m.reserve.bookings.slice(0, 3).map((b) => `${b.name} ${b.when}${b.withChar ? ` (invited ${charName()})` : ''}`).join('; ')}.`);
     if (on('trips')) { const t = (m.trips.items || []).filter((x) => x.booked).slice(0, 2); if (t.length) L.push(`Booked trips: ${t.map((x) => `${x.dest} ${x.when}${x.who ? ` with ${x.who}` : ''}`).join('; ')}.`); }
     if (on('wishlist')) { const w = (m.wishlist.items || []).filter((x) => !x.got).slice(0, 5); if (w.length) L.push(`${userName()}'s wishlist (people close to them may know it and gift something): ${w.map((x) => x.name).join(', ')}.`); }
@@ -555,5 +555,6 @@ export function moreInjectBlock() {
     if (on('owlpost')) { const f = (m.owlpost.letters || []).filter((l) => l.out && !arrived(l)).slice(0, 3); if (f.length) L.push(`Owls in flight: letters to ${f.map((l) => l.who).join(', ')} have not arrived yet.`); }
     if (on('castlemap') && m.castlemap.me) L.push(`${userName()} is at ${m.castlemap.me} (by the castle map).`);
     if (on('gear') && m.gear.line) L.push(m.gear.line);
+    if (on('pet') && m.pet.line) L.push(m.pet.line);
     return L.length ? `[PHONE APPS] ${L.join(' ')}` : '';
 }
