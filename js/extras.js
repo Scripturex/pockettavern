@@ -4,7 +4,7 @@
 
 /** Phones that can run inside a chat: folder in scripts/extensions/third-party/ → name shown in Settings. */
 export const PHONES = Object.freeze({
-  'Destanis-Phone': 'Destani’s Phone',
+  'Destanis-Phone': 'Scripture’s Phone',
   'Phone-ST': 'Phone-ST (classic phone)',
   'Hogwarts-Phone': 'Hogwarts Phone',
   'Wizarding-World-Phone': 'Wizarding World Phone',
