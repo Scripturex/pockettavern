@@ -5,7 +5,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const pl = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const ic = (n) => `<i class="fa-solid ${n}" aria-hidden="true"></i>`;
 const ui = { tab: {}, view: {}, busy: '', open: new Set(), quiz: null, card: 0, flip: false, sel: new Set(), lastPeek: null, msg: '' };
-const info = (id) => M.MORE.find((a) => a[0] === id) || [id, id, 'fa-circle', '#666'];
+const info = (id) => M.MORE.find((a) => a[0] === id) || (id === 'pet' ? ['pet', 'Virtual Pet', 'fa-paw', '#a78bfa'] : [id, id, 'fa-circle', '#666']);
 
 function css() {
     if (document.getElementById('gp-ma-css')) return;
@@ -367,6 +367,7 @@ export function moreBadge(id) {
         const m = M.store(id);
         if (id === 'mail') return (m.items || []).filter((x) => x.unread).length || '';
         if (id === 'owlpost') return (m.letters || []).filter((x) => x.unread || (x.out && !x.reply && M.arrived(x))).length || '';
+        if (id === 'pet') { const p = m.pet; let n = 0; try { n = SillyTavern.getContext().chat.length; } catch { /* none */ } return p && (n - (p.at?.hunger ?? n) > 18 || n - (p.at?.fun ?? n) > 25) ? '!' : ''; }
         if (id === 'howlers') return (m.items || []).filter((x) => !x.out && !x.opened).length || '';
     } catch { /* no chat yet */ }
     return '';
@@ -374,7 +375,7 @@ export function moreBadge(id) {
 
 // ── For apps that live in their own file (Wand & Broom on the wizard phones) ──
 export const kit = { esc, ic, pl, btn, busyBtn, empty, tabs, tab, opt, run: (k, f) => run(k, f), toast: (t, i) => toast(t, i), ui, open: (id) => current?.api.open?.(id) };
-const LAZY = { gear: './gear.js' };
+const LAZY = { gear: './gear.js', pet: './pet.js' };
 
 // ── Frame ──
 let current = null;
