@@ -19,7 +19,7 @@ const D = {
     couple: ['destani.couple'], wedding: ['destani.wed'], netflix: ['destani.nf'], findmy: ['destani.located', 'destani.sharing'], camera: ['destani.photos'],
     weather: ['destani.weather=null'], health: ['destani.moods'], cash: ['destani.cashTx'], stocks: ['destani.holdings'], bets: ['destani.bets'],
     gigs: ['destani.gigList', 'destani.gig=null', 'destani.gigDone'], burner: ['destani.burner'], snoop: ['destani.dossiers'], horoscope: ['destani.sign=""', 'destani.readings'],
-    tod: ['destani.tod'], pet: ['destani.pet=null'], cryptids: ['destani.sightings'], dreams: ['destani.dreams'], exfiles: ['destani.exes'], scratch: ['destani.tickets'],
+    tod: ['destani.tod'], pet: ['more.pet'], cryptids: ['destani.sightings'], dreams: ['destani.dreams'], exfiles: ['destani.exes'], scratch: ['destani.tickets'],
     closet: ['destani.closet', 'destani.outfits', 'destani.looks', 'destani.outfit=null', 'destani.closetSeeded=true'],
     food: [(m) => byMode(m, true)], stores: [(m) => byMode(m, false)],
 };
