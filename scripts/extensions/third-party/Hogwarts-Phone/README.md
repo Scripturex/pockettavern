@@ -18,22 +18,97 @@ Based on [Phone-ST](https://github.com/Delidgi-meow/Phone-ST) by Delidgi1, rebui
 
 If you also have the original Phone-ST extension installed, turn it off. The two can't run at the same time.
 
-## What's on the phone
+## Every app (58)
 
-**Hogwarts life**
-House (points, matches, house chat, gossip and house stats) · Spellbook · Potions · Invitations · Timetable · Report Card · Sorting Quiz · Clubs · Hogsmeade · Dances · Love Letters · Wand · Patronus · Greenhouse · Divination · Creatures · Frog Cards · Quidditch · Ministry
+All 58 apps on Hogwarts Phone. With **Settings → Wizarding world** on, everyday apps use their wizarding names (Messages becomes Owl Post, Bank becomes Gringotts, and so on). Add or remove apps in the App Store, or use Settings → Set up.
 
-**Wizarding versions of everyday apps**
-Owl Post (messages) · Gringotts (bank in Galleons, with items in your vault) · Diagon Alley (shop) · Knockturn Alley (shady shops) · Daily Prophet (Twitter) · Wizardgram (Instagram) · Amortentia (dating)
+| App | What it does |
+|---|---|
+| Messages | SMS, groups and forwards |
+| Phone | Calls and call history |
+| Contacts | Contacts and avatars |
+| Twitter | Posts and conversations |
+| Instagram | Feed, stories and Direct |
+| Channels | Subscriptions and your channels |
+| Discord | Servers and conversations |
+| Twitch | Live streams |
+| Tinder | Dating and matches |
+| OnlyFans | Posts and subscribers |
+| Bank | Accounts, transfers and payments |
+| Shop | Shopping and delivery |
+| Knockturn Alley | Shady shops: cursed objects and restricted ingredients |
+| Casino | Games and bets |
+| Browser | Search, news and websites |
+| Maps | Places and routes |
+| Notes | Personal and shared notes |
+| Calendar | Plans and events |
+| Events | Story events and offers |
+| House | House points, tournaments and house chat |
+| Spellbook | Spells from your story, updated live |
+| Potions | Recipes, ingredients and brewing log |
+| Invitations | Accept or decline invitations |
+| Class Schedule | Your classes, rooms and homework |
+| Report Card | Grades for every subject |
+| Sorting Quiz | Which house are you? |
+| Clubs | Clubs and societies |
+| Hogsmeade | Village weekends and plans |
+| Dances | Balls, dates and outfits |
+| Love Letters | Letters and secret admirers |
+| Patronus | Your Patronus and happiest memory |
+| Greenhouse | Your plants and their care |
+| Divination | Fortunes and prophecies |
+| Creatures | Pets and bestiary |
+| Closet | Your wardrobe: outfits, Style me and Fill closet |
+| Mail | Your inbox: bills, work, receipts and more |
+| Photos | Every picture from every app |
+| Boards | Mood boards |
+| Forum | Anonymous advice board |
+| Wishlist | Things you’d love to have |
+| Their Phone | Peek at their phone |
+| Glam | Makeup bag, looks and appointments |
+| Owl Post | Letters by owl |
+| Daily Prophet | The wizarding paper |
+| Castle Map | Where everyone is in the castle |
+| Howlers | Screaming letters |
+| Wand & Broom | Stats, condition and repair shops |
+| Revision | Flashcards, quizzes and a study plan |
+| St Mungo's | Injuries, curses, treatments and appointments |
+| Floo Network | Fire-call friends and travel by fireplace |
+| Portkey Travel | Book Portkeys and trips abroad |
+| Witch Weekly | Gossip, fashion, quizzes and advice |
+| Frog Cards | Chocolate Frog card collection |
+| Quidditch | League, fixtures and your team |
+| Ministry | Official notices and warnings |
+| Appearance | Themes and wallpapers |
+| Settings | Phone settings |
+| App Store | Apps for your phone |
 
-**Also**
-Phone · Contacts · Events · Browser · Maps · Notes · Calendar · App Store · Settings · Appearance
+## Features
 
-The dock at the bottom holds House, Daily Prophet, Gringotts and Report Card.
+**Filling and clearing apps**
+- **Fill with AI:** a small ⋯ button sits in the corner of every app. Fill with AI fills that app from your persona, the character card and the story (Contacts, Calendar, Channels, Instagram, Shop, Bank, Closet, Discord, Mail, Wishlist, Glam, Owl Post and more).
+- **Fill my apps** (Settings): fill lots of apps at once, with a tick box for each.
+- **Clear all:** the same ⋯ button empties an app for the current chat (tap twice to be sure).
 
-**Frog Cards:** you get Chocolate Frogs only in the story (the train trolley, the sweet shop, gifts), then open them on the phone. Cards come in five rarities: Common (gray), Uncommon (green), Rare (blue), Epic (purple) and Legendary (gold). The Collectors' Market sells a few cards at collector prices, paid from your Gringotts vault, and buys your spares.
+**Setting up the phone**
+- **Set up** (Settings): start with an **empty phone** (just App Store, Settings and Appearance) and download only the apps you want, or install **every app** at once.
+- **Persona presets** (Settings): save the phone for a persona (bank, bills, handles, car, wishlist and more). New chats with that persona start already filled in.
+- **App Store:** add or remove any app. **Reorganize apps** moves them around the home screen.
 
-You can remove or add apps in the phone's **App Store**. The wizarding names can be turned off in **Settings → Wizarding world**.
+**Closet**
+- Standard sections, or **Build your own**: make, rename and delete your own sections. Pieces from a deleted section wait in Unsorted.
+- **Clear section**, Style choices for each section, **Style me for…** an occasion, **Look books**, **Saved outfits**, **Fill closet** (10, 25 or 50 pieces a section) and **Reorganize**.
+- Clothes you buy in the shopping apps or get in the story land in the closet, and characters notice what you wear.
+
+**Money**
+- Bank with several accounts, including the character's accounts you're allowed to use, plus **Fill my bills with AI** and shared bills.
+- Edit numbers by hand: your bank balance, follower and post counts, and your **OnlyFans** page (subscribers, posts, earnings, monthly price and bio).
+
+**Settings**
+- 12-hour or 24-hour clock, a quiet mode for notifications, follower and post counts, image settings (image proxy for image apps), reference images so pictures of you and the character stay consistent, and custom emoji packs.
+- Appearance: themes, wallpapers and custom app icons.
+- **SillyTavern Extensions list:** the phone has its own entry there with Open phone and Phone settings buttons.
+- Works in SillyTavern and in the PocketTavern web app.
 
 ## Themes
 
