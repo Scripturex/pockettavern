@@ -18,9 +18,9 @@ Based on [Phone-ST](https://github.com/Delidgi-meow/Phone-ST) by Delidgi1, rebui
 
 Use only one phone at a time. If you also have Hogwarts Phone or the original Phone-ST installed, turn those off first.
 
-## Every app (58)
+## Every app (59)
 
-All 58 apps on Wizarding World Phone. With **Settings → Wizarding world** on, everyday apps use their wizarding names (Messages becomes Owl Post, Bank becomes Gringotts, and so on). Add or remove apps in the App Store, or use Settings → Set up.
+All 59 apps on Wizarding World Phone. With **Settings → Wizarding world** on, everyday apps use their wizarding names (Messages becomes Owl Post, Bank becomes Gringotts, and so on). Add or remove apps in the App Store, or use Settings → Set up.
 
 | App | What it does |
 |---|---|
@@ -70,6 +70,7 @@ All 58 apps on Wizarding World Phone. With **Settings → Wizarding world** on, 
 | Daily Prophet | The wizarding paper |
 | Howlers | Screaming letters |
 | Wand & Broom | Stats, condition and repair shops |
+| Magical Pet | Adopt one of 50 magical pets (owls, Pygmy Puff, Kneazle, Crup, Niffler, Bowtruckle, baby dragon, Phoenix chick and more). Feed, play, cuddle, bathe, nap, explore and train it, show it off, dress it in robes and hats, and keep what it finds in its inventory. The pet shop sells outfits, toys, beds and treats in Galleons |
 | Spellbook | Spells from your story, updated live |
 | Potions | Recipes, ingredients and brewing log |
 | Creatures | Pets and bestiary |
