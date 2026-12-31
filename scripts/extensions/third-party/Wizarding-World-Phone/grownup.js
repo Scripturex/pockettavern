@@ -280,7 +280,7 @@ export function bookTrip(to, when, cls) {
     saveMeta();
     return price;
 }
-export function cancelTrip(id) { const t = grownStore().trips.find((x) => x.id === id); if (t && !t.cancelled) { t.cancelled = true; Object.assign(t, { cancelledAt: stamp() }); addTransaction({ amount: Math.round(t.price * 0.5), label: `Portkey refund (half): ${t.to}`, category: 'другое' }); saveMeta(); } }
+export function cancelTrip(id) { const t = grownStore().trips.find((x) => x.id === id); if (t && !t.cancelled && !t.past) { t.cancelled = true; Object.assign(t, { cancelledAt: stamp() }); addTransaction({ amount: Math.round(t.price * 0.5), label: `Portkey refund (half): ${t.to}`, category: 'другое' }); saveMeta(); } }
 
 // Witch Weekly
 export async function generateIssue() {

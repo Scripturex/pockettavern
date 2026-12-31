@@ -296,10 +296,10 @@ function renderPortkey(screen, api) {
         const story = [...s.portkeys.values()];
         const mine = g.trips.slice().reverse();
         body = mine.length || story.length ? `${mine.map((t) => { const st = s.portkeys.get('pk-' + t.to.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')); const dest = DESTINATIONS.find((d) => d[0] === t.to); return `<div class="gp-ww-ticket${t.cancelled ? ' gp-ww-cancelled' : ''}">
-            <div class="gp-ww-ticket-top"><span>PORTKEY</span><b>${esc(t.cancelled ? 'CANCELLED' : (st?.status || 'booked').toUpperCase())}</b></div>
+            <div class="gp-ww-ticket-top"><span>PORTKEY</span><b>${esc(t.cancelled ? 'CANCELLED' : t.past ? 'TAKEN' : (st?.status || 'booked').toUpperCase())}</b></div>
             <h3>${esc(t.to)}</h3><p>${esc([dest?.[2], t.when].filter(Boolean).join(' · '))}</p>
             <small>${esc(CLASSES.find((c) => c[0] === t.cls)?.[1] || '')} · ${esc(fmtMoney(t.price))}${st?.object ? ' · Portkey: ' + esc(st.object) : ''}</small>
-            ${t.cancelled ? '' : `<button type="button" class="gp-hog-link" data-ww-cancel-trip="${esc(t.id)}">Cancel (half refund)</button>`}</div>`; }).join('')}
+            ${t.cancelled || t.past ? '' : `<button type="button" class="gp-hog-link" data-ww-cancel-trip="${esc(t.id)}">Cancel (half refund)</button>`}</div>`; }).join('')}
         ${story.filter((p) => !mine.some((t) => t.to.toLowerCase() === p.to.toLowerCase())).map((p) => row('fa-earth-europe', esc(p.to), esc([cap(p.status), p.when, p.object].filter(Boolean).join(' · ')))).join('')}`
             : '<div class="gp-hog-empty">No trips booked yet.</div>';
     }
