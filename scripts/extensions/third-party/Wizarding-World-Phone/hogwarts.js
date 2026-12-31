@@ -19,7 +19,7 @@ export const HOUSE_STYLE = {
     Slytherin: { color: '#1a5c38', accent: '#a9b4ad', animal: 'fa-staff-snake', motto: 'Ambition, cunning and resourcefulness' },
 };
 // Wizarding World edition: of the Hogwarts screens only these stay (the school ones are retired in phone-apps.js).
-export const HOGWARTS_APPS = ['spells', 'potions', 'creatures'];
+export const HOGWARTS_APPS = ['spells', 'potions', 'creatures', 'patronus', 'greenhouse', 'divination', 'frogcards', 'ministry'];
 
 const KINDS = 'points|score|spell|potion|ingredient|invite|housechat|gossip|sorted|class|homework|grade|club|hogsmeade|dance|letter';
 const TAG_RE = new RegExp(`<!--\\s*tel:(${KINDS}):(\\{[\\s\\S]*?\\})\\s*-->`, 'gi');

@@ -34,6 +34,11 @@ export const PHONE_APPS = [
     ['spells','Книга заклинаний','Spellbook','fa-wand-magic-sparkles','#6b4fb0','Заклинания из ролевой','Spells from your story, updated live'],
     ['potions','Зелья','Potions','fa-flask','#1d7a55','Рецепты, ингредиенты и варка','Recipes, ingredients and brewing log'],
     ['creatures','Существа','Creatures','fa-dragon','#7a3a2a','Питомцы и бестиарий','Pets and bestiary'],
+    ['greenhouse','Теплица','Greenhouse','fa-seedling','#3a7a3a','Сад и теплица','Grow, harvest and sell magical plants'],
+    ['divination','Прорицания','Daily Divination','fa-eye','#5a3a7a','Гадания и пророчества','Your daily reading, fortunes and prophecies'],
+    ['patronus','Патронус','Patronus','fa-paw','#4a7aa8','Патронус','Your Patronus and happiest memory'],
+    ['frogcards','Карточки','Frog Cards','fa-frog','#6a4a2a','Коллекция карточек','Chocolate Frog card collection'],
+    ['ministry','Министерство','Ministry Notices','fa-scroll','#3a3a4a','Официальные уведомления','Official memos, decrees and alerts'],
     ['quidditch','Квиддич','Pro Quidditch','fa-broom','#8a6a1a','Лига, матчи и ставки','League table, fixtures, bets and your team'],
     ['appearance','Оформление','Appearance','fa-palette','#8d9acb','Темы и обои','Themes and wallpapers'],
     ['settings','Настройки','Settings','fa-gear','#89909c','Настройки телефона','Phone settings',true],
@@ -48,7 +53,7 @@ const screens = {
 };
 export function phoneAppId(value){return screens[value]||value;}
 // School apps from the Hogwarts edition are not part of this phone: their tags and prompts stay off.
-export const RETIRED_APPS=new Set(['house','invites','timetable','report','sorting','clubs','hogsmeade','dances','letters','patronus','greenhouse','divination','frogcards','wand','ministry']);
+export const RETIRED_APPS=new Set(['house','invites','timetable','report','sorting','clubs','hogsmeade','dances','letters','wand']);
 export function phoneAppInstalled(settings,id){
     id=phoneAppId(id);
     if(RETIRED_APPS.has(id))return false;

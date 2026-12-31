@@ -8,6 +8,8 @@ WAND_OPTIONS, } from './hogwarts-world.js';
 import { hogState, spellList, HOUSE_STYLE } from './hogwarts.js';
 import { getBank, addTransaction, fmtMoney } from './bank.js';
 import { esc, ic, header, tabs, keepScroll, crest } from './hogwarts-ui.js';
+import { PHONE } from './more-list.js';
+import { renderGarden } from './garden.js';
 
 export { WORLD_APPS };
 const ui = { editWand: false, divTab: 'readings', reading: false, creatureTab: 'pets', frogResult: null, quidTab: 'league', editTeam: false, ministryOpen: null };
@@ -91,6 +93,7 @@ function renderPatronus(screen, api) {
 
 // ---------- Herbology Greenhouse ----------
 function renderGreenhouse(screen, api) {
+    if (PHONE === 'W') return renderGarden(screen, api);
     const w = worldState();
     const st = worldStore();
     const plants = [...w.plants.values()].sort((a, b) => Number(['harvested', 'dead'].includes(a.stage)) - Number(['harvested', 'dead'].includes(b.stage)) || b.index - a.index);
@@ -129,18 +132,27 @@ function renderDivination(screen, api) {
         <p>${esc(x.text)}</p>
         <button type="button" class="gp-hog-link" data-hog-fulfil="${esc(x.id)}" data-on="${x.fulfilled ? '' : '1'}">${x.fulfilled ? ic('fa-circle-check') + ' Came true' : ic('fa-hourglass-half') + ' Mark as come true'}</button>
     </div>`;
+    const grown = PHONE === 'W', todayKey = new Date().toDateString(), today = st.readings.find((x) => x.daily === todayKey);
+    const daily = grown ? `<div class="gp-hog-section">Today’s divination</div>${today ? item(today, true) : `<button type="button" class="gp-hog-big" data-hog-daily ${ui.reading ? 'disabled' : ''}>${ic(ui.reading === 'daily' ? 'fa-spinner fa-spin' : 'fa-sun')} Read my day</button>`}` : '';
     let body;
-    if (ui.divTab === 'readings') body = `<div class="gp-hog-section">Read your fortune</div>
+    if (ui.divTab === 'readings') body = daily + `<div class="gp-hog-section">${grown ? 'Ask the seer' : 'Read your fortune'}</div>
         <div class="gp-hog-methods">${DIVINATION_METHODS.map(([m, icon, label]) => `<button type="button" data-hog-read="${m}" ${ui.reading ? 'disabled' : ''}>${ic(ui.reading === m ? 'fa-spinner fa-spin' : icon)}<small>${label}</small></button>`).join('')}</div>
         ${readings.length ? readings.map((x) => item(x, true)).join('') : '<div class="gp-hog-empty">Pick a method and the mists will show you something. Your readings are shared with the story, which may or may not let them come true.</div>'}`;
-    else body = prophecies.length ? prophecies.map((x) => item(x, false)).join('') : '<div class="gp-hog-empty">No prophecies yet. Predictions made about you in class or by a seer in the story are written down here.</div>';
+    else body = prophecies.length ? prophecies.map((x) => item(x, false)).join('') : `<div class="gp-hog-empty">No prophecies yet. ${grown ? 'Predictions and prophecies made about you in the story are written down here.' : 'Predictions made about you in class or by a seer in the story are written down here.'}</div>`;
     keepScroll(screen, `<div class="gp-hog gp-hog-divination">
-        ${header('Divination')}
+        ${header(grown ? 'Daily Divination' : 'Divination')}
         ${tabs([['readings', 'My readings', readings.length || ''], ['prophecies', 'Prophecies', prophecies.filter((p) => !p.fulfilled).length || '']], ui.divTab, 'hog-dtab')}
         <div class="gp-hog-scroll">${body}</div>
     </div>`);
     screen.querySelectorAll('[data-hog-dtab]').forEach((b) => b.onclick = () => { ui.divTab = b.dataset.hogDtab; api.render(); });
     screen.querySelectorAll('[data-hog-fulfil]').forEach((b) => b.onclick = () => { markFulfilled(b.dataset.hogFulfil, !!b.dataset.on); api.changed(); });
+    screen.querySelector('[data-hog-daily]')?.addEventListener('click', async () => {
+        if (ui.reading) return;
+        ui.reading = 'daily'; api.render();
+        const pick = DIVINATION_METHODS[Math.floor(Math.random() * DIVINATION_METHODS.length)][0];
+        try { await readFortune(pick, true); } catch (e) { api.toast(e.message || 'The mists are cloudy', 'fa-circle-exclamation'); }
+        ui.reading = false; api.changed();
+    });
     screen.querySelectorAll('[data-hog-read]').forEach((b) => b.onclick = async () => {
         if (ui.reading) return;
         ui.reading = b.dataset.hogRead;
