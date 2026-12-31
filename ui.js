@@ -99,6 +99,9 @@ import { renderPhoneBrowser, renderPhoneMaps } from './web-ui.js';
 import { enhancePhoneHome, homeInteractionBusy, disposePhoneHome, openArrangeApps } from './home-layout.js';
 import { openImageProxy } from './image-proxy-ui.js';
 import { openFillApps } from './fill-apps.js';
+import { openOfEdit, ofExtrasHtml } from './of-edit.js';
+import { addAppTools } from './app-tools.js';
+import { openPhoneSetup } from './phone-setup.js';
 import { renderGrownApp } from './grownup-ui.js';
 import { openPersonaPresets } from './persona-preset.js';
 import { openRefImages } from './ref-images.js';
@@ -937,7 +940,7 @@ export function render() {
     else if (['mungos', 'floo', 'portkey', 'witchweekly'].includes(currentScreen)) renderGrownApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (HOGWARTS_APPS.includes(currentScreen)) renderHogwartsApp(screen, currentScreen, { home: () => goto('home'), open: goto, render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (currentScreen === 'calendar') renderPlans(screen);
-    else if (currentScreen === 'settings') renderPhoneSettings(screen,{changed:()=>{updatePhoneInjection();render();},home:()=>goto('home'),appstore:()=>goto('appstore'),appearance:()=>goto('appearance'),lock:()=>editLockAppearance(screen,{render,toast}),values:()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection}),chats:()=>editThreadAppearance(screen,null,{render,toast},{scope:'all'}),fillApps:()=>openFillApps(screen,{render,toast,changed:()=>{updatePhoneInjection();}}),personaPresets:()=>openPersonaPresets(screen,{render,toast,changed:()=>{updatePhoneInjection();render();}}),imageProxy:()=>openImageProxy(screen,{render,toast}),refImages:()=>openRefImages(screen,{render,toast}),arrange:()=>openArrangeApps(screen,{changed:()=>{}},openPhoneSheet,closePhoneSheet)});
+    else if (currentScreen === 'settings') renderPhoneSettings(screen,{changed:()=>{updatePhoneInjection();render();},home:()=>goto('home'),appstore:()=>goto('appstore'),appearance:()=>goto('appearance'),lock:()=>editLockAppearance(screen,{render,toast}),values:()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection}),chats:()=>editThreadAppearance(screen,null,{render,toast},{scope:'all'}),fillApps:()=>openFillApps(screen,{render,toast,changed:()=>{updatePhoneInjection();}}),phoneSetup:()=>openPhoneSetup(screen,{toast,changed:()=>{cancelPhoneImageGenerations();clearPhoneNotifications();resetIncomingCounters();updatePhoneInjection();updateFabBadge();render();}}),personaPresets:()=>openPersonaPresets(screen,{render,toast,changed:()=>{updatePhoneInjection();render();}}),imageProxy:()=>openImageProxy(screen,{render,toast}),refImages:()=>openRefImages(screen,{render,toast}),arrange:()=>openArrangeApps(screen,{changed:()=>{}},openPhoneSheet,closePhoneSheet)});
     else if (currentScreen === 'appearance') renderAppearance(screen);
     else renderHome(screen);
     // Возвращаем набранный текст: перерисовка (генерация картинки, публикация,
@@ -973,6 +976,7 @@ export function render() {
     applyAppSurface(screen,currentScreen);
     tickClock();
     acknowledgeVisibleAppNotifications(appNotices);
+    try { addAppTools(screen, app, { toast, changed: () => { updatePhoneInjection(); render(); } }); } catch (e) { console.warn('[phone] app tools', e); }
     // Перевод отрендеренного экрана (en) / восстановление оригиналов (ru)
     try { trDom(screen); } catch (e) { /* ignore */ }
     normalizePhoneTextNodes(document.getElementById('gp-phone'));
@@ -3937,6 +3941,7 @@ function renderOf(screen) {
             <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
             <div class="gp-title gp-title-app gp-of-title">${ic('fa-heart')} OnlyFans</div>
             <button class="gp-iconbtn" id="gp-of-new" title="Новый пост">${ic('fa-plus')}</button>
+            <button class="gp-iconbtn" id="gp-of-edit" title="Edit page">${ic('fa-pen')}</button>
         </div>
         <div class="gp-of-stats">
             <div class="gp-of-stat"><b>${s.ofSubs}</b><span>подписчиков</span></div>
@@ -3944,6 +3949,7 @@ function renderOf(screen) {
             <div class="gp-of-stat"><b>$${s.ofEarned}</b><span>заработано</span></div>
             <div class="gp-of-stat gp-of-stat-btn" id="gp-of-bank" title="Открыть банк"><b>${esc(fmtMoney(getBank().balance))}</b><span>на счету →</span></div>
         </div>
+        ${ofExtrasHtml(s)}
         <div class="gp-feed" id="gp-of-feed">
             ${posts.length === 0
                 ? `<div class="gp-empty"><div class="gp-empty-icon gp-of-title">${ic('fa-heart')}</div><div class="gp-empty-title">Твоя страничка пуста</div><div class="gp-empty-text">${ic('fa-plus')} — выложить контент для подписчиков.<br>Фанаты отреагируют и накидают чаевых.</div></div>`
@@ -3952,6 +3958,7 @@ function renderOf(screen) {
 
     screen.querySelector('#gp-back')?.addEventListener('click', () => goto('home'));
     screen.querySelector('#gp-of-new')?.addEventListener('click', () => goto('ofnew'));
+    screen.querySelector('#gp-of-edit')?.addEventListener('click', () => openOfEdit(screen, () => { updatePhoneInjection(); render(); }));
     // Деньги со страницы падают прямо на счёт, отдельного кошелька нет —
     // плитка ведёт в банк, где их и видно вместе с остальными
     screen.querySelector('#gp-of-bank')?.addEventListener('click', () => goto('bank'));
