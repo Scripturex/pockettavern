@@ -31,6 +31,7 @@ const WIZ = {
     quidditch: ['hogwarts.world.team', 'wizworld.bets'], ministry: ['hogwarts.world.read'], wand: ['hogwarts.world.wand'],
     career: ['wizworld.job', 'wizworld.taskDone', 'wizworld.requests'], cases: ['wizworld.caseNotes', 'wizworld.accused'], mungos: ['wizworld.appointments', 'wizworld.treated'],
     floo: ['wizworld.flooBook', 'wizworld.floos'], dwelling: ['wizworld.home', 'wizworld.rooms', 'wizworld.wards', 'wizworld.chores'], portkey: ['wizworld.trips'],
+    knockturn: [(m) => { if (Array.isArray(m.shop?.orders)) m.shop.orders = m.shop.orders.filter((o) => o.cat !== 'da_knockturn'); }],
     witchweekly: ['wizworld.issue=null', 'wizworld.advice', 'wizworld.quiz'], leaky: ['wizworld.orders', 'wizworld.room=null', 'wizworld.board=null'], duelling: ['wizworld.challenges'],
 };
 const SKIP = new Set(['home', 'settings', 'appstore', 'appearance', 'lock', 'list', 'thread', 'events', 'browser', 'maps', 'voicemail']);
