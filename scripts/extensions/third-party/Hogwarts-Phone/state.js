@@ -187,8 +187,10 @@ export function getSettings() {
 const repairedContactRoots = new WeakSet();
 export function getMeta() {
     const md = chat_metadata;
+    let fresh = false;
     if (!md[META_KEY]) {
         md[META_KEY] = { contacts: [], lastRead: {}, hidden: [] };
+        fresh = true;
     }
     const m = md[META_KEY];
     if (!Array.isArray(m.contacts)) m.contacts = [];
@@ -238,8 +240,12 @@ export function getMeta() {
         if (changed) { invalidateChatCache(); saveMetadataDebounced(); }
     }
     syncPhoneApps(m);
+    if (fresh) for (const fn of freshMetaHooks) { try { fn(m); } catch (e) { console.warn(e); } }
     return m;
 }
+const freshMetaHooks = [];
+/** Run fn(meta) when a chat gets its first phone record (a new chat, or one the phone never opened). */
+export function onFreshMeta(fn) { freshMetaHooks.push(fn); }
 
 export function isPhoneAppInstalled(id) { return phoneAppInstalled(getSettings(), id); }
 
