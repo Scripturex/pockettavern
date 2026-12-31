@@ -60,7 +60,7 @@ function setupSettingsPanel() {
     <div class="gp-settings-header">
         <div class="gp-settings-title">
             <span class="gp-settings-status-dot" aria-hidden="true"></span>
-            <span><b>Destani’s Phone</b><small id="gp-settings-status"></small></span>
+            <span><b>Scripture’s Phone</b><small id="gp-settings-status"></small></span>
         </div>
         
     </div>
