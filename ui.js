@@ -259,7 +259,7 @@ export function applyFabStyle() {
     fab.classList.add('dp-fab');
     fab.querySelector('.dp-fab-art')?.remove();
     fab.insertAdjacentHTML('afterbegin', fabArt(style));
-    fab.setAttribute('aria-label', "Open Destani's Phone");
+    fab.setAttribute('aria-label', "Open Scripture's Phone");
 }
 let _fabCount = null;
 let _fabPingTimer = null;

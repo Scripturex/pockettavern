@@ -1,12 +1,12 @@
 {
-    "display_name": "Destani’s Phone",
+    "display_name": "Scripture’s Phone",
     "loading_order": 12,
     "requires": [],
     "optional": [],
     "js": "index.js",
     "css": "style.css",
     "author": "Destani (built on Phone-ST by Delidgi1)",
-    "version": "1.13.0",
+    "version": "1.13.1",
     "homePage": "https://github.com/Scripturex/Destanis-Phone",
     "source": "https://github.com/Scripturex/Destanis-Phone",
     "auto_update": false

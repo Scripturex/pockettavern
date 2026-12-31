@@ -1,4 +1,4 @@
-# Destani’s Phone
+# Scripture’s Phone
 
 A phone for your SillyTavern chats, built on Phone-ST by Delidgi1.
 Text, call, post and shop from a phone that lives in your story, plus 23 extra apps, 8 photo themes
@@ -19,7 +19,7 @@ Your texts, contacts and bank are shared between them, so nothing is lost when y
 Amazon, Safari, Notes, Calendar, Bank, App Store, Settings, Appearance.
 (OnlyFans, Channels, Casino, Maps and Events start hidden; add them back from the App Store.)
 
-**New in Destani’s Phone:**
+**New in Scripture’s Phone:**
 
 | App | What it does |
 |---|---|
@@ -73,7 +73,7 @@ message takes them away too.
 
 ## Credits
 
-- Phone-ST by Delidgi1 (GPL v3). Destani’s Phone is a modified version and is also GPL v3 (see LICENSE).
+- Phone-ST by Delidgi1 (GPL v3). Scripture’s Phone is a modified version and is also GPL v3 (see LICENSE).
 - Fonts: Cinzel, Cormorant Garamond, Quicksand, Fredoka, Righteous and Playfair Display, under the
   SIL Open Font License (see `fonts/`).
 - Theme photos chosen by Destani.
