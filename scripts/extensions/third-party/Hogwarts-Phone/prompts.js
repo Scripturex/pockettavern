@@ -20,6 +20,7 @@ import { pendingConsequences } from './social-events.js';
 import { instagramInjectLine } from './instagram.js';
 import { hogwartsInjectBlock, hogwartsQuietRule } from './hogwarts.js';
 import { closetInjectBlock } from './closet.js';
+import { grownInjectBlock } from './grownup.js';
 import { moreInjectBlock } from './more-apps.js';
 import { wizardingInjectLine } from './wizarding.js';
 
@@ -157,6 +158,7 @@ function buildPrompt() {
     add(hogwartsInjectBlock);
     add(closetInjectBlock);
     add(moreInjectBlock);
+    add(grownInjectBlock);
     if(isPhoneAppInstalled('shop'))add(()=>shopOrdersContext(getMeta()));
     add(twitchInjectLine);
     add(anonInjectLine);

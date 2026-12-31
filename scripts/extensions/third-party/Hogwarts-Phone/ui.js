@@ -99,6 +99,7 @@ import { renderPhoneBrowser, renderPhoneMaps } from './web-ui.js';
 import { enhancePhoneHome, homeInteractionBusy, disposePhoneHome, openArrangeApps } from './home-layout.js';
 import { openImageProxy } from './image-proxy-ui.js';
 import { openFillApps } from './fill-apps.js';
+import { renderGrownApp } from './grownup-ui.js';
 import { openPersonaPresets } from './persona-preset.js';
 import { openRefImages } from './ref-images.js';
 import { installEmojiButtons } from './emoji-packs.js';
@@ -933,6 +934,7 @@ export function render() {
     else if (currentScreen === 'notes') renderNotes(screen);
     else if (MORE_APPS.includes(currentScreen)) renderMoreApp(screen, currentScreen, { home: () => goto('home'), open: goto, render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (CLOSET_APPS.includes(currentScreen)) renderClosetApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
+    else if (['mungos', 'floo', 'portkey', 'witchweekly'].includes(currentScreen)) renderGrownApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (HOGWARTS_APPS.includes(currentScreen)) renderHogwartsApp(screen, currentScreen, { home: () => goto('home'), open: goto, render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (currentScreen === 'calendar') renderPlans(screen);
     else if (currentScreen === 'settings') renderPhoneSettings(screen,{changed:()=>{updatePhoneInjection();render();},home:()=>goto('home'),appstore:()=>goto('appstore'),appearance:()=>goto('appearance'),lock:()=>editLockAppearance(screen,{render,toast}),values:()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection}),chats:()=>editThreadAppearance(screen,null,{render,toast},{scope:'all'}),fillApps:()=>openFillApps(screen,{render,toast,changed:()=>{updatePhoneInjection();}}),personaPresets:()=>openPersonaPresets(screen,{render,toast,changed:()=>{updatePhoneInjection();render();}}),imageProxy:()=>openImageProxy(screen,{render,toast}),refImages:()=>openRefImages(screen,{render,toast}),arrange:()=>openArrangeApps(screen,{changed:()=>{}},openPhoneSheet,closePhoneSheet)});
@@ -1645,11 +1647,14 @@ function renderHome(screen) {
                 <div class="gp-app" data-app="hogsmeade"><div class="gp-app-icon gp-app-hogsmeade">${ic('fa-signs-post')}</div><div class="gp-app-name">Hogsmeade</div></div>
                 <div class="gp-app" data-app="dances"><div class="gp-app-icon gp-app-dances">${ic('fa-champagne-glasses')}</div><div class="gp-app-name">Dances</div></div>
                 <div class="gp-app" data-app="letters"><div class="gp-app-icon gp-app-letters">${ic('fa-heart')}</div><div class="gp-app-name">Love Letters</div></div>
-                <div class="gp-app" data-app="wand"><div class="gp-app-icon gp-app-wand">${ic('fa-wand-sparkles')}</div><div class="gp-app-name">Wand</div></div>
                 <div class="gp-app" data-app="patronus"><div class="gp-app-icon gp-app-patronus">${ic('fa-paw')}</div><div class="gp-app-name">Patronus</div></div>
                 <div class="gp-app" data-app="greenhouse"><div class="gp-app-icon gp-app-greenhouse">${ic('fa-seedling')}</div><div class="gp-app-name">Greenhouse</div></div>
                 <div class="gp-app" data-app="divination"><div class="gp-app-icon gp-app-divination">${ic('fa-eye')}</div><div class="gp-app-name">Divination</div></div>
                 <div class="gp-app" data-app="creatures"><div class="gp-app-icon gp-app-creatures">${ic('fa-dragon')}</div><div class="gp-app-name">Creatures</div></div>
+                <div class="gp-app" data-app="mungos"><div class="gp-app-icon gp-app-mungos">${ic('fa-staff-snake')}</div><div class="gp-app-name">St Mungo's</div></div>
+                <div class="gp-app" data-app="floo"><div class="gp-app-icon gp-app-floo">${ic('fa-fire')}</div><div class="gp-app-name">Floo</div></div>
+                <div class="gp-app" data-app="portkey"><div class="gp-app-icon gp-app-portkey">${ic('fa-earth-europe')}</div><div class="gp-app-name">Portkey</div></div>
+                <div class="gp-app" data-app="witchweekly"><div class="gp-app-icon gp-app-witchweekly">${ic('fa-book-open-reader')}</div><div class="gp-app-name">Witch Weekly</div></div>
                 <div class="gp-app" data-app="closet"><div class="gp-app-icon gp-app-closet">${ic('fa-shirt')}</div><div class="gp-app-name">Closet</div></div>
                 ${moreTiles((id, icon, name) => { const b = moreBadge(id); return `<div class="gp-app" data-app="${id}"><div class="gp-app-icon gp-app-${id}">${ic(icon)}${b ? `<span class="gp-app-badge">${b > 9 ? '9+' : b}</span>` : ''}</div><div class="gp-app-name">${name}</div></div>`; })}
                 <div class="gp-app" data-app="frogcards"><div class="gp-app-icon gp-app-frogcards">${ic('fa-frog')}</div><div class="gp-app-name">Frog Cards</div></div>
