@@ -343,6 +343,7 @@ export function getContext() {
     printMessages: () => host.render(),
     reloadCurrentChat: async () => host.render(),
     deleteMessage: (i) => host.deleteMessage(i),
+    shouldSendOnEnter: () => (host.sendsOnEnter ? host.sendsOnEnter() : true),
     sendMessageAsUser,
     getThumbnailUrl,
   };

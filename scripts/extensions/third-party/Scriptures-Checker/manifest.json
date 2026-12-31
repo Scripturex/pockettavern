@@ -1,0 +1,13 @@
+{
+  "id": "scriptures-grammar-checker",
+  "name": "Scripture's Grammar Checker",
+  "display_name": "Scripture's Grammar Checker",
+  "loading_order": 100,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "Scripture",
+  "version": "1.1.0",
+  "description": "A tipsy-proof spelling and grammar checker for your tavern messages."
+}

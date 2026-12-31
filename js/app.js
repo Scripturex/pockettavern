@@ -3243,6 +3243,8 @@ function extSections() {
     ${tog('phone.enabled', 'Enabled', 'A phone in the chat: texts, calls, social apps, bank and more. Tap the floating phone button. Restart the app after changing this.')}
     ${e.phone.enabled ? `${sel('phone.model', 'Which phone', X.PHONES)}<p class="hint">Restart the app after switching. All the phones share the same texts, contacts and bank for each chat.</p>` : ''}
 
+    <div id="bq_settings_host"></div>
+
     <h4 class="sub">📷 Images in chat</h4>
     ${tog('vision.enabled', 'Attach photos', 'Adds a 🖼 button by the message box; photos go to vision models')}
     ${e.vision.enabled ? txt('vision.maxImages', 'Images sent per request', '(newest first)') : ''}
@@ -5409,8 +5411,19 @@ function applyMediaPolicy() {
 }
 
 // ---------- SillyTavern extensions (js/st-bridge.js) ----------
+function loadStExtensions() {
+  const css = document.createElement('link');
+  css.rel = 'stylesheet';
+  css.href = 'scripts/extensions/third-party/Scriptures-Checker/style.css';
+  document.head.appendChild(css);
+  const folders = ['Scriptures-Checker'];
+  if (S.settings.ext.phone.enabled) folders.push(X.PHONES[S.settings.ext.phone.model] ? S.settings.ext.phone.model : 'Phone-ST');
+  return ST.loadExtensions(folders);
+}
+
 function connectStBridge() {
   ST.connectHost({
+    sendsOnEnter: () => !!(S.settings.ui.enterSends || !isTouch),
     getChat: () => S.chat,
     getChar: () => S.char,
     getGroup: () => (S.group && S.chat && S.chat.groupId === S.group.id ? S.group : null),
@@ -5530,7 +5543,7 @@ async function boot() {
   connectStBridge();
   await render();
   S.booted = true;
-  if (S.settings.ext.phone.enabled) ST.loadExtensions([X.PHONES[S.settings.ext.phone.model] ? S.settings.ext.phone.model : 'Phone-ST']).catch((e) => console.error('Phone failed to load', e));
+  loadStExtensions().catch((e) => console.error('Extensions failed to load', e));
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW registration failed', e));
   }

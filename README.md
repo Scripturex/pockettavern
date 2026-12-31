@@ -81,6 +81,14 @@ git subtree pull --prefix=scripts/extensions/third-party/Wizarding-World-Phone h
 ```
 Then bump `CACHE` in `sw.js`.
 
+## 🍄 Scripture's Grammar Checker
+Red squiggles for spelling and blue for grammar in the message box; tap a marked word to fix it. Six themes, on/off,
+auto-fix on send and your own word list are in Settings → Extensions. Checking happens on your device; only the
+"Ask the AI to proofread" button sends your draft to your active connection. English only.
+
+It lives in `scripts/extensions/third-party/Scriptures-Checker/`, copied from
+[Scriptures-Checker](https://github.com/Scripturex/Scriptures-Checker).
+
 ## Install on iPhone
 Open the site in Safari → Share → **Add to Home Screen**.
 
