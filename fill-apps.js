@@ -11,6 +11,7 @@ import { refreshDiscordServers, getDiscord } from './discord.js';
 import { openPhoneSheet } from './phone-modal.js';
 import { trDom } from './i18n.js';
 import { MORE_FILLS } from './more-apps.js';
+import { APP_FILLS, appFillDone } from './app-fills.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const has = (...ids) => ids.some((id) => { try { return isPhoneAppInstalled(id); } catch { return false; } });
@@ -52,6 +53,8 @@ const JOBS = [
         async run() { getDiscord().autoFilled = true; await refreshDiscordServers(); return `${getDiscord().servers.length} servers`; } },
     // Mail, Groceries, My Car, Work, Family, Wishlist, Glam, Boards, Forum, News, Owl Post…
     ...MORE_FILLS.map(([id, label, icon, done, run]) => ({ id: 'more-' + id, label, icon, ready: () => has(id), done, run })),
+    // Contacts, Calendar, Channels, Instagram, Amazon/Shop, DoorDash, Stores, Ex Files, Health
+    ...APP_FILLS.map(([id, label, icon, run]) => ({ id: 'app-' + id, label, icon, ready: () => has(id), done: () => appFillDone(id), run: () => run() })),
 ];
 
 let running = false;

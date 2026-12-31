@@ -18,7 +18,7 @@ import { makeImage } from './photo-gen.js';
 
 export const DP_APPS = ['stores', 'food', 'music', 'findmy', 'camera', 'weather', 'health', 'burner', 'snoop', 'cash', 'stocks', 'bets',
     'gigs', 'horoscope', 'tod', 'pet', 'voicemail', 'cryptids', 'dreams', 'exfiles', 'closet', 'scratch', 'netflix', 'obgyn', 'snap', 'door', 'tarot', 'couple', 'wedding'];
-const KINDS = 'vm|burner|cash|ex|cryptid|wx|loc|delivery|gig|health|song|stock|pet|nf|ob|snap|door|couple|wed|closet';
+const KINDS = 'vm|burner|cash|ex|cryptid|wx|loc|delivery|gig|health|song|stock|pet|nf|ob|snap|door|couple|wed|closet|dream';
 const TAG_RE = new RegExp(`<!--\\s*tel:(${KINDS}):(\\{[\\s\\S]*?\\})\\s*-->`, 'gi');
 const FRESH = 6;
 
@@ -425,7 +425,7 @@ Return JSON only: {"name":"","age":"","job":"","status":"relationship status","a
 export function deleteDossier(id) { const g = dpStore(); g.dossiers = g.dossiers.filter((d) => d.id !== id); saveMeta(); }
 
 // ---------- Cash ----------
-export const cashtag = () => '$' + (storyName().replace(/[^A-Za-z0-9]/g, '') || 'me') + 'x';
+export const cashtag = () => dpStore().cashtag || ('$' + (storyName().replace(/[^A-Za-z0-9]/g, '') || 'me') + 'x');
 export function cashSend(who, usd, note) {
     who = str(who, 60); if (!who) throw new Error('Who are you paying?');
     const amt = spend(Math.abs(num(usd)), `Cash App to ${who}`, 'перевод');
@@ -764,7 +764,7 @@ Return JSON only: {"tea":""}`, 400);
 }
 
 // ---------- Closet ----------
-export const SLOTS = [
+export const STANDARD_SLOTS = [
     ['top', 'Tops', 'fa-shirt', 'Hang all my tops', 't-shirts, cropped tops, bustiers, corsets, blouses, hanky (handkerchief) tops, tanks, camis, sweaters'],
     ['bottom', 'Bottoms', 'fa-person-dress', 'Fold all my bottoms', 'skirts, shorts, pants, jeans, trousers, leggings'],
     ['dress', 'Full body', 'fa-person-dress', 'Fill my dress rail', 'everyday and going-out dresses, rompers, jumpsuits, matching sets, track suits (no evening gowns)'],
@@ -778,6 +778,32 @@ export const SLOTS = [
     ['acc', 'Accessories', 'fa-bag-shopping', 'Fill my accessory drawer', 'bags, purses, sunglasses, hats, scarves, belts, gloves, hair clips, bows, scrunchies, socks (no jewelry)'],
     ['scent', 'Perfumes', 'fa-spray-can-sparkles', 'Fill my perfume shelf', 'perfumes, body mists and colognes, each named with its main notes'],
 ];
+/** Closet sections in use: the standard set, or the ones the player built ("Build your own"). */
+export function closetMode() { return dpStore().closetMode === 'custom' ? 'custom' : 'standard'; }
+export function customSections() { const g = dpStore(); if (!Array.isArray(g.closetSections)) g.closetSections = []; return g.closetSections; }
+export function slots() {
+    if (closetMode() !== 'custom') return STANDARD_SLOTS;
+    return customSections().map((x) => [x.id, x.name, 'fa-shirt', `Fill my ${x.name}`, x.what || x.name]);
+}
+export function setClosetMode(mode) {
+    const g = dpStore(); g.closetMode = mode === 'custom' ? 'custom' : 'standard'; saveMeta();
+}
+export function addSection(name, what = '') {
+    name = str(name, 40); if (!name) throw new Error('Name the section.');
+    const list = customSections(); if (list.length >= 30) throw new Error('That is a lot of sections already.');
+    list.push({ id: 'cs' + id8(), name, what: str(what, 200) }); saveMeta();
+}
+export function copyStandardSections() {
+    const g = dpStore(); g.closetSections = STANDARD_SLOTS.map(([id, l, , , what]) => ({ id, name: slotText(l), what: slotText(what) })); saveMeta();
+}
+export function renameSection(id, name) { const x = customSections().find((s) => s.id === id); if (x && str(name, 40)) { x.name = str(name, 40); saveMeta(); } }
+export function removeSection(id) { const g = dpStore(); g.closetSections = customSections().filter((s) => s.id !== id); saveMeta(); }
+/** Empty one section. '_other' = pieces that sit in no current section. */
+export function clearSlot(slot) {
+    const g = dpStore(), ids = new Set(slots().map((x) => x[0])), before = g.closet.length;
+    g.closet = g.closet.filter((x) => (slot === '_other' ? ids.has(x.slot) : x.slot !== slot));
+    saveMeta(); return before - g.closet.length;
+}
 /** The character's own description, for {{char}}'s clothes. */
 function charCard() {
     try { const ctx = SillyTavern.getContext(), f = ctx.getCharacterCardFields?.() || {}, c = ctx.characters?.[ctx.characterId] || {};
@@ -796,7 +822,7 @@ export function closet() {
     if (!g.closetV2) { for (const x of g.closet) { if (x.slot === 'acc' && JEWEL_RE.test(x.name)) x.slot = 'jewel'; } g.closetV2 = true; saveMeta(); }
     return g.closet;
 }
-export function addCloset(name, slot, color) { name = str(name, 60); if (!name) throw new Error('Name the piece.'); dpStore().closet.push({ id: 'cl' + id8(), name, slot: SLOTS.some((x) => x[0] === slot) ? slot : 'top', color: /^#[0-9a-f]{3,6}$/i.test(color) ? color : '#888' }); saveMeta(); }
+export function addCloset(name, slot, color) { name = str(name, 60); if (!name) throw new Error('Name the piece.'); dpStore().closet.push({ id: 'cl' + id8(), name, slot: slots().some((x) => x[0] === slot) ? slot : 'top', color: /^#[0-9a-f]{3,6}$/i.test(color) ? color : '#888' }); saveMeta(); }
 // Purchases → closet. Anything wearable bought in Stores, the Shop app or the story lands here at once.
 const SLOT_WORDS = [
     ['formal', /\b(evening gown|ball ?gown|gala|cocktail dress|tux(edo)?|formal|black.?tie|prom dress|bridesmaid|wedding dress|blazer set)\b|\b(?<!(track|swim|body|cat|jump|sweat|snow) ?)suits?\b/i],
@@ -830,7 +856,8 @@ export function closetFromPurchase(name, { slot = '', hint = '', from = '', forc
     name = str(name, 60); if (!name) return null;
     const g = dpStore(); closet();
     if (NOT_WEARABLE.test(name) || KID_RE.test(name)) return null;
-    const sl = SLOTS.some((x) => x[0] === slot) ? slot : closetSlotFor(name, hint, force) || (force ? 'acc' : null);
+    const sl = slots().some((x) => x[0] === slot) ? slot : closetSlotFor(name, hint, force) || (force ? 'acc' : null);
+    if (sl && closetMode() === 'custom' && !slots().some((x) => x[0] === sl)) { const c = slots(); const hit = c.find((x) => new RegExp(`\\b${sl}`, 'i').test(`${x[1]} ${x[4]}`)); return closetFromPurchase(name, { slot: (hit || c[0])?.[0] || sl, hint, from, force, save }); }
     if (!sl) return null;
     if (g.closet.some((x) => norm(x.name) === norm(name) && Date.now() - (x.at || 0) < 6e4)) return null;
     const color = (SHADES.find(([re]) => new RegExp(`\\b(${re})\\b`, 'i').test(`${name} ${hint}`)) || [])[1] || '#888';
@@ -848,7 +875,7 @@ export async function fillCloset({ perSlot = 50, onProgress = null, only = '' } 
     if (g.closet.length && g.closet.every((x) => starter.has(norm(x.name)))) g.closet = [];
     const story = storyBlock();
     let added = 0, failed = 0;
-    const todo = only ? SLOTS.filter((x) => x[0] === only) : SLOTS;
+    const todo = only ? slots().filter((x) => x[0] === only) : slots();
     for (const [i, [slot, label, , , what]] of todo.entries()) {
         onProgress?.(todo.length > 1 ? `Filling ${slotText(label)} (${i + 1}/${todo.length})…` : `Filling ${slotText(label)}…`);
         for (let round = 0, dry = 0; round < 8 && dry < 2; round++) {
@@ -882,12 +909,12 @@ Return JSON only: {"items":[{"name":"","color":"#000000"}]}`, Math.min(4000, 500
 /** Move one piece to another section by hand. */
 export function moveCloset(id, slot) {
     closet(); const it = dpStore().closet.find((x) => x.id === id);
-    if (!it || !SLOTS.some((x) => x[0] === slot)) return null;
+    if (!it || !slots().some((x) => x[0] === slot)) return null;
     it.slot = slot; saveMeta(); return it;
 }
 /** Closet → Reorganize: the AI checks every piece, moves the ones in the wrong section and takes out anything that is not clothing. */
 export async function reorganizeCloset(onProgress = null) {
-    closet(); const all = dpStore().closet, sections = SLOTS.map(([id, l, , , what]) => `${id} = ${slotText(l)} (${slotText(what)})`).join('\n');
+    closet(); const all = dpStore().closet, sections = slots().map(([id, l, , , what]) => `${id} = ${slotText(l)} (${slotText(what)})`).join('\n');
     let moved = 0, removed = 0;
     for (let i = 0; i < all.length; i += 80) {
         const chunk = all.slice(i, i + 80);
@@ -903,7 +930,7 @@ List ONLY the pieces that are in the wrong section or are not clothing. Return J
             const it = all.find((x) => x.id === m?.id); if (!it) continue;
             const to = String(m.to || '').trim().toLowerCase();
             if (to === 'none') { const k = all.indexOf(it); if (k >= 0) { all.splice(k, 1); removed++; } }
-            else if (to !== it.slot && SLOTS.some((x) => x[0] === to)) { it.slot = to; moved++; }
+            else if (to !== it.slot && slots().some((x) => x[0] === to)) { it.slot = to; moved++; }
         }
         saveMeta();
     }
@@ -943,7 +970,7 @@ export function removeLook(id) { const g = dpStore(); g.looks = lookbooks().filt
 export async function generateLookbook(theme = '') {
     const items = closet(), ctx = SillyTavern.getContext();
     let persona = ''; try { persona = str((ctx.getCharacterCardFields?.() || {}).persona || ctx.powerUserSettings?.persona_description, 1200); } catch { /* optional */ }
-    const list = SLOTS.flatMap(([slot]) => items.filter((x) => x.slot === slot).slice(0, 25)).map((x) => `${x.id}: ${x.name} (${x.slot})`).join('\n');
+    const list = slots().flatMap(([slot]) => items.filter((x) => x.slot === slot).slice(0, 25)).map((x) => `${x.id}: ${x.name} (${x.slot})`).join('\n');
     const obj = await ask(`You are the Look book in ${storyName()}'s closet app in an ongoing roleplay. Style 3 complete outfits ("looks") for what is happening in the story right now and coming up next: the place, plans, weather, mood and who they will see.${str(theme) ? ` Theme the player asked for: "${str(theme, 120)}".` : ''}${str(dpStore().closetStyle?._all) ? ` Their overall style: ${str(dpStore().closetStyle._all, 300)}.` : ''}
 Build each look mostly from their closet pieces (use the ids), and add at most 3 new pieces per look that would finish it (name with color, slot, hex color). At most one perfume per look.
 PERSONA: ${persona || '(none given)'}
@@ -951,10 +978,10 @@ CLOSET:
 ${list || '(empty)'}
 ${storyBlock()}
 ${ADULT}
-Return JSON only: {"looks":[{"title":"short look name","vibe":"one line on the look and why it fits the story","ids":["closet ids"],"new":[{"name":"","slot":"${SLOTS.map((x) => x[0]).join('|')}","color":"#000000"}]}]}`, 1400);
+Return JSON only: {"looks":[{"title":"short look name","vibe":"one line on the look and why it fits the story","ids":["closet ids"],"new":[{"name":"","slot":"${slots().map((x) => x[0]).join('|')}","color":"#000000"}]}]}`, 1400);
     const looks = (Array.isArray(obj.looks) ? obj.looks : []).map((l) => {
         const pieces = (Array.isArray(l?.ids) ? l.ids : []).map((i) => items.find((x) => x.id === str(i, 30))).filter(Boolean).map((x) => ({ id: x.id, name: x.name, slot: x.slot, color: x.color }));
-        for (const n of (Array.isArray(l?.new) ? l.new : []).slice(0, 3)) { const name = str(n?.name, 60); if (name) pieces.push({ name, slot: SLOTS.some((x) => x[0] === n.slot) ? n.slot : closetSlotFor(name) || 'acc', color: /^#[0-9a-f]{3,6}$/i.test(n.color || '') ? n.color : '#888', isNew: true }); }
+        for (const n of (Array.isArray(l?.new) ? l.new : []).slice(0, 3)) { const name = str(n?.name, 60); if (name) pieces.push({ name, slot: slots().some((x) => x[0] === n.slot) ? n.slot : closetSlotFor(name) || 'acc', color: /^#[0-9a-f]{3,6}$/i.test(n.color || '') ? n.color : '#888', isNew: true }); }
         return { id: 'lk' + id8(), title: str(l?.title, 60) || 'Look', vibe: str(l?.vibe, 200), pieces, theme: str(theme, 120), at: Date.now() };
     }).filter((l) => l.pieces.length);
     if (!looks.length) throw new Error('No looks came back. Try again.');
@@ -1033,6 +1060,16 @@ export function dpSync(silent = false) {
         for (const k of s.keys) {
             if (g.seen[k.key]) continue;
             g.seen[k.key] = true; changed = true;
+            // A dream {{user}} just woke up from goes straight into the Dream Journal.
+            if (k.kind === 'dream') {
+                const text = str(k.j.text || k.j.dream, 1200);
+                if (text && isPhoneAppInstalled('dreams')) {
+                    g.dreams.unshift({ id: 'dr' + id8(), title: str(k.j.title, 60) || text.slice(0, 40), text, mood: str(k.j.mood, 20) || 'strange', haunt: false, meaning: '', fromStory: true, ...stamp() });
+                    g.dreams = g.dreams.slice(0, 40);
+                    if (!silent) out.push({ app: 'dreams', icon: 'fa-cloud-moon-rain', text: `Dream logged: ${str(k.j.title, 40) || text.slice(0, 40)}` });
+                }
+                continue;
+            }
             if (k.kind === 'closet' && isPhoneAppInstalled('closet')) {
                 for (const piece of (Array.isArray(k.j.items) ? k.j.items : [k.j])) {
                     const added = closetFromPurchase(piece?.name || piece, { slot: norm(piece?.slot), from: k.j.from || piece?.from, force: true, save: false });
@@ -1071,6 +1108,7 @@ export function dpInjectBlock() {
     tag('cash', 'CASH APP: a character sending {{user}} money: <!--tel:cash:{"from":"name","amount":20,"note":"for pizza"}-->; requesting money: <!--tel:cash:{"from":"name","amount":20,"note":"","type":"request"}-->');
     tag('closet', 'CLOSET: whenever {{user}} buys, is gifted or otherwise gets a piece of clothing, shoes, lingerie or an accessory in the story, add it: <!--tel:closet:{"name":"short item name with color","slot":"top|bottom|dress|outer|char|merch|lingerie|shoes|jewel|acc|scent","from":"store or who gave it"}--> (one tag per piece; slot char = something of {{char}}’s that {{user}} takes or borrows; skip things that are not worn).');
     tag('stores', 'DELIVERIES: when an order from the phone moves along or arrives: <!--tel:delivery:{"store":"exact store name","status":"on the way|arrived","note":""}-->');
+    tag('dreams', 'DREAMS: every time {{user}} wakes up from a dream (or a nightmare) in the story, log it: <!--tel:dream:{"title":"short title","text":"what they dreamed, 1-3 sentences","mood":"sweet|strange|scary|sad|spicy"}-->');
     tag('exfiles', 'EXES: when one of {{user}}\'s exes shows up, texts or posts: <!--tel:ex:{"name":"","note":"what happened"}-->');
     tag('findmy', 'FIND MY: when a character\'s location changes in a way {{user}} could see on Find My: <!--tel:loc:{"name":"","place":""}-->');
     tag('weather', 'WEATHER: if the weather becomes notable: <!--tel:wx:{"place":"","temp":58,"cond":"Thunderstorm","high":61,"low":50}-->');
