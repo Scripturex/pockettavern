@@ -10,7 +10,8 @@ export const CUSTOM_ICON_FILES = {
     'house': 'house', 'spellbook': 'spells', 'potions': 'potions', 'invitations': 'invites',
     'timetable': 'timetable', 'report-card': 'report', 'sorting-quiz': 'sorting', 'clubs': 'clubs',
     'hogsmeade': 'hogsmeade', 'dances': 'dances', 'love-letters': 'letters',
-    'wand': 'wand', 'patronus': 'patronus', 'greenhouse': 'greenhouse', 'divination': 'divination',
+    'st-mungos': 'mungos', 'floo-network': 'floo', 'portkey-travel': 'portkey', 'witch-weekly': 'witchweekly', 'wand-and-broom': 'gear',
+    'wand': 'gear', 'patronus': 'patronus', 'greenhouse': 'greenhouse', 'divination': 'divination',
     'creatures': 'creatures', 'closet': 'closet', 'frog-cards': 'frogcards', 'quidditch': 'quidditch', 'ministry': 'ministry',
     // Other phone apps
     'phone': 'phone', 'contacts': 'contacts', 'events': 'events', 'onlyfans': 'of', 'channels': 'chans',

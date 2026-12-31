@@ -21,6 +21,7 @@ import { maybeScamSms } from './scam.js';
 import { trDom, watchPhoneTranslations } from './i18n.js';
 import { buildReport, clearLog } from './debug-log.js';
 import { listPhoneImageBlocks } from './external-image-blocks.js';
+import { grownSync } from './grownup.js';
 import { hogwartsSync } from './hogwarts.js';
 import { closetSync } from './closet.js';
 import { openPhoneApp } from './ui.js';
@@ -29,7 +30,7 @@ import { loadCustomIcons } from './custom-icons.js';
 // Hogwarts apps: announce new spells, points, invitations… from the story.
 function syncHogwarts(silent = false) {
     try {
-        for (const n of hogwartsSync({ silent }).concat(closetSync(silent)).slice(0, 4)) toast(n.text, n.icon, null, () => openPhoneApp(n.app));
+        for (const n of hogwartsSync({ silent }).concat(grownSync(silent), closetSync(silent)).slice(0, 4)) toast(n.text, n.icon, null, () => openPhoneApp(n.app));
     } catch (e) { console.warn('[GlassPhone] Hogwarts:', e); }
 }
 loadCustomIcons().catch(e => console.warn('[GlassPhone] icons:', e));

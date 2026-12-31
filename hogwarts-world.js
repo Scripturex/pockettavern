@@ -9,6 +9,8 @@ import { generateRaw } from '../../../../script.js';
 import { wizarding } from './wizarding.js';
 import { hogStore, hogState, hash32, safeJson, str, norm, chatMessages, storyName, parseJsonObject, recentStory } from './hogwarts.js';
 
+import { PHONE } from './more-list.js';
+import { gardenLine } from './garden.js';
 export const WORLD_APPS = ['wand', 'patronus', 'greenhouse', 'divination', 'creatures', 'frogcards', 'quidditch', 'ministry'];
 const KINDS = 'wand|patronus|animagus|plant|prophecy|creature|frogcard|frog|quidditch|ministry|vault';
 const TAG_RE = new RegExp(`<!--\\s*tel:(${KINDS}):(\\{[\\s\\S]*?\\})\\s*-->`, 'gi');
@@ -234,10 +236,11 @@ export function careForPlant(id, action) { worldStore().care[id] = { action, ...
 
 // ---------- divination ----------
 export const DIVINATION_METHODS = [['tea leaves', 'fa-mug-hot', 'Tea leaves'], ['crystal ball', 'fa-circle', 'Crystal ball'], ['cards', 'fa-diamond', 'Cards'], ['stars', 'fa-star', 'The stars']];
-export async function readFortune(method) {
+export async function readFortune(method, daily = false) {
     const s = hogState();
     const me = storyName();
-    const prompt = `You are a dreamy, dramatic Divination teacher at a school of witchcraft and wizardry, reading ${me}'s ${method} in an ongoing roleplay.
+    const who = PHONE === 'W' ? `a dreamy, dramatic seer who reads fortunes in a little parlour off Diagon Alley` : `a dreamy, dramatic Divination teacher at a school of witchcraft and wizardry`;
+    const prompt = `You are ${who}, reading ${me}'s ${method} in an ongoing roleplay.${daily ? ` This is ${me}'s divination for today: what today holds (love, work, money, luck, a warning), drawn from the story.` : ''}
 ${s.house ? me + ' is in ' + s.house + '.' : ''}
 RECENT STORY:
 ${recentStory(10) || '(the story has just started)'}
@@ -250,6 +253,7 @@ Return JSON only: {"symbols":["symbol"],"reading":"the reading"}`;
     if (!reading) throw new Error('The mists are cloudy. Try again.');
     const store = worldStore();
     const item = { id: 'rd' + Date.now().toString(36), method, symbols: (Array.isArray(obj?.symbols) ? obj.symbols : []).map((x) => str(x, 40)).filter(Boolean).slice(0, 3), text: reading, ...stamp() };
+    if (daily) item.daily = new Date().toDateString();
     store.readings.push(item);
     if (store.readings.length > 60) store.readings.splice(0, store.readings.length - 60);
     saveMeta();
@@ -423,13 +427,13 @@ export function worldSync(silent) {
     const w = worldState();
     const seen = new Set(store.seen);
     const out = [];
-    const on = isPhoneAppInstalled;
+    const on = (id) => isPhoneAppInstalled(id === 'wand' ? 'gear' : id);
     for (const { key, kind, j } of w.keys) {
         if (seen.has(key)) continue;
         seen.add(key);
         store.seen.push(key);
         if (silent) continue;
-        if (kind === 'wand' && on('wand')) out.push({ text: `Wand · ${str(j.event, 20) || 'updated'}${str(j.wood) ? ': ' + [str(j.wood, 20), str(j.core, 30)].filter(Boolean).join(', ') : ''}`, icon: 'fa-wand-sparkles', app: 'wand' });
+        if (kind === 'wand' && on('wand')) out.push({ text: `Wand · ${str(j.event, 20) || 'updated'}${str(j.wood) ? ': ' + [str(j.wood, 20), str(j.core, 30)].filter(Boolean).join(', ') : ''}`, icon: 'fa-wand-sparkles', app: 'gear' });
         else if (kind === 'patronus' && on('patronus')) out.push({ text: kind === 'patronus' ? `Patronus · ${str(j.status || j.stage, 20) || 'attempt'}${str(j.form) ? ': ' + str(j.form, 30) : ''}` : `Animagus · ${str(j.stage || j.status, 30) || 'progress'}${str(j.form) ? ' (' + str(j.form, 30) + ')' : ''}`, icon: kind === 'patronus' ? 'fa-paw' : 'fa-cat', app: 'patronus' });
         else if (kind === 'plant' && on('greenhouse')) out.push({ text: `Greenhouse · ${str(j.name, 40)}${str(j.stage) ? ': ' + str(j.stage, 20) : ''}`, icon: 'fa-seedling', app: 'greenhouse' });
         else if (kind === 'prophecy' && on('divination')) out.push({ text: `Divination · ${j.fulfilled ? 'it came true!' : (str(j.by, 30) || 'a prophecy') + ': ' + str(j.text, 50)}`, icon: 'fa-eye', app: 'divination' });
@@ -444,7 +448,8 @@ export function worldSync(silent) {
 
 // ---------- instructions for the roleplay model ----------
 export function worldInjectBlock() {
-    const on = isPhoneAppInstalled;
+    // The wand lives in Wand & Broom on this phone.
+    const on = (id) => isPhoneAppInstalled(id === 'wand' ? 'gear' : id);
     if (!WORLD_APPS.some(on)) return '';
     const w = worldState();
     const st = worldStore();
