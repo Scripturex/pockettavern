@@ -1,3 +1,4 @@
+import { addExtensionsEntry } from './ext-panel.js';
 import { sanitizeGeneratedReactions } from './generated-reactions.js';
 import { stampNewChatMessage, stampExternalClockMessage } from './phone-clock.js';
 import { registerPhoneSettings } from './phone-settings.js';
@@ -550,6 +551,7 @@ jQuery(async () => {
         getSettings();
         setupSettingsPanel();
         initUI();
+        addExtensionsEntry().catch((e) => console.warn("[phone] extensions entry", e));
         let instagramJournalTimer;
         window.addEventListener('gp:instagram',({detail})=>{
             if(detail?.owner!==getMeta())return;
