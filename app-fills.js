@@ -133,6 +133,65 @@ Return JSON only: {"days":[{"daysAgo":1,"mood":"${ids.join('|')}","sleep":7.5,"w
     return `Logged ${rows.length} day${rows.length === 1 ? '' : 's'}`;
 }
 
+// ── Wizard phones ──
+async function grown() { return import('./grownup.js'); }
+async function fillMungos() {
+    const G = await grown(), g = G.grownStore();
+    const o = await ask(`${context("St Mungo's")}
+St Mungo's Hospital for Magical Maladies and Injuries keeps ${userName()}'s appointments. Make 3 visits that fit their life and the story: 2 past check-ups or treatments and 1 upcoming. Wards: ${JSON.stringify(G.WARDS)}
+Return JSON only: {"visits":[{"reason":"why they went","ward":"one ward from the list","when":"e.g. last Tuesday, or Friday 10am","daysAgo":12}]} (daysAgo 0 for the upcoming one).`);
+    const rows = list(o, 'visits').filter((v) => str(v.reason)).slice(0, 5).map((v) => ({ id: 'ap' + id8(), reason: str(v.reason, 200), ward: G.WARDS.includes(v.ward) ? v.ward : G.WARDS[0], when: str(v.when, 40), at: Date.now() - Math.max(0, num(v.daysAgo, 0)) * DAY, chatLength: 0, filled: true }));
+    g.appointments.push(...rows); saveMeta();
+    return `Added ${rows.length} appointment${rows.length === 1 ? '' : 's'}`;
+}
+async function fillFloo() {
+    const G = await grown(), g = G.grownStore(), have = g.flooBook.map((x) => x.name.toLowerCase());
+    const o = await ask(`${context('Floo Network')}
+${userName()}'s Floo address book: fireplaces they fire-call or travel to. Make 5 that fit them and the story (the character's home, family, friends, work, a favourite pub or shop). Already saved (skip): ${JSON.stringify(g.flooBook.map((x) => x.name))}
+Return JSON only: {"fireplaces":[{"name":"whose or which fireplace","address":"Floo address, e.g. The Burrow, Ottery St Catchpole"}]}`);
+    let n = 0;
+    for (const f of list(o, 'fireplaces')) { const name = str(f.name, 60); if (name && !have.includes(name.toLowerCase())) { G.addFireplace(name, str(f.address, 80)); have.push(name.toLowerCase()); n++; } }
+    return `Added ${n} fireplace${n === 1 ? '' : 's'}`;
+}
+async function fillPortkey() {
+    const G = await grown(), g = G.grownStore();
+    const o = await ask(`${context('Portkey Travel')}
+Make 3 Portkey trips ${userName()} already took before now that fit their life and the story. Places: ${JSON.stringify(G.DESTINATIONS.map((d) => d[0]))}
+Return JSON only: {"trips":[{"to":"one place from the list","when":"e.g. last summer","cls":"standard|comfort|private","price":40}]}`);
+    const rows = list(o, 'trips').slice(0, 5).map((t) => ({ id: 'tr' + id8(), to: G.DESTINATIONS.some((d) => d[0] === t.to) ? t.to : G.DESTINATIONS[0][0], when: str(t.when, 40), cls: G.CLASSES.some((c) => c[0] === t.cls) ? t.cls : 'standard', price: Math.max(1, Math.round(num(t.price, 40))), at: Date.now() - 30 * DAY, chatLength: 0, past: true, filled: true }));
+    g.trips.push(...rows); saveMeta();
+    return `Added ${rows.length} past trip${rows.length === 1 ? '' : 's'}`;
+}
+async function fillLeaky() {
+    const G = await grown(), g = G.grownStore(), menu = G.MENU.map((m) => m[0]);
+    const o = await ask(`${context('Leaky Cauldron')}
+What has ${userName()} ordered at the Leaky Cauldron lately? Pick 4 from the menu that suit them. Menu: ${JSON.stringify(menu)}
+Return JSON only: {"orders":[{"item":"one menu item","daysAgo":3}]}`);
+    const rows = list(o, 'orders').filter((x) => menu.includes(x.item)).slice(0, 6).map((x) => ({ id: 'or' + id8(), item: x.item, price: G.MENU.find((m) => m[0] === x.item)[2], at: Date.now() - Math.max(1, num(x.daysAgo, 2)) * DAY, chatLength: 0, filled: true }));
+    g.orders.push(...rows); saveMeta();
+    return `Added ${rows.length} past order${rows.length === 1 ? '' : 's'}`;
+}
+async function fillKnockturn() {
+    const s = getShop();
+    const o = await ask(`${context('Knockturn Alley')}
+Knockturn Alley's shady shops (Borgin and Burkes and others) sell cursed objects, dark artefacts and restricted ingredients. Make 3 past purchases ${userName()} might have made there, fitting the story (nothing they wouldn't plausibly buy).
+Return JSON only: {"orders":[{"store":"shop name","item":"","price":30,"desc":"short","daysAgo":20}]} with prices in Galleons.`);
+    const made = list(o, 'orders').filter((x) => str(x.item)).slice(0, 5).map((x) => { const price = Math.max(1, Math.min(5000, num(x.price, 20))); return { id: id8(), item: str(x.item, 80), price, store: str(x.store, 60) || 'Borgin and Burkes', cat: 'da_knockturn', time: Date.now() - Math.max(1, num(x.daysAgo, 10)) * DAY, payer: 'user', items: [{ name: str(x.item, 80), price, desc: str(x.desc, 120) }], stage: 'done', filled: true }; });
+    s.orders = [...s.orders, ...made].sort((a, b) => b.time - a.time).slice(0, 100); saveMeta();
+    return `Added ${made.length} past order${made.length === 1 ? '' : 's'}`;
+}
+async function fillHome() {
+    const G = await grown(), g = G.grownStore();
+    const o = await ask(`${context('Wizarding Home')}
+Describe ${userName()}'s wizarding home so it fits them, their money and the story, with 5 rooms and 4 chores.
+Return JSON only: {"name":"what the home is called","address":"where","kind":"flat|cottage|manor|houseboat|tower|other","elf":"house-elf name, or empty","rooms":["room"],"chores":["chore"]}`);
+    if (str(o?.name) && !str(g.home?.name)) G.saveHome({ name: o.name, address: str(o.address), kind: str(o.kind), elf: str(o.elf) });
+    const have = g.rooms.map((x) => x.name.toLowerCase()); let n = 0;
+    for (const r of list(o, 'rooms').slice(0, 8)) { const name = str(r, 40); if (name && !have.includes(name.toLowerCase())) { G.addRoom(name); n++; } }
+    for (const c of list(o, 'chores').slice(0, 6)) if (str(c)) G.addChore(str(c, 120), !!str(o?.elf));
+    return `Home set up with ${n} room${n === 1 ? '' : 's'}`;
+}
+
 // [app id, label, icon, run, phones]
 export const APP_FILLS = [
     ['contacts', 'Contacts', 'fa-address-book', fillContacts, 'DWH'],
@@ -144,6 +203,12 @@ export const APP_FILLS = [
     ['stores', 'Stores favourites', 'fa-store', () => fillSpots('stores'), 'D'],
     ['exfiles', 'Ex Files', 'fa-heart-crack', fillExes, 'D'],
     ['health', 'Health mood log', 'fa-heart-pulse', fillHealth, 'D'],
+    ['mungos', "St Mungo's appointments", 'fa-staff-snake', fillMungos, 'WH'],
+    ['floo', 'Floo address book', 'fa-fire', fillFloo, 'WH'],
+    ['portkey', 'Portkey trips', 'fa-shoe-prints', fillPortkey, 'WH'],
+    ['leaky', 'Leaky Cauldron orders', 'fa-beer-mug-empty', fillLeaky, 'W'],
+    ['knockturn', 'Knockturn Alley orders', 'fa-skull', fillKnockturn, 'WH'],
+    ['dwelling', 'Wizarding Home', 'fa-house-chimney', fillHome, 'W'],
 ].filter((f) => f[4].includes(PHONE));
 
 export const appFill = (id) => APP_FILLS.find((f) => f[0] === id) || null;
@@ -160,5 +225,12 @@ export function appFillDone(id) {
     if (id === 'food' || id === 'stores') return (g.favStores || []).some((x) => (x.mode === 'food') === (id === 'food'));
     if (id === 'exfiles') return (g.exes || []).length > 0;
     if (id === 'health') return (g.moods || []).length > 0;
+    const w = m.wizworld || {};
+    if (id === 'mungos') return (w.appointments || []).length > 0;
+    if (id === 'floo') return (w.flooBook || []).length > 0;
+    if (id === 'portkey') return (w.trips || []).length > 0;
+    if (id === 'leaky') return (w.orders || []).length > 0;
+    if (id === 'knockturn') return (m.shop?.orders || []).some((o) => o.cat === 'da_knockturn');
+    if (id === 'dwelling') return !!w.home?.name;
     return false;
 }
