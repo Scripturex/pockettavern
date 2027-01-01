@@ -6,7 +6,7 @@ import { deviceActions } from './device-actions.js';
 import { chatMedia, chatMediaKey } from './chat-media.js';
 import { PHONE_APPS, phoneAppId, phoneAppInstalled, phoneTagApp } from './phone-apps.js';
 
-import { chat_metadata } from '../../../../script.js';
+import { chat_metadata, saveSettingsDebounced } from '../../../../script.js';
 import { extension_settings, saveMetadataDebounced } from '../../../extensions.js';
 import { saveBase64AsFile } from '../../../utils.js';
 import { readPhoneMessage } from './message-sources.js';
@@ -147,6 +147,20 @@ const defaultSettings = () => ({
 export function getSettings() {
     if (!extension_settings[EXT_NAME]) {
         extension_settings[EXT_NAME] = defaultSettings();
+    }
+    // Dom Dungeon Phone: once, bring over everything set up on Scripture's Phone (apps, images,
+    // keys, contacts settings...). The theme stays Crystal Hearts and the Dom Dungeon app stays hidden.
+    const from = extension_settings.destaniphone;
+    if (!extension_settings[EXT_NAME].copiedFromScriptures && from && typeof from === 'object') {
+        const keep = { skin: extension_settings[EXT_NAME].skin || 'hearts' };
+        const copy = JSON.parse(JSON.stringify(from));
+        delete copy.wallpaper;
+        extension_settings[EXT_NAME] = Object.assign(copy, keep, { copiedFromScriptures: true });
+        const rm = extension_settings[EXT_NAME].removedPhoneApps;
+        if (rm && typeof rm === 'object' && !Array.isArray(rm) && !('dungeon' in rm)) rm.dungeon = true;
+        try { saveSettingsDebounced(); } catch {}
+    } else if (!extension_settings[EXT_NAME].copiedFromScriptures) {
+        extension_settings[EXT_NAME].copiedFromScriptures = true;
     }
     const s = extension_settings[EXT_NAME];
     s.lang = 'en'; // Destani's Phone is English-only
