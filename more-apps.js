@@ -383,16 +383,50 @@ Return JSON only: {"texts":[{"with":"","lines":["them: ...","${who}: ..."]}],"se
 // ── Glam ──
 export const GLAM_CATS = ['Face', 'Eyes', 'Lips', 'Skincare', 'Nails', 'Hair', 'Tools'];
 export const MAKEUP_RE = /\b(lipstick|lip ?gloss|lip ?liner|lip ?oil|mascara|eyeliner|eyeshadow|palette|foundation|concealer|blush|bronzer|highlighter|primer|setting spray|powder|brow|lashes|nail polish|polish|serum|moisturi[sz]er|cleanser|toner|sunscreen|spf|face mask|skincare|makeup|dry shampoo|hair oil|hair mask|curling iron|straightener|beauty blender|brushes)\b/i;
-export function glam() { const s = store('glam'); s.bag = arr(s.bag, 120); s.appts = arr(s.appts, 30); return s; }
+export function glam() { const s = store('glam'); s.bag = arr(s.bag, 120); s.appts = arr(s.appts, 30); s.hair = arr(s.hair, 80); if (s.mode !== 'custom') s.mode = 'standard'; s.sections = arr(s.sections, 30).map((x) => str(x, 30)).filter(Boolean); return s; }
+// Sections: the standard ones, or your own ("Build your own"), like the Closet.
+export function glamSections() { const s = glam(); return s.mode === 'custom' ? s.sections : GLAM_CATS; }
+export function glamSetMode(mode) { const s = glam(); s.mode = mode === 'custom' ? 'custom' : 'standard'; if (s.mode === 'custom' && !s.sections.length) s.sections = [...GLAM_CATS]; save(); }
+export function glamAddSection(name) { const s = glam(); name = str(name, 30); if (!name) throw new Error('Give the section a name.'); if (s.sections.some((x) => norm(x) === norm(name))) throw new Error('You already have that section.'); s.sections.push(name); save(); }
+export function glamRenameSection(from, to) { const s = glam(); to = str(to, 30); if (!to) throw new Error('Give the section a name.'); if (norm(to) !== norm(from) && s.sections.some((x) => norm(x) === norm(to))) throw new Error('You already have that section.'); s.sections = s.sections.map((x) => x === from ? to : x); s.bag.forEach((x) => { if (x.cat === from) x.cat = to; }); save(); }
+export function glamRemoveSection(name) { const s = glam(); s.sections = s.sections.filter((x) => x !== name); s.bag.forEach((x) => { if (x.cat === name) x.cat = 'Unsorted'; }); save(); }
+export function glamMoveSection(name, dir) { const s = glam(), i = s.sections.indexOf(name), j = i + dir; if (i < 0 || j < 0 || j >= s.sections.length) return; [s.sections[i], s.sections[j]] = [s.sections[j], s.sections[i]]; save(); }
+export function glamClearSection(name) { const s = glam(), cats = glamSections(); const gone = s.bag.filter((x) => name === 'Unsorted' ? !cats.includes(x.cat) : x.cat === name).map((x) => x.id); s.bag = s.bag.filter((x) => !gone.includes(x.id)); if (s.look) s.look.ids = (s.look.ids || []).filter((id) => !gone.includes(id)); save(); return gone.length; }
+// Hairstyles
+export const HAIR_KINDS = ['Everyday', 'Updo', 'Braids', 'Curls', 'Sleek', 'Half-up', 'Special'];
+export function addHair(name, kind = '', note = '') { name = str(name, 60); if (!name) return null; const s = glam(); const h = { id: 'hr' + id8(), name, kind: HAIR_KINDS.includes(kind) ? kind : 'Everyday', note: str(note, 120) }; s.hair.push(h); save(); return h; }
+export function wearHair(id, text = '') { const s = glam(), h = s.hair.find((x) => x.id === id); const t = str(text, 160) || (h ? h.name + (h.note ? ` (${h.note})` : '') : ''); if (!t) throw new Error('Pick a hairstyle first.'); s.hairLook = { id: h?.id || '', text: t, at: timeText() }; save(); log(`did their hair: ${t}.`); }
+export async function fillHair() {
+    const s = glam();
+    const o = await ask(`${context('Glam')}
+Suggest 10-14 hairstyles ${userName()} would actually wear, from their persona, hair type and length, style and the story. Mix everyday looks with a few for special occasions.${WIZ ? ' Charmed or wizarding styles are welcome.' : ''}
+Already saved: ${JSON.stringify(s.hair.map((x) => x.name).slice(0, 40))}
+Return JSON only: {"items":[{"name":"","kind":"${HAIR_KINDS.join('|')}","note":"one short line on how it's done or when to wear it"}]}`, 1200);
+    let n = 0; const have = new Set(s.hair.map((x) => norm(x.name)));
+    for (const x of arr(o.items, 16)) if (str(x?.name) && !have.has(norm(x.name))) { addHair(x.name, x.kind, x.note); have.add(norm(x.name)); n++; }
+    return n;
+}
+export async function doMyHair(occasion) {
+    const s = glam();
+    const o = await ask(`${context('Glam', 6)}
+Do ${userName()}'s hair for: ${str(occasion, 100)}. Pick one of their saved hairstyles by id if one fits, otherwise invent a fitting one. Describe it in one sentence.
+SAVED: ${s.hair.map((x) => `${x.id}: ${x.name}${x.note ? ` (${x.note})` : ''}`).join('\n') || 'none'}
+Return JSON only: {"id":"","look":""}`, 400);
+    const id = s.hair.some((x) => x.id === o.id) ? o.id : '';
+    const look = str(o.look, 160);
+    if (!id && !look) throw new Error('Nothing came back. Try again.');
+    wearHair(id, look);
+    return s.hairLook.text;
+}
 const glamCat = (n) => /lip/i.test(n) ? 'Lips' : /mascara|liner|shadow|palette|brow|lash/i.test(n) ? 'Eyes' : /serum|moistur|cleanser|toner|sunscreen|spf|mask|skincare/i.test(n) ? 'Skincare' : /nail|polish/i.test(n) ? 'Nails' : /hair|shampoo|curl|straight/i.test(n) ? 'Hair' : /brush|blender|tool/i.test(n) ? 'Tools' : 'Face';
-export function addGlam(name, cat = '', shade = '') { name = str(name, 70); if (!name) return null; const g = { id: 'gl' + id8(), name, cat: GLAM_CATS.includes(cat) ? cat : glamCat(name), shade: str(shade, 30) }; glam().bag.push(g); save(); return g; }
+export function addGlam(name, cat = '', shade = '') { name = str(name, 70); if (!name) return null; const secs = glamSections(); let c = secs.includes(cat) ? cat : glamCat(name); if (!secs.includes(c)) { const k = norm(secs.includes(cat) ? cat : (cat || c)).replace(/s$/, ''), k2 = norm(c).replace(/s$/, ''); const fit = (key) => key && secs.find((x) => { const n = norm(x).replace(/s$/, ''); return n === key || n.split(' ').includes(key) || key.split(' ').includes(n); }); c = fit(k) || fit(k2) || 'Unsorted'; } const g = { id: 'gl' + id8(), name, cat: c, shade: str(shade, 30) }; glam().bag.push(g); save(); return g; }
 export function glamFromPurchase(name, from = '', force = false) { if (!MORE_APPS.includes('glam') || !has('glam') || !(force || MAKEUP_RE.test(String(name || '')))) return null; const g = addGlam(name); if (g) { g.from = str(from, 40); save(); } return g; }
 export async function fillGlam() {
     const s = glam();
     const o = await ask(`${context('Glam')}
-Stock ${userName()}'s makeup bag and bathroom shelf from their persona, style, budget and the story: 20-28 products across ${GLAM_CATS.join(', ')}, with brand-style names and shades.${WIZ ? ' Wizarding beauty potions and charmed products are welcome.' : ''}
+Stock ${userName()}'s makeup bag and bathroom shelf from their persona, style, budget and the story: 20-28 products across ${glamSections().join(', ')}, with brand-style names and shades.${WIZ ? ' Wizarding beauty potions and charmed products are welcome.' : ''}
 Already in the bag: ${JSON.stringify(s.bag.map((x) => x.name).slice(0, 50))}
-Return JSON only: {"items":[{"name":"","cat":"${GLAM_CATS.join('|')}","shade":""}]}`, 1600);
+Return JSON only: {"items":[{"name":"","cat":"${glamSections().join('|')}","shade":""}]}`, 1600);
     let n = 0; const have = new Set(s.bag.map((x) => norm(x.name)));
     for (const x of arr(o.items, 30)) if (str(x?.name) && !have.has(norm(x.name))) { addGlam(x.name, x.cat, x.shade); have.add(norm(x.name)); n++; }
     return n;
@@ -551,6 +585,7 @@ export function moreInjectBlock() {
     if (on('work') && m.work.place) L.push(`Work: ${m.work.title || 'works'} at ${m.work.place}${m.work.clockedAt ? ' (clocked in right now)' : ''}.`);
     if (on('car') && m.car.make) L.push(`Car: ${[m.car.color, m.car.make, m.car.model].filter(Boolean).join(' ')}, ${Math.round(m.car.fuel || 0)}% fuel, parked at ${m.car.parked || '?'}${m.car.issues?.length ? `; problems: ${m.car.issues.join(', ')}` : ''}.`);
     if (on('glam') && m.glam.look?.text) L.push(`Makeup today: ${m.glam.look.text}.`);
+    if (on('glam') && m.glam.hairLook?.text) L.push(`Hair today: ${m.glam.hairLook.text}.`);
     if (on('homes') && m.homes.home) L.push(`${m.homes.home.mode === 'buy' ? 'Made an offer on' : 'Renting'} ${m.homes.home.title} in ${m.homes.home.area}.`);
     if (on('owlpost')) { const f = (m.owlpost.letters || []).filter((l) => l.out && !arrived(l)).slice(0, 3); if (f.length) L.push(`Owls in flight: letters to ${f.map((l) => l.who).join(', ')} have not arrived yet.`); }
     if (on('castlemap') && m.castlemap.me) L.push(`${userName()} is at ${m.castlemap.me} (by the castle map).`);

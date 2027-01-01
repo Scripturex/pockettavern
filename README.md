@@ -79,7 +79,7 @@ All 66 apps on Scripture’s Phone. Some start hidden (OnlyFans, Channels, Casin
 | Family | Kids, school runs and milestones |
 | Wishlist | Things you’d love to have |
 | Their Phone | Peek at their phone |
-| Glam | Makeup bag, looks and appointments |
+| Glam | Makeup bag with standard sections or your own (add, rename, reorder, remove and clear sections), "Do my makeup", saved hairstyles with "Do my hair" (the story knows your hair today), and appointments |
 | House Hunt | Homes to rent or buy |
 | Scratch-Offs | Scratch lottery tickets with your finger; winnings go to your bank |
 | Appearance | Themes and wallpapers |
