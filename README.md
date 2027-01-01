@@ -121,6 +121,8 @@ The phone tells the story AI about each app and asks it to leave small hidden no
 
 ## Themes
 
+**Wallpaper themes (16):** Crystal Hearts, Caution, Pink Pixel, Violet Dew, Gummy Bears, Pearl Satin, Rose Marble, Winter Hearts, Statue Garden, Pink Bats, Glitch Cosmos, Vintage Lily, Rose Quartz, Bookish Bows, Pink Money and Gold Rush. Each has its own picture, font and icon style.
+
 Open **Appearance** on the phone:
 
 - **Enchanted:** brass, starlight and parchment.
