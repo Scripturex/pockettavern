@@ -1,0 +1,71 @@
+/* 16 wallpaper themes (from Dom Dungeon Phone). Each theme sets --dp-ic, --dp-icfg, --dp-ring,
+ --dp-lab, --dp-chip, --dp-dock, --dp-veil and --dp-font; .gp-skin-photo applies them. */
+@font-face { font-family: 'DP Cinzel'; src: url('./fonts/cinzel-latin-700-normal.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'DP Cormorant'; src: url('./fonts/cormorant-garamond-latin-600-normal.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'DP Fredoka'; src: url('./fonts/fredoka-600.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'DP Playfair'; src: url('./fonts/playfair-700.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'DP Quicksand'; src: url('./fonts/quicksand-700.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'DP Dancing'; src: url('./fonts/dancingscript-700.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'DP Silkscreen'; src: url('./fonts/silkscreen-400.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'DP Creepster'; src: url('./fonts/creepster-400.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'DP Great Vibes'; src: url('./fonts/greatvibes-400.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'DP Italiana'; src: url('./fonts/italiana-400.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'DP VT323'; src: url('./fonts/vt323-400.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'DP Unifraktur'; src: url('./fonts/unifrakturcook-700.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'DP Bebas'; src: url('./fonts/bebasneue-400.woff2') format('woff2'); font-display: swap; }
+
+#gp-phone.gp-skin-hearts { --dp-ic: rgba(255,255,255,.24); --dp-icfg: #fff; --dp-ring: rgba(255,255,255,.6); --dp-lab: #fff; --dp-chip: rgba(150,40,95,.5); --dp-dock: rgba(255,255,255,.26); --dp-veil: rgba(58,14,38,.86); --dp-font: 'DP Bebas', Impact, sans-serif; --dp-blur: blur(8px);
+    --gp-text: #fff6fa; --gp-text-dim: rgba(255,225,238,.72); --gp-border: #ff7eb666; --gp-border-soft: #ff7eb633; --gp-glass: rgba(255,255,255,.07); --gp-glass-strong: rgba(255,255,255,.12); --gp-theme-frame: #ff7eb699; }
+#gp-phone.gp-skin-caution { --dp-ic: rgba(0,0,0,.6); --dp-icfg: #ffffff; --dp-ring: #ffffff; --dp-lab: #fff; --dp-chip: rgba(0,0,0,.7); --dp-dock: rgba(0,0,0,.5); --dp-veil: rgba(0,0,0,.88); --dp-font: 'DP Unifraktur', Georgia, serif; --dp-glow: 0 0 10px #ffffff, 0 0 18px #ffffff66;
+    --gp-text: #fff6fa; --gp-text-dim: rgba(255,225,238,.72); --gp-border: #ffffff66; --gp-border-soft: #ffffff33; --gp-glass: rgba(255,255,255,.07); --gp-glass-strong: rgba(255,255,255,.12); --gp-theme-frame: #ffffff99; }
+#gp-phone.gp-skin-pixel { --dp-ic: linear-gradient(145deg,#fff,#ffd6e8); --dp-icfg: #8a2f5a; --dp-ring: rgba(255,255,255,.9); --dp-lab: #8a2f5a; --dp-chip: rgba(255,240,247,.88); --dp-dock: rgba(255,255,255,.26); --dp-veil: rgba(70,22,46,.86); --dp-font: 'DP VT323', monospace;
+    --gp-text: #fff6fa; --gp-text-dim: rgba(255,225,238,.72); --gp-border: #f49ac166; --gp-border-soft: #f49ac133; --gp-glass: rgba(255,255,255,.07); --gp-glass-strong: rgba(255,255,255,.12); --gp-theme-frame: #f49ac199; }
+#gp-phone.gp-skin-violet { --dp-ic: linear-gradient(145deg,#fff,#d9cbff); --dp-icfg: #3a2570; --dp-ring: rgba(255,255,255,.9); --dp-lab: #3a2570; --dp-chip: rgba(245,240,255,.86); --dp-dock: rgba(255,255,255,.26); --dp-veil: rgba(26,16,48,.86); --dp-font: 'DP Cormorant', Georgia, serif;
+    --gp-text: #fff6fa; --gp-text-dim: rgba(255,225,238,.72); --gp-border: #9b7bff66; --gp-border-soft: #9b7bff33; --gp-glass: rgba(255,255,255,.07); --gp-glass-strong: rgba(255,255,255,.12); --gp-theme-frame: #9b7bff99; }
+#gp-phone.gp-skin-gummy { --dp-ic: rgba(255,255,255,.24); --dp-icfg: #fff; --dp-ring: rgba(255,255,255,.6); --dp-lab: #fff; --dp-chip: rgba(70,30,45,.58); --dp-dock: rgba(255,255,255,.26); --dp-veil: rgba(36,14,22,.86); --dp-font: 'DP Fredoka', system-ui, sans-serif; --dp-blur: blur(8px);
+    --gp-text: #fff6fa; --gp-text-dim: rgba(255,225,238,.72); --gp-border: #c98aa566; --gp-border-soft: #c98aa533; --gp-glass: rgba(255,255,255,.07); --gp-glass-strong: rgba(255,255,255,.12); --gp-theme-frame: #c98aa599; }
+#gp-phone.gp-skin-pearl { --dp-ic: linear-gradient(145deg,#fff,#fbe3e7); --dp-icfg: #7a3a46; --dp-ring: rgba(255,255,255,.9); --dp-lab: #7a3a46; --dp-chip: rgba(255,246,247,.88); --dp-dock: rgba(255,255,255,.26); --dp-veil: rgba(60,26,32,.86); --dp-font: 'DP Playfair', Georgia, serif;
+    --gp-text: #fff6fa; --gp-text-dim: rgba(255,225,238,.72); --gp-border: #e8a4b066; --gp-border-soft: #e8a4b033; --gp-glass: rgba(255,255,255,.07); --gp-glass-strong: rgba(255,255,255,.12); --gp-theme-frame: #e8a4b099; }
+#gp-phone.gp-skin-marble { --dp-ic: linear-gradient(135deg,#fbe1da,#e3a79c 50%,#b5736a); --dp-icfg: #fff; --dp-ring: rgba(255,240,235,.9); --dp-lab: #6a3a3c; --dp-chip: rgba(255,248,246,.88); --dp-dock: rgba(255,255,255,.26); --dp-veil: rgba(52,32,34,.86); --dp-font: 'DP Italiana', Georgia, serif;
+    --gp-text: #fff6fa; --gp-text-dim: rgba(255,225,238,.72); --gp-border: #d98f9366; --gp-border-soft: #d98f9333; --gp-glass: rgba(255,255,255,.07); --gp-glass-strong: rgba(255,255,255,.12); --gp-theme-frame: #d98f9399; }
+#gp-phone.gp-skin-winter { --dp-ic: rgba(255,255,255,.24); --dp-icfg: #fff; --dp-ring: rgba(255,255,255,.6); --dp-lab: #fff; --dp-chip: rgba(74,42,102,.5); --dp-dock: rgba(255,255,255,.26); --dp-veil: rgba(30,20,48,.86); --dp-font: 'DP Great Vibes', cursive; --dp-blur: blur(8px);
+    --gp-text: #fff6fa; --gp-text-dim: rgba(255,225,238,.72); --gp-border: #ff9fc866; --gp-border-soft: #ff9fc833; --gp-glass: rgba(255,255,255,.07); --gp-glass-strong: rgba(255,255,255,.12); --gp-theme-frame: #ff9fc899; }
+#gp-phone.gp-skin-statues { --dp-ic: rgba(255,255,255,.24); --dp-icfg: #fff; --dp-ring: rgba(255,255,255,.6); --dp-lab: #eef2ec; --dp-chip: rgba(14,20,16,.6); --dp-dock: rgba(0,0,0,.5); --dp-veil: rgba(10,14,12,.88); --dp-font: 'DP Cinzel', Georgia, serif; --dp-blur: blur(8px);
+    --gp-text: #fff6fa; --gp-text-dim: rgba(255,225,238,.72); --gp-border: #8fa08a66; --gp-border-soft: #8fa08a33; --gp-glass: rgba(255,255,255,.07); --gp-glass-strong: rgba(255,255,255,.12); --gp-theme-frame: #8fa08a99; }
+#gp-phone.gp-skin-pinkbats { --dp-ic: #ff7ac0; --dp-icfg: #2a1020; --dp-ring: rgba(255,255,255,.85); --dp-lab: #ff9dd0; --dp-chip: rgba(0,0,0,.62); --dp-dock: rgba(0,0,0,.5); --dp-veil: rgba(16,14,16,.9); --dp-font: 'DP Creepster', system-ui, sans-serif;
+    --gp-text: #fff6fa; --gp-text-dim: rgba(255,225,238,.72); --gp-border: #ff7ac066; --gp-border-soft: #ff7ac033; --gp-glass: rgba(255,255,255,.07); --gp-glass-strong: rgba(255,255,255,.12); --gp-theme-frame: #ff7ac099; }
+#gp-phone.gp-skin-glitch { --dp-ic: rgba(0,0,0,.6); --dp-icfg: #6cff5e; --dp-ring: #6cff5e; --dp-lab: #6cff5e; --dp-chip: rgba(0,0,0,.68); --dp-dock: rgba(0,0,0,.5); --dp-veil: rgba(8,6,4,.9); --dp-font: 'DP Silkscreen', monospace; --dp-glow: 0 0 10px #6cff5e, 0 0 18px #6cff5e66;
+    --gp-text: #fff6fa; --gp-text-dim: rgba(255,225,238,.72); --gp-border: #6cff5e66; --gp-border-soft: #6cff5e33; --gp-glass: rgba(255,255,255,.07); --gp-glass-strong: rgba(255,255,255,.12); --gp-theme-frame: #6cff5e99; }
+#gp-phone.gp-skin-lily { --dp-ic: rgba(255,255,255,.24); --dp-icfg: #fff; --dp-ring: rgba(255,255,255,.6); --dp-lab: #fff; --dp-chip: rgba(80,44,34,.55); --dp-dock: rgba(255,255,255,.26); --dp-veil: rgba(38,22,18,.86); --dp-font: 'DP Great Vibes', cursive; --dp-blur: blur(8px);
+    --gp-text: #fff6fa; --gp-text-dim: rgba(255,225,238,.72); --gp-border: #e0a58f66; --gp-border-soft: #e0a58f33; --gp-glass: rgba(255,255,255,.07); --gp-glass-strong: rgba(255,255,255,.12); --gp-theme-frame: #e0a58f99; }
+#gp-phone.gp-skin-quartz { --dp-ic: rgba(255,255,255,.24); --dp-icfg: #fff; --dp-ring: rgba(255,255,255,.6); --dp-lab: #fff; --dp-chip: rgba(110,55,62,.5); --dp-dock: rgba(255,255,255,.26); --dp-veil: rgba(44,22,26,.86); --dp-font: 'DP Italiana', Georgia, serif; --dp-blur: blur(8px);
+    --gp-text: #fff6fa; --gp-text-dim: rgba(255,225,238,.72); --gp-border: #e9aab466; --gp-border-soft: #e9aab433; --gp-glass: rgba(255,255,255,.07); --gp-glass-strong: rgba(255,255,255,.12); --gp-theme-frame: #e9aab499; }
+#gp-phone.gp-skin-bows { --dp-ic: linear-gradient(145deg,#fff,#d8c8f0); --dp-icfg: #6a2a52; --dp-ring: rgba(255,255,255,.9); --dp-lab: #6a2a52; --dp-chip: rgba(252,242,250,.88); --dp-dock: rgba(255,255,255,.26); --dp-veil: rgba(50,24,44,.86); --dp-font: 'DP Dancing', cursive;
+    --gp-text: #fff6fa; --gp-text-dim: rgba(255,225,238,.72); --gp-border: #e98bb066; --gp-border-soft: #e98bb033; --gp-glass: rgba(255,255,255,.07); --gp-glass-strong: rgba(255,255,255,.12); --gp-theme-frame: #e98bb099; }
+#gp-phone.gp-skin-money { --dp-ic: #ff3d97; --dp-icfg: #fff; --dp-ring: rgba(255,255,255,.85); --dp-lab: #fff; --dp-chip: rgba(80,6,42,.66); --dp-dock: rgba(0,0,0,.5); --dp-veil: rgba(40,4,22,.88); --dp-font: 'DP Bebas', Impact, sans-serif;
+    --gp-text: #fff6fa; --gp-text-dim: rgba(255,225,238,.72); --gp-border: #ff3d9766; --gp-border-soft: #ff3d9733; --gp-glass: rgba(255,255,255,.07); --gp-glass-strong: rgba(255,255,255,.12); --gp-theme-frame: #ff3d9799; }
+#gp-phone.gp-skin-goldrush { --dp-ic: linear-gradient(135deg,#fbe7a1,#d4a941 45%,#8e6916); --dp-icfg: #3b2a05; --dp-ring: #f3d28a; --dp-lab: #fbe7a1; --dp-chip: rgba(20,14,2,.66); --dp-dock: rgba(0,0,0,.5); --dp-veil: rgba(16,11,2,.88); --dp-font: 'DP Cinzel', Georgia, serif;
+    --gp-text: #fff6fa; --gp-text-dim: rgba(255,225,238,.72); --gp-border: #f1bd3e66; --gp-border-soft: #f1bd3e33; --gp-glass: rgba(255,255,255,.07); --gp-glass-strong: rgba(255,255,255,.12); --gp-theme-frame: #f1bd3e99; }
+
+#gp-phone.gp-skin-photo { --gp-theme-font: var(--dp-font); background: #0b0b0e !important; }
+/* Photo on the home screen; a darker veil inside apps so text stays readable */
+#gp-phone.gp-skin-photo .gp-wallpaper::after { background: linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,0) 14%, rgba(0,0,0,0) 78%, rgba(0,0,0,.4) 100%); }
+#gp-phone.gp-skin-photo:not(:has(#gp-screen .gp-home-os)) .gp-wallpaper::after { background: var(--dp-veil); }
+#gp-phone.gp-skin-photo .gp-app-icon {
+    background: var(--dp-ic) !important; color: var(--dp-icfg) !important; border: none !important;
+    box-shadow: 0 0 0 1.5px var(--dp-ring), var(--dp-glow, 0 4px 12px rgba(0,0,0,.4)) !important;
+    -webkit-backdrop-filter: var(--dp-blur, none); backdrop-filter: var(--dp-blur, none);
+}
+#gp-phone.gp-skin-photo .gp-app-icon :is(i, svg) { color: var(--dp-icfg) !important; }
+#gp-phone.gp-skin-photo .gp-app-icon svg.gp-wallet-icon { fill: none !important; stroke: currentColor !important; }
+#gp-phone.gp-skin-photo .gp-app-name, #gp-phone.gp-skin-photo .gp-home-os .gp-app-name {
+    display: inline-block; color: var(--dp-lab) !important; background: var(--dp-chip); text-shadow: none !important;
+    padding: 2px 7px; border-radius: 9px; font-family: var(--dp-font); font-weight: 700; letter-spacing: .02em; max-width: 78px;
+}
+#gp-phone.gp-skin-photo .gp-home-dock { background: var(--dp-dock) !important; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+#gp-phone.gp-skin-photo :is(.gp-home-clock, .gp-home-date, .gp-statusbar) { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.7), 0 0 12px rgba(0,0,0,.45); }
+#gp-phone.gp-skin-photo .gp-out .gp-bubble { color: #fff; }
+#gp-phone.gp-skin-photo .gp-home-pages button { background: rgba(255,255,255,.45); }
+#gp-phone.gp-skin-photo .gp-home-pages button.gp-active { background: #fff; }
+
+#gp-phone .gp-theme-preview.dp-photo-preview { background-size: cover !important; background-position: center !important; }

@@ -491,7 +491,7 @@ function createPhone() {
 }
 
 // ═══ Скины и кастомный CSS ═══
-const SKINS = ['arcane', 'gryffindor', 'slytherin', 'ravenclaw', 'hufflepuff', 'gry-pattern', 'sly-pattern', 'rav-pattern', 'huf-pattern', 'crests', 'castle', 'alley', 'liquid', 'indigo', 'quiet', 'sunset', 'zephyr', 'neon', 'noir', 'fern', 'lcd', 'void', 'porcelain', 'minimal'];
+const SKINS = ['arcane', 'gryffindor', 'slytherin', 'ravenclaw', 'hufflepuff', 'gry-pattern', 'sly-pattern', 'rav-pattern', 'huf-pattern', 'crests', 'castle', 'alley', 'hearts', 'caution', 'pixel', 'violet', 'gummy', 'pearl', 'marble', 'winter', 'statues', 'pinkbats', 'glitch', 'lily', 'quartz', 'bows', 'money', 'goldrush', 'liquid', 'indigo', 'quiet', 'sunset', 'zephyr', 'neon', 'noir', 'fern', 'lcd', 'void', 'porcelain', 'minimal'];
 
 // Варианты уведомлений. Разметка у всех одна — отличается только оформление,
 // поэтому переключение не трогает ни один из ~40 вызовов toast().
@@ -521,6 +521,10 @@ const WIZ_SKINS = {
     alley: { wall: 'alley', house: '', ic: 'glass' },
 };
 const HOUSE_SKINS = Object.keys(WIZ_SKINS);
+// Wallpaper themes shared with Dom Dungeon Phone: each brings its own picture from assets/themes/.
+const PHOTO_SKINS = ['hearts', 'caution', 'pixel', 'violet', 'gummy', 'pearl', 'marble', 'winter', 'statues', 'pinkbats', 'glitch', 'lily', 'quartz', 'bows', 'money', 'goldrush'];
+const PHOTO_FILES = { hearts: 'crystal-hearts', caution: 'caution', pixel: 'pink-pixel', violet: 'violet-dew', gummy: 'gummy-bears', pearl: 'pearl-satin', marble: 'rose-marble', winter: 'winter-hearts', statues: 'statue-garden', pinkbats: 'pink-bats', glitch: 'glitch-cosmos', lily: 'vintage-lily', quartz: 'rose-quartz', bows: 'bookish-bows', money: 'pink-money', goldrush: 'gold-rush' };
+const photoWallpaper = (skin) => PHOTO_SKINS.includes(skin) ? new URL(`./assets/themes/${PHOTO_FILES[skin]}.jpg`, import.meta.url).href : '';
 const houseWallpaper = (skin) => WIZ_SKINS[skin] ? new URL(`./assets/houses/${WIZ_SKINS[skin].wall}.jpg`, import.meta.url).href : '';
 const THEME_INFO = [
     { id: 'arcane', name: 'Enchanted', note: 'Brass, starlight and parchment', colors: ['#e8c36a', '#b07a2a', '#1b1538'] },
@@ -535,6 +539,22 @@ const THEME_INFO = [
     { id: 'crests', name: 'Hogwarts Crests', note: 'Parchment, stained glass in all four house colours', colors: ['#c8323a', '#2f6fd0', '#2e9a5e'] },
     { id: 'castle', name: 'Misty Castle', note: 'The castle through the trees, moonlit charms', colors: ['#d4e2ea', '#6f8590', '#1a2420'] },
     { id: 'alley', name: 'Lantern Alley', note: 'A rainy wizarding street, stained glass in all four house colours', colors: ['#c8323a', '#2f6fd0', '#e0a92a'] },
+    { id: 'hearts', name: 'Crystal Hearts', note: 'Pink glass hearts on satin', colors: ['#ff7eb6', '#ffc2dc', '#6b1f45'] },
+    { id: 'caution', name: 'Caution', note: 'Black and white, blackletter', colors: ['#ffffff', '#bdbdbd', '#000000'] },
+    { id: 'pixel', name: 'Pink Pixel', note: 'Soft pink with pixel type', colors: ['#f49ac1', '#ffd6e8', '#8a2f5a'] },
+    { id: 'violet', name: 'Violet Dew', note: 'Purple clover with raindrops', colors: ['#9b7bff', '#d9cbff', '#3a2570'] },
+    { id: 'gummy', name: 'Gummy Bears', note: 'Glossy mauve gummy bears', colors: ['#c98aa5', '#f1cfdc', '#4a2030'] },
+    { id: 'pearl', name: 'Pearl Satin', note: 'Blush silk and pearls', colors: ['#e8a4b0', '#fbe3e7', '#7a3a46'] },
+    { id: 'marble', name: 'Rose Marble', note: 'Pink and grey marble with glitter', colors: ['#d98f93', '#c9d3dc', '#6a3a3c'] },
+    { id: 'winter', name: 'Winter Hearts', note: 'Snowy forest with glowing hearts', colors: ['#ff9fc8', '#c9c6ff', '#4a2a66'] },
+    { id: 'statues', name: 'Statue Garden', note: 'Misty gothic statues', colors: ['#8fa08a', '#d5dccf', '#1e2620'] },
+    { id: 'pinkbats', name: 'Pink Bats', note: 'Pink bats, stars and moons', colors: ['#ff7ac0', '#ffc2e0', '#2a2a2a'] },
+    { id: 'glitch', name: 'Glitch Cosmos', note: 'Glitchy suns and moons', colors: ['#6cff5e', '#b36bff', '#0c0a08'] },
+    { id: 'lily', name: 'Vintage Lily', note: 'Lilies, pearls and a glowing haze', colors: ['#e0a58f', '#f6d9c8', '#4a2a20'] },
+    { id: 'quartz', name: 'Rose Quartz', note: 'A quartz point in pink flowers', colors: ['#e9aab4', '#fbe0e3', '#5c3036'] },
+    { id: 'bows', name: 'Bookish Bows', note: 'Glittery book pages and bows', colors: ['#e98bb0', '#d8c8f0', '#6a2a52'] },
+    { id: 'money', name: 'Pink Money', note: 'Hundred-dollar bills in hot pink', colors: ['#ff3d97', '#ff9cc9', '#4a0628'] },
+    { id: 'goldrush', name: 'Gold Rush', note: 'Falling gold coins and cash', colors: ['#f1bd3e', '#fbe7a1', '#3b2a05'] },
     { id: 'liquid', name: 'Жидкое стекло', note: 'Блики, глубина и воздух', colors: ['#a8d7ff', '#b3eedc', '#e9f4ff'] },
     { id: 'indigo', name: 'Индиго', note: 'Синее сияние', colors: ['#6a8dff', '#9a6aff', '#4aaaff'] },
     { id: 'quiet', name: 'Тихий', note: 'Графит и роза', colors: ['#e79bb4', '#c9738f', '#2a2927'] },
@@ -608,6 +628,7 @@ export function applySkin() {
             ph.classList.add('gp-skin-arcane', 'gp-skin-house', `gp-ic-${WIZ_SKINS[skin].ic}`);
             if (WIZ_SKINS[skin].house) ph.classList.add(`gp-skin-${WIZ_SKINS[skin].house}`);
         }
+        if (PHOTO_SKINS.includes(skin)) ph.classList.add('gp-skin-noir', 'gp-skin-photo');
         if (document.body) document.body.classList.remove(...[...document.body.classList].filter(c => c.startsWith('gp-theme-')));
         document.body?.classList.add(`gp-theme-${skin}`);
         if (HOUSE_SKINS.includes(skin)) document.body?.classList.add('gp-theme-arcane');
@@ -693,7 +714,7 @@ export function applySkin() {
 export function applyWallpaper() {
     const ph = document.getElementById('gp-phone');
     if (!ph) return;
-    const url = getSettings().wallpaper || houseWallpaper(getSettings().skin);
+    const url = getSettings().wallpaper || houseWallpaper(getSettings().skin) || photoWallpaper(getSettings().skin);
     let layer = ph.querySelector('.gp-wallpaper');
     if (url) {
         if (!layer) {
@@ -1702,7 +1723,7 @@ function renderAppearance(screen) {
     const cssMode = _appearanceCssMode;
     const cards = THEME_INFO.map(t => `
         <button class="gp-theme-card${(!cssMode && t.id === skin) ? ' gp-active' : ''}" data-skin="${t.id}" type="button">
-            <span class="gp-theme-preview gp-preview-${t.id}"${HOUSE_SKINS.includes(t.id) ? ` style="background:url('${houseWallpaper(t.id)}') center 40% / cover"` : ''}>
+            <span class="gp-theme-preview gp-preview-${t.id}${PHOTO_SKINS.includes(t.id) ? ' dp-photo-preview' : ''}"${HOUSE_SKINS.includes(t.id) ? ` style="background:url('${houseWallpaper(t.id)}') center 40% / cover"` : PHOTO_SKINS.includes(t.id) ? ` style="background:url('${photoWallpaper(t.id)}') center / cover"` : ''}>
                 <span class="gp-preview-island"></span>
                 <span class="gp-preview-lines"><i></i><i></i><i></i></span>
                 <span class="gp-preview-dock">${t.colors.map(c => `<i style="background:${c}"></i>`).join('')}</span>
@@ -1906,7 +1927,7 @@ function renderAppearance(screen) {
         _appearanceCssMode = false; // выбор обычной темы выходит из CSS-режима
         getSettings().skin = nextSkin;
         // A house theme brings its own picture; your own photo can still be put back on top.
-        if (HOUSE_SKINS.includes(nextSkin)) getSettings().wallpaper = '';
+        if (HOUSE_SKINS.includes(nextSkin) || PHOTO_SKINS.includes(nextSkin)) getSettings().wallpaper = '';
         saveSettingsDebounced();
         applySkin();
         const select = document.getElementById('gp-set-skin');
