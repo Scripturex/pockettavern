@@ -69,6 +69,8 @@ the app. Only one phone runs at a time, and they all share the same phone data f
   wizard, including Ministry Career, Auror Case Files, St Mungo's, Floo Network, Wizarding Home, Portkey Travel,
   Witch Weekly, Leaky Cauldron, Duelling Circuit, Knockturn Alley, Spellbook, Potions, Creatures, Greenhouse,
   Daily Divination, Patronus, Frog Cards, Ministry Notices, Pro Quidditch, Owl Post, Daily Prophet, Howlers and Wand & Broom.
+- **[Dom Dungeon Phone](https://github.com/Scripturex/Dom-Dungeon-Phone)**: everything on Scripture's Phone plus the Dom Dungeon
+  app (an adults-only club with a Dominant side and a submissive side), and 16 wallpaper themes with their own fonts and icons.
 - **[Hogwarts Phone](https://github.com/Scripturex/Hogwarts-Phone)**: 58 apps for school life, including House, Class Schedule,
   Report Card, Sorting Quiz, Clubs, Hogsmeade, Dances, Love Letters, Invitations, Castle Map, Revision, Spellbook,
   Potions, Patronus, Greenhouse, Divination, Creatures, Floo Network, Portkey Travel, Witch Weekly, St Mungo's,
@@ -94,6 +96,7 @@ git subtree pull --prefix=scripts/extensions/third-party/Phone-ST https://github
 The other phones update the same way:
 ```bash
 git subtree pull --prefix=scripts/extensions/third-party/Destanis-Phone https://github.com/Scripturex/Destanis-Phone.git main --squash
+git subtree pull --prefix=scripts/extensions/third-party/Dom-Dungeon-Phone https://github.com/Scripturex/Dom-Dungeon-Phone.git main --squash
 git subtree pull --prefix=scripts/extensions/third-party/Hogwarts-Phone https://github.com/Scripturex/Hogwarts-Phone.git main --squash
 git subtree pull --prefix=scripts/extensions/third-party/Wizarding-World-Phone https://github.com/Scripturex/Wizarding-World-Phone.git main --squash
 ```
