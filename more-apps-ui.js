@@ -285,19 +285,53 @@ S.theirphone = () => {
 };
 
 S.glam = () => {
-    const s = M.glam(), t = tab('glam', 'bag');
-    const act = { fill: () => run('fill', async () => toast(`${pl(await M.fillGlam(), 'product')} added`, 'fa-wand-magic')), tick: (id) => { ui.sel.has(id) ? ui.sel.delete(id) : ui.sel.add(id); }, wear: () => { try { M.wearLook([...ui.sel]); toast('Look saved for today', 'fa-check'); } catch (e) { toast(e.message, 'fa-circle-exclamation'); } }, rm: (id) => { s.bag = s.bag.filter((x) => x.id !== id); ui.sel.delete(id); M.save(); },
+    const s = M.glam(), t = tab('glam', 'bag'), secs = M.glamSections(), custom = s.mode === 'custom';
+    const err = (e) => toast(e.message, 'fa-circle-exclamation');
+    const twice = (key, fn) => { if (ui.glamArm === key) { ui.glamArm = ''; fn(); } else { ui.glamArm = key; toast('Tap again to confirm', 'fa-hand-pointer'); } };
+    const act = { fill: () => run('fill', async () => toast(`${pl(await M.fillGlam(), 'product')} added`, 'fa-wand-magic')), tick: (id) => { ui.sel.has(id) ? ui.sel.delete(id) : ui.sel.add(id); }, wear: () => { try { M.wearLook([...ui.sel]); toast('Look saved for today', 'fa-check'); } catch (e) { err(e); } }, rm: (id) => { s.bag = s.bag.filter((x) => x.id !== id); ui.sel.delete(id); M.save(); },
         'form:look': (d) => run('look', async () => { const r = await M.doMyMakeup(d.occ); ui.sel = new Set(r.ids); ui.tab.glam = 'bag'; if (r.ids.length) { M.wearLook(r.ids, r.look); toast(r.look || 'Done', 'fa-wand-magic'); } else toast('Fill your makeup bag first', 'fa-circle-exclamation'); }),
-        'form:add': (d) => M.addGlam(d.name, d.cat, d.shade), 'form:appt': (d) => { M.bookAppt(d.kind, d.when, d.price, d.where); toast('Booked', 'fa-calendar-check'); } };
+        'form:add': (d) => M.addGlam(d.name, d.cat, d.shade), 'form:appt': (d) => { M.bookAppt(d.kind, d.when, d.price, d.where); toast('Booked', 'fa-calendar-check'); },
+        // sections
+        mode: (m) => { M.glamSetMode(m); ui.glamArm = ''; toast(m === 'custom' ? 'Build your own: add, rename and remove sections' : 'Back to the standard sections', 'fa-layer-group'); },
+        secedit: () => { ui.glamEdit = !ui.glamEdit; ui.glamArm = ''; },
+        'form:secadd': (d) => { try { M.glamAddSection(d.name); } catch (e) { err(e); } },
+        'form:secname': (d) => { try { M.glamRenameSection(d.from, d.name); toast('Renamed', 'fa-pen'); } catch (e) { err(e); } },
+        secup: (n) => M.glamMoveSection(n, -1), secdown: (n) => M.glamMoveSection(n, 1),
+        secdel: (n) => twice('del:' + n, () => { M.glamRemoveSection(n); toast(`Removed ${n}. Its products moved to Unsorted.`, 'fa-trash'); }),
+        secclear: (n) => twice('clear:' + n, () => { const k = M.glamClearSection(n); ui.sel.clear(); toast(`Cleared ${pl(k, 'product')} from ${n}`, 'fa-broom'); }),
+        // hair
+        hairfill: () => run('hairfill', async () => toast(`${pl(await M.fillHair(), 'hairstyle')} added`, 'fa-scissors')),
+        hairwear: (id) => { try { M.wearHair(id); toast('Hair done for today', 'fa-check'); } catch (e) { err(e); } },
+        hairrm: (id) => { s.hair = s.hair.filter((x) => x.id !== id); if (s.hairLook?.id === id) delete s.hairLook; M.save(); },
+        hairoff: () => { delete s.hairLook; M.save(); },
+        'form:hairdo': (d) => run('hairdo', async () => { try { toast(await M.doMyHair(d.occ), 'fa-scissors'); } catch (e) { err(e); } }),
+        'form:hairadd': (d) => { M.addHair(d.name, d.kind, d.note); } };
+    const clearBtn = (n) => `<button type="button" class="gp-ma-btn alt" style="padding:4px 10px;font-size:12px;min-height:0;width:auto" data-do="secclear" data-arg="${esc(n)}">${ic('fa-broom')} ${ui.glamArm === 'clear:' + n ? 'Tap again' : 'Clear'}</button>`;
+    const head = (n) => `<div class="gp-ma-h" style="display:flex;align-items:center;justify-content:space-between;gap:8px">${esc(n)}${clearBtn(n)}</div>`;
+    const card = (x) => `<div class="gp-ma-card ${ui.sel.has(x.id) ? 'on' : ''}"><label class="gp-ma-chk"><input type="checkbox" data-do="tick" data-arg="${x.id}" ${ui.sel.has(x.id) ? 'checked' : ''}><span class="gp-ma-grow"><b>${esc(x.name)}</b>${x.shade ? ` <span class="gp-ma-sm">${esc(x.shade)}</span>` : ''}</span>${btn('rm', '', 'fa-xmark', 'alt', x.id)}</label></div>`;
     let body;
-    if (t === 'bag') body = `${s.look ? `<div class="gp-ma-card"><div class="gp-ma-sm">Today’s look · ${esc(s.look.at)}</div><b>${esc(s.look.text)}</b></div>` : ''}
+    if (t === 'bag') {
+        const unsorted = s.bag.filter((x) => !secs.includes(x.cat));
+        const modeBar = `<div class="gp-ma-card"><div class="gp-ma-sm">Sections</div><div class="gp-ma-two">${btn('mode', 'Standard', 'fa-table-cells', custom ? 'alt' : '', 'standard')}${btn('mode', 'Build your own', 'fa-layer-group', custom ? '' : 'alt', 'custom')}</div>${custom ? btn('secedit', ui.glamEdit ? 'Done editing' : 'Edit sections', ui.glamEdit ? 'fa-check' : 'fa-pen', 'alt') : ''}</div>`;
+        const editor = custom && ui.glamEdit ? `<div class="gp-ma-card">${secs.map((n, i) => `<form class="gp-ma-form" data-form="secname" style="margin:0 0 8px;padding:0;background:none;border:0"><input type="hidden" name="from" value="${esc(n)}"><div style="display:flex;gap:6px;align-items:center"><input name="name" value="${esc(n)}" maxlength="30" style="flex:1;min-width:0"><button class="gp-ma-btn alt" type="submit" style="width:auto" aria-label="Rename ${esc(n)}">${ic('fa-check')}</button>${btn('secup', '', 'fa-arrow-up', 'alt', n, i === 0)}${btn('secdown', '', 'fa-arrow-down', 'alt', n, i === secs.length - 1)}<button type="button" class="gp-ma-btn alt" style="width:auto" data-do="secdel" data-arg="${esc(n)}" aria-label="Remove ${esc(n)}">${ui.glamArm === 'del:' + n ? 'Sure?' : ic('fa-trash')}</button></div></form>`).join('')}
+            <form class="gp-ma-form" data-form="secadd" style="margin:0;padding:0;background:none;border:0"><div style="display:flex;gap:6px"><input name="name" required maxlength="30" placeholder="New section, e.g. Perfume, Travel bag" style="flex:1;min-width:0"><button class="gp-ma-btn" type="submit" style="width:auto">${ic('fa-plus')} Add</button></div></form></div>` : '';
+        body = `${s.look ? `<div class="gp-ma-card"><div class="gp-ma-sm">Today’s look · ${esc(s.look.at)}</div><b>${esc(s.look.text)}</b></div>` : ''}
         <form class="gp-ma-form" data-form="look"><label>Do my makeup for…<input name="occ" required maxlength="100" placeholder="date night, work, a funeral, the beach"></label>${busyBtn('look', '', 'Do my makeup', 'fa-wand-magic').replace('type="button"', 'type="submit"')}</form>
-        ${s.bag.length ? M.GLAM_CATS.filter((c) => s.bag.some((x) => x.cat === c)).map((c) => `<div class="gp-ma-h">${c}</div>${s.bag.filter((x) => x.cat === c).map((x) => `<div class="gp-ma-card ${ui.sel.has(x.id) ? 'on' : ''}"><label class="gp-ma-chk"><input type="checkbox" data-do="tick" data-arg="${x.id}" ${ui.sel.has(x.id) ? 'checked' : ''}><span class="gp-ma-grow"><b>${esc(x.name)}</b>${x.shade ? ` <span class="gp-ma-sm">${esc(x.shade)}</span>` : ''}</span>${btn('rm', '', 'fa-xmark', 'alt', x.id)}</label></div>`).join('')}`).join('')
+        ${modeBar}${editor}
+        ${s.bag.length ? secs.filter((c) => s.bag.some((x) => x.cat === c)).map((c) => head(c) + s.bag.filter((x) => x.cat === c).map(card).join('')).join('')
+            + (unsorted.length ? head('Unsorted') + unsorted.map(card).join('') : '')
             + `<button type="button" class="gp-ma-btn gp-ma-big" data-do="wear">${ic('fa-check')} Wear ticked (${ui.sel.size})</button>` : empty('fa-wand-magic', 'Your makeup bag is empty', 'Fill it from your persona, or add products. Makeup you buy in the Shop lands here.')}
-        <form class="gp-ma-form" data-form="add"><label>Product<input name="name" required maxlength="70"></label><div class="gp-ma-two"><label>Type<select name="cat">${M.GLAM_CATS.map((c) => `<option>${c}</option>`).join('')}</select></label><label>Shade<input name="shade" maxlength="30"></label></div><button class="gp-ma-btn alt" type="submit">${ic('fa-plus')} Add</button></form>`;
-    else body = `${s.appts.length ? s.appts.map((a) => `<div class="gp-ma-card gp-ma-row"><span class="gp-ma-dot">${ic('fa-calendar-check')}</span><span class="gp-ma-grow"><b>${esc(a.kind)}</b><div class="gp-ma-sm">${esc(a.when)}${a.where ? ` · ${esc(a.where)}` : ''}</div></span><b>${esc(M.money(a.price))}</b></div>`).join('') : ''}
+        ${secs.length ? `<form class="gp-ma-form" data-form="add"><label>Product<input name="name" required maxlength="70"></label><div class="gp-ma-two"><label>Section<select name="cat">${secs.map((c) => `<option>${esc(c)}</option>`).join('')}</select></label><label>Shade<input name="shade" maxlength="30"></label></div><button class="gp-ma-btn alt" type="submit">${ic('fa-plus')} Add</button></form>` : `<p class="gp-ma-sm">Add a section first, then you can add products to it.</p>`}`;
+    } else if (t === 'hair') {
+        const kinds = M.HAIR_KINDS.filter((k) => s.hair.some((x) => x.kind === k));
+        body = `${s.hairLook ? `<div class="gp-ma-card gp-ma-row"><span class="gp-ma-grow"><div class="gp-ma-sm">Today’s hair · ${esc(s.hairLook.at)}</div><b>${esc(s.hairLook.text)}</b></span>${btn('hairoff', '', 'fa-xmark', 'alt')}</div>` : ''}
+        <form class="gp-ma-form" data-form="hairdo"><label>Do my hair for…<input name="occ" required maxlength="100" placeholder="a date, the gym, a wedding, a lazy Sunday"></label>${busyBtn('hairdo', '', 'Do my hair', 'fa-scissors').replace('type="button"', 'type="submit"')}</form>
+        ${busyBtn('hairfill', 'hairfill', 'Fill my hairstyles', 'fa-wand-magic-sparkles', 'alt')}
+        ${s.hair.length ? kinds.map((k) => `<div class="gp-ma-h">${k}</div>${s.hair.filter((x) => x.kind === k).map((x) => `<div class="gp-ma-card gp-ma-row ${s.hairLook?.id === x.id ? 'on' : ''}"><span class="gp-ma-grow"><b>${esc(x.name)}</b>${x.note ? `<div class="gp-ma-sm">${esc(x.note)}</div>` : ''}</span>${btn('hairwear', s.hairLook?.id === x.id ? 'Wearing' : 'Wear', 'fa-check', s.hairLook?.id === x.id ? '' : 'alt', x.id)}${btn('hairrm', '', 'fa-xmark', 'alt', x.id)}</div>`).join('')}`).join('') : empty('fa-scissors', 'No hairstyles yet', 'Fill them from your persona, or add your own. Wear one and the story knows how your hair looks today.')}
+        <form class="gp-ma-form" data-form="hairadd"><label>Hairstyle<input name="name" required maxlength="60" placeholder="messy bun, space buns, sleek ponytail"></label><div class="gp-ma-two"><label>Kind<select name="kind">${M.HAIR_KINDS.map((k) => `<option>${k}</option>`).join('')}</select></label><label>Note<input name="note" maxlength="120" placeholder="optional"></label></div><button class="gp-ma-btn alt" type="submit">${ic('fa-plus')} Add</button></form>`;
+    } else body = `${s.appts.length ? s.appts.map((a) => `<div class="gp-ma-card gp-ma-row"><span class="gp-ma-dot">${ic('fa-calendar-check')}</span><span class="gp-ma-grow"><b>${esc(a.kind)}</b><div class="gp-ma-sm">${esc(a.when)}${a.where ? ` · ${esc(a.where)}` : ''}</div></span><b>${esc(M.money(a.price))}</b></div>`).join('') : ''}
         <form class="gp-ma-form" data-form="appt"><div class="gp-ma-two"><label>What<select name="kind">${Object.keys(M.APPT_PRICES).map((k) => `<option>${k}</option>`).join('')}</select></label><label>Price<input name="price" inputmode="decimal" value="${M.APPT_PRICES.Nails}"></label></div><div class="gp-ma-two"><label>When<input name="when" required maxlength="40" placeholder="Sat 11 AM"></label><label>Where<input name="where" maxlength="60" placeholder="salon name"></label></div><button class="gp-ma-btn" type="submit">${ic('fa-calendar-plus')} Book</button></form>`;
-    return { title: 'Glam', tabs: tabs('glam', [['bag', `Makeup bag (${s.bag.length})`], ['appts', 'Appointments']]), act, body: busyBtn('fill', 'fill', 'Fill my makeup bag', 'fa-wand-magic-sparkles', 'gp-ma-big alt') + body };
+    return { title: 'Glam', tabs: tabs('glam', [['bag', `Makeup bag (${s.bag.length})`], ['hair', `Hairstyles (${s.hair.length})`], ['appts', 'Appointments']]), act, body: (t === 'bag' ? busyBtn('fill', 'fill', 'Fill my makeup bag', 'fa-wand-magic-sparkles', 'gp-ma-big alt') : '') + body };
 };
 
 S.homes = () => {
