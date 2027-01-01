@@ -14,8 +14,8 @@ const dateOf = (d) => new Date(d * 864e5).toLocaleDateString('en-US', { month: '
 const num = (v) => { const n = Number(String(v ?? '').replace(/[^0-9.\-]/g, '')); return Number.isFinite(n) ? n : 0; };
 const monthKey = () => { const d = storyTime(); return `${d.getFullYear()}-${d.getMonth()}`; };
 
-export const DOM_STATUSES = ['Dominant', 'Domme', 'Master', 'Mistress', 'Daddy Dom', 'Mommy Domme', 'Owner', 'Top', 'Sadist', 'Rigger', 'Brat Tamer', 'Handler', 'Sensual Dominant', 'Hunter'];
-export const SUB_STATUSES = ['submissive', 'Slave', 'Bottom', 'Masochist', 'Rope bunny', 'Brat', 'Pet', 'Service submissive', 'Princess', 'Prey', 'Devotee'];
+export const DOM_STATUSES = ['Dominant', 'Master', 'Owner', 'Daddy Dom', 'Mommy Dom', 'Sir', 'Mistress', 'Goddess', 'Handler', 'Rigger', 'Sadist', 'Top', 'Controller', 'Brat Tamer', 'Caregiver Dom', 'Primal Hunter', 'Mentor'];
+export const SUB_STATUSES = ['submissive', 'Slave', 'Little', 'Baby Girl', 'Baby Boy', 'Pet', 'Brat', 'Princess', 'Prince', 'Kitten', 'Puppy', 'Masochist', 'Bottom', 'Rope Bunny', 'Service Sub', 'Worshipper', 'Primal Prey', 'Caregiver-seeking Sub'];
 const ROLES = [['dom', 'Dominant'], ['sub', 'submissive'], ['switch', 'Switch']];
 const STANDING = { good: ['Good standing', '#3fd0c0'], warning: ['Warning', '#f59e0b'], suspended: ['Suspended', '#f97316'], expelled: ['Expelled', '#ef4444'] };
 const ROOMS = [['The Velvet Room', 5000], ['The Red Suite', 8000], ['The Cellar', 4000], ['The Glass Room', 12000], ['The Rope Loft', 6000], ['The Garden Pavilion', 9000]];
@@ -77,6 +77,7 @@ function refreshLine() {
     if (sideNow === 'sub' && con) parts.push(`Contract with ${con.with}: ${daysLeft(con)} days left.${s.limits.hard.length ? ` ${u}'s hard limits (never crossed): ${s.limits.hard.join(', ')}.` : ''} Safeword: ${s.safe.word || 'Red'}.`);
     if (sideNow === 'dom') { const a = activeContracts(s, 'dom'); if (a.length) parts.push(`${u}'s contracts: ${a.map((x) => { const sb = subById(s, x.subId); return `${x.with} (${daysLeft(x)} days left${sb?.hard?.length ? `; hard limits: ${sb.hard.join(', ')}` : ''}${sb?.safeword ? `; safeword: ${sb.safeword}` : ''})`; }).join('; ')}.`); }
     if (s.inside) parts.push(`${u} is inside a dungeon now: their phone and watch are with the dungeon staff.`);
+    parts.push('Every member is a consenting adult (18+). Role names such as Little, Baby Girl, Baby Boy or Caregiver describe a dynamic between adults only: every character stays an adult in age, body and description.');
     parts.push(`Next monthly gala: ${gala.inDays === 0 ? 'tonight' : `in ${gala.inDays} days`}.`);
     parts.push(`When these happen in the story, add the hidden tag: entering a dungeon <!--tel:dungeon:{"enter":true}-->; leaving one <!--tel:dungeon:{"exit":true}-->; a fine for ${u} <!--tel:dungeon:{"fine":50000,"why":""}-->; a gift for ${u} <!--tel:dungeon:{"gift":"","from":""}-->; a Dominant's offer to ${u} <!--tel:dungeon:{"offer":"","from":""}-->; a rule or task set for ${u} <!--tel:dungeon:{"rule":""}--> or {"task":""}; club gossip {"gossip":"","who":"mask name"}; a rumour about the founder {"rumour":""}; a law team case {"case":""}; a poaching move on ${u}'s submissive {"alert":""}; a change in ${u}'s standing {"standing":"good|warning|suspended|expelled"} or reputation {"rep":5}.`);
     s.line = parts.join(' ');
