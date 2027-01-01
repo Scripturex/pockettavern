@@ -92,6 +92,7 @@ All 59 apps on Wizarding World Phone. With **Settings → Wizarding world** on, 
 - **Clear all:** the same ⋯ button empties an app for the current chat (tap twice to be sure).
 
 **Setting up the phone**
+- **Backup** (Settings): download all your phone settings as a file (or copy them as text) and restore them later, on this device or another one. You can also include the current chat's phone. Image API keys are left out unless you tick the box.
 - **Set up** (Settings): start with an **empty phone** (just App Store, Settings and Appearance) and download only the apps you want, or install **every app** at once.
 - **Persona presets** (Settings): save the phone for a persona (bank, bills, handles, car, wishlist and more). New chats with that persona start already filled in.
 - **App Store:** add or remove any app. **Reorganize apps** moves them around the home screen.
