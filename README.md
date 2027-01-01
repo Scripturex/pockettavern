@@ -120,6 +120,8 @@ All 66 apps on Scripture’s Phone. Some start hidden (OnlyFans, Channels, Casin
 
 ## Appearance
 
+**Wallpaper themes (16):** Crystal Hearts, Caution, Pink Pixel, Violet Dew, Gummy Bears, Pearl Satin, Rose Marble, Winter Hearts, Statue Garden, Pink Bats, Glitch Cosmos, Vintage Lily, Rose Quartz, Bookish Bows, Pink Money and Gold Rush. Each has its own picture, font and icon style.
+
 **Themes:** Gilded Night (default), White Rose Cathedral, Cotton Candy Sky, Sunflower, Pomegranate,
 Green Haze, Misty Castle, Crimson Stag, Frog Meadow, Frog Pond, Diamond Moon, Starfall, Bat Night and
 Lip Gloss & Lighters. Each uses its own photo, icon colors and font, and every app

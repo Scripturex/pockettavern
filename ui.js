@@ -504,10 +504,10 @@ function createPhone() {
 
 // ═══ Скины и кастомный CSS ═══
 // Destani's Phone: the photo themes. Each brings its own picture from assets/themes/.
-const PHOTO_SKINS = ['gilded', 'cathedral', 'candy', 'sunflower', 'pomegranate', 'haze', 'castle', 'stag', 'meadow', 'pond', 'diamond', 'starfall', 'bats', 'gloss'];
-const PHOTO_FILES = { gilded: 'gilded-night', cathedral: 'rose-cathedral', candy: 'cotton-candy', sunflower: 'sunflower', pomegranate: 'pomegranate', haze: 'green-haze', castle: 'misty-castle', stag: 'crimson-stag', meadow: 'frog-meadow', pond: 'frog-pond', diamond: 'diamond-moon', starfall: 'starfall', bats: 'bat-night', gloss: 'lip-gloss' };
+const PHOTO_SKINS = ['gilded', 'cathedral', 'candy', 'sunflower', 'pomegranate', 'haze', 'castle', 'stag', 'meadow', 'pond', 'diamond', 'starfall', 'bats', 'gloss', 'hearts', 'caution', 'pixel', 'violet', 'gummy', 'pearl', 'marble', 'winter', 'statues', 'pinkbats', 'glitch', 'lily', 'quartz', 'bows', 'money', 'goldrush'];
+const PHOTO_FILES = { gilded: 'gilded-night', cathedral: 'rose-cathedral', candy: 'cotton-candy', sunflower: 'sunflower', pomegranate: 'pomegranate', haze: 'green-haze', castle: 'misty-castle', stag: 'crimson-stag', meadow: 'frog-meadow', pond: 'frog-pond', diamond: 'diamond-moon', starfall: 'starfall', bats: 'bat-night', gloss: 'lip-gloss', hearts: 'crystal-hearts', caution: 'caution', pixel: 'pink-pixel', violet: 'violet-dew', gummy: 'gummy-bears', pearl: 'pearl-satin', marble: 'rose-marble', winter: 'winter-hearts', statues: 'statue-garden', pinkbats: 'pink-bats', glitch: 'glitch-cosmos', lily: 'vintage-lily', quartz: 'rose-quartz', bows: 'bookish-bows', money: 'pink-money', goldrush: 'gold-rush' };
 const photoWallpaper = (skin) => PHOTO_SKINS.includes(skin) ? new URL(`./assets/themes/${PHOTO_FILES[skin]}.jpg`, import.meta.url).href : '';
-const SKINS = ['gilded', 'cathedral', 'candy', 'sunflower', 'pomegranate', 'haze', 'castle', 'stag', 'meadow', 'pond', 'diamond', 'starfall', 'bats', 'gloss', 'liquid', 'indigo', 'quiet', 'sunset', 'zephyr', 'neon', 'noir', 'fern', 'lcd', 'void', 'porcelain', 'minimal'];
+const SKINS = ['gilded', 'cathedral', 'candy', 'sunflower', 'pomegranate', 'haze', 'castle', 'stag', 'meadow', 'pond', 'diamond', 'starfall', 'bats', 'gloss', 'hearts', 'caution', 'pixel', 'violet', 'gummy', 'pearl', 'marble', 'winter', 'statues', 'pinkbats', 'glitch', 'lily', 'quartz', 'bows', 'money', 'goldrush', 'liquid', 'indigo', 'quiet', 'sunset', 'zephyr', 'neon', 'noir', 'fern', 'lcd', 'void', 'porcelain', 'minimal'];
 
 // Варианты уведомлений. Разметка у всех одна — отличается только оформление,
 // поэтому переключение не трогает ни один из ~40 вызовов toast().
@@ -536,6 +536,22 @@ const THEME_INFO = [
     { id: 'starfall', name: 'Starfall', note: 'Shooting stars over the city', colors: ['#ffa84a', '#ffd29a', '#140d08'] },
     { id: 'bats', name: 'Bat Night', note: 'Bats, webs and moons', colors: ['#d9b8a6', '#f0d8ca', '#141012'] },
     { id: 'gloss', name: 'Lip Gloss & Lighters', note: 'Lilac pastel glam', colors: ['#f29bc9', '#b48cf0', '#4a2468'] },
+    { id: 'hearts', name: 'Crystal Hearts', note: 'Pink glass hearts on satin', colors: ['#ff7eb6', '#ffc2dc', '#6b1f45'] },
+    { id: 'caution', name: 'Caution', note: 'Black and white, blackletter', colors: ['#ffffff', '#bdbdbd', '#000000'] },
+    { id: 'pixel', name: 'Pink Pixel', note: 'Soft pink with pixel type', colors: ['#f49ac1', '#ffd6e8', '#8a2f5a'] },
+    { id: 'violet', name: 'Violet Dew', note: 'Purple clover with raindrops', colors: ['#9b7bff', '#d9cbff', '#3a2570'] },
+    { id: 'gummy', name: 'Gummy Bears', note: 'Glossy mauve gummy bears', colors: ['#c98aa5', '#f1cfdc', '#4a2030'] },
+    { id: 'pearl', name: 'Pearl Satin', note: 'Blush silk and pearls', colors: ['#e8a4b0', '#fbe3e7', '#7a3a46'] },
+    { id: 'marble', name: 'Rose Marble', note: 'Pink and grey marble with glitter', colors: ['#d98f93', '#c9d3dc', '#6a3a3c'] },
+    { id: 'winter', name: 'Winter Hearts', note: 'Snowy forest with glowing hearts', colors: ['#ff9fc8', '#c9c6ff', '#4a2a66'] },
+    { id: 'statues', name: 'Statue Garden', note: 'Misty gothic statues', colors: ['#8fa08a', '#d5dccf', '#1e2620'] },
+    { id: 'pinkbats', name: 'Pink Bats', note: 'Pink bats, stars and moons', colors: ['#ff7ac0', '#ffc2e0', '#2a2a2a'] },
+    { id: 'glitch', name: 'Glitch Cosmos', note: 'Glitchy suns and moons', colors: ['#6cff5e', '#b36bff', '#0c0a08'] },
+    { id: 'lily', name: 'Vintage Lily', note: 'Lilies, pearls and a glowing haze', colors: ['#e0a58f', '#f6d9c8', '#4a2a20'] },
+    { id: 'quartz', name: 'Rose Quartz', note: 'A quartz point in pink flowers', colors: ['#e9aab4', '#fbe0e3', '#5c3036'] },
+    { id: 'bows', name: 'Bookish Bows', note: 'Glittery book pages and bows', colors: ['#e98bb0', '#d8c8f0', '#6a2a52'] },
+    { id: 'money', name: 'Pink Money', note: 'Hundred-dollar bills in hot pink', colors: ['#ff3d97', '#ff9cc9', '#4a0628'] },
+    { id: 'goldrush', name: 'Gold Rush', note: 'Falling gold coins and cash', colors: ['#f1bd3e', '#fbe7a1', '#3b2a05'] },
     { id: 'liquid', name: 'Liquid glass', note: 'Light, depth and space', colors: ['#a8d7ff', '#b3eedc', '#e9f4ff'] },
     { id: 'indigo', name: 'Indigo', note: 'Blue glow', colors: ['#6a8dff', '#9a6aff', '#4aaaff'] },
     { id: 'quiet', name: 'Quiet', note: 'Graphite and rose', colors: ['#e79bb4', '#c9738f', '#2a2927'] },
