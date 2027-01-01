@@ -64,7 +64,7 @@ All 59 apps on Wizarding World Phone. With **Settings → Wizarding world** on, 
 | Family | Kids, school runs and milestones |
 | Wishlist | Things you’d love to have |
 | Their Phone | Peek at their phone |
-| Glam | Makeup bag, looks and appointments |
+| Glam | Makeup bag with standard sections or your own (add, rename, reorder, remove and clear sections), "Do my makeup", saved hairstyles with "Do my hair" (the story knows your hair today), and appointments |
 | House Hunt | Homes to rent or buy |
 | Owl Post | Letters by owl |
 | Daily Prophet | The wizarding paper |
