@@ -65,7 +65,7 @@ All 59 apps on Hogwarts Phone. With **Settings → Wizarding world** on, everyda
 | Forum | Anonymous advice board |
 | Wishlist | Things you’d love to have |
 | Their Phone | Peek at their phone |
-| Glam | Makeup bag, looks and appointments |
+| Glam | Makeup bag with standard sections or your own (add, rename, reorder, remove and clear sections), "Do my makeup", saved hairstyles with "Do my hair" (the story knows your hair today), and appointments |
 | Owl Post | Letters by owl |
 | Daily Prophet | The wizarding paper |
 | Castle Map | Where everyone is in the castle |
