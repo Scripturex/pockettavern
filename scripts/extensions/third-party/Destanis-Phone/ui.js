@@ -25,6 +25,7 @@ import { openFillApps } from './fill-apps.js';
 import { openOfEdit, ofExtrasHtml } from './of-edit.js';
 import { addAppTools } from './app-tools.js';
 import { openPhoneSetup } from './phone-setup.js';
+import { openBackup } from './backup.js';
 import { openPersonaPresets } from './persona-preset.js';
 import { openRefImages } from './ref-images.js';
 import { openBankSetup, maybeAutoBank } from './bank-autofill.js';
@@ -921,7 +922,7 @@ export function render() {
     else if (currentScreen === 'mystream') renderMyStream(screen);
     else if (currentScreen === 'notes') renderNotes(screen);
     else if (currentScreen === 'calendar') renderPlans(screen);
-    else if (currentScreen === 'settings') renderPhoneSettings(screen,{changed:()=>{updatePhoneInjection();render();},home:()=>goto('home'),appstore:()=>goto('appstore'),appearance:()=>goto('appearance'),lock:()=>editLockAppearance(screen,{render,toast}),values:()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection}),chats:()=>editThreadAppearance(screen,null,{render,toast},{scope:'all'}),fillApps:()=>openFillApps(screen,{render,toast,changed:()=>{updatePhoneInjection();}}),phoneSetup:()=>openPhoneSetup(screen,{toast,changed:()=>{cancelPhoneImageGenerations();clearPhoneNotifications();resetIncomingCounters();updatePhoneInjection();updateFabBadge();render();}}),personaPresets:()=>openPersonaPresets(screen,{render,toast,changed:()=>{updatePhoneInjection();render();}}),imageProxy:()=>openImageProxy(screen,{render,toast}),refImages:()=>openRefImages(screen,{render,toast}),arrange:()=>openArrangeApps(screen,{changed:()=>{}},openPhoneSheet,closePhoneSheet)});
+    else if (currentScreen === 'settings') renderPhoneSettings(screen,{changed:()=>{updatePhoneInjection();render();},home:()=>goto('home'),appstore:()=>goto('appstore'),appearance:()=>goto('appearance'),lock:()=>editLockAppearance(screen,{render,toast}),values:()=>openUserValues(screen,{render,toast,changed:updatePhoneInjection}),chats:()=>editThreadAppearance(screen,null,{render,toast},{scope:'all'}),fillApps:()=>openFillApps(screen,{render,toast,changed:()=>{updatePhoneInjection();}}),backup:()=>openBackup(screen,{toast,changed:()=>{cancelPhoneImageGenerations();clearPhoneNotifications();resetIncomingCounters();updatePhoneInjection();updateFabBadge();render();}}),phoneSetup:()=>openPhoneSetup(screen,{toast,changed:()=>{cancelPhoneImageGenerations();clearPhoneNotifications();resetIncomingCounters();updatePhoneInjection();updateFabBadge();render();}}),personaPresets:()=>openPersonaPresets(screen,{render,toast,changed:()=>{updatePhoneInjection();render();}}),imageProxy:()=>openImageProxy(screen,{render,toast}),refImages:()=>openRefImages(screen,{render,toast}),arrange:()=>openArrangeApps(screen,{changed:()=>{}},openPhoneSheet,closePhoneSheet)});
     else if (currentScreen === 'appearance') renderAppearance(screen);
     else if (MORE_APPS.includes(currentScreen)) renderMoreApp(screen, currentScreen, { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); render(); } });
     else if (currentScreen === 'pet') renderMoreApp(screen, 'pet', { home: () => goto('home'), render, toast, changed: () => { updatePhoneInjection(); updateFabBadge(); render(); } });
