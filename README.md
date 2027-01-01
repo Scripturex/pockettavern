@@ -117,6 +117,8 @@ All 59 apps on Hogwarts Phone. With **Settings → Wizarding world** on, everyda
 
 ## Themes
 
+**Wallpaper themes (16):** Crystal Hearts, Caution, Pink Pixel, Violet Dew, Gummy Bears, Pearl Satin, Rose Marble, Winter Hearts, Statue Garden, Pink Bats, Glitch Cosmos, Vintage Lily, Rose Quartz, Bookish Bows, Pink Money and Gold Rush. Each has its own picture, font and icon style.
+
 Open **Appearance** on the phone:
 
 - **Enchanted:** brass, starlight and parchment.

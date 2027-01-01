@@ -42,6 +42,13 @@ if (!document.getElementById('glassphone-enchanted-css')) {
     link.href = new URL('./enchanted.css', import.meta.url).href;
     document.head.appendChild(link);
 }
+if (!document.getElementById('glassphone-photo-themes-css')) {
+    const link = document.createElement('link');
+    link.id = 'glassphone-photo-themes-css';
+    link.rel = 'stylesheet';
+    link.href = new URL('./photo-themes.css', import.meta.url).href;
+    document.head.appendChild(link);
+}
 if (!document.getElementById('glassphone-wizard-skins-css')) {
     const link = document.createElement('link');
     link.id = 'glassphone-wizard-skins-css';
