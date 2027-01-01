@@ -18,7 +18,7 @@ export const MORE = [
     ['family', 'Family', 'fa-children', '#e8838a', 'DW', 'Kids, school runs and milestones'],
     ['wishlist', 'Wishlist', 'fa-gift', '#e0569a', 'DWH', 'Things you’d love to have'],
     ['theirphone', 'Their Phone', 'fa-mobile-screen-button', '#30343b', 'DWH', 'Peek at their phone'],
-    ['glam', 'Glam', 'fa-wand-magic', '#cf5aa9', 'DWH', 'Makeup bag, looks and appointments'],
+    ['glam', 'Glam', 'fa-wand-magic', '#cf5aa9', 'DWH', 'Makeup bag, hairstyles and appointments'],
     ['homes', 'House Hunt', 'fa-house', '#4f9a62', 'DW', 'Homes to rent or buy'],
     ['owlpost', 'Owl Post', 'fa-feather', '#8a6a3b', 'WH', 'Letters by owl'],
     ['prophet', 'Daily Prophet', 'fa-newspaper', '#3b3b3b', 'WH', 'The wizarding paper'],
