@@ -409,7 +409,7 @@ export function moreBadge(id) {
 
 // ── For apps that live in their own file (Wand & Broom on the wizard phones) ──
 export const kit = { esc, ic, pl, btn, busyBtn, empty, tabs, tab, opt, run: (k, f) => run(k, f), toast: (t, i) => toast(t, i), ui, open: (id) => current?.api.open?.(id) };
-const LAZY = { gear: './gear.js', pet: './pet.js', dungeon: './dungeon.js', recurring: './recurring.js', invites: './invites.js' };
+const LAZY = { gear: './gear.js', pet: './pet.js', dungeon: './dungeon.js', recurring: './recurring.js', invites: './invites.js', ourlife: './ourlife.js', pledges: './dd-extras.js', schedule: './dd-extras.js', nights: './dd-extras.js', dungeonwear: './dd-extras.js' };
 
 // ── Frame ──
 let current = null;
@@ -428,7 +428,7 @@ export function renderMoreApp(screen, id, api) {
     if (!S[id] && LAZY[id]) {
         screen.innerHTML = `<div class="gp-ma" style="--a:${color}"><div class="gp-ma-top"><button type="button" class="gp-ma-ib" aria-label="Back">${ic('fa-house')}</button><h2>${esc(info(id)[1])}</h2></div><div class="gp-ma-body">${empty('fa-spinner fa-spin', 'Opening…', '')}</div></div>`;
         screen.querySelector('.gp-ma-ib').onclick = () => api.home();
-        import(LAZY[id]).then((m) => { S[id] = m.screen; if (current?.id === id) api.render(); }).catch((e) => api.toast(e.message, 'fa-circle-exclamation'));
+        import(LAZY[id]).then((m) => { S[id] = m.screens?.[id] || m.screen; if (current?.id === id) api.render(); }).catch((e) => api.toast(e.message, 'fa-circle-exclamation'));
         return;
     }
     let v;
