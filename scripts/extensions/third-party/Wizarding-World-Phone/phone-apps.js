@@ -1,4 +1,5 @@
 import { MORE } from './more-list.js';
+import { activeHubs } from './app-hubs.js';
 // Virtual applications share saved data; installation controls access and activity.
 export const PHONE_APPS = [
     ['list','Сообщения','Messages','fa-comment-dots','#45b878','SMS, группы и пересылки','SMS, groups and forwards'],
@@ -44,6 +45,14 @@ export const PHONE_APPS = [
     ['settings','Настройки','Settings','fa-gear','#89909c','Настройки телефона','Phone settings',true],
     ['appstore','App Store','App Store','fa-store','#559ce6','Приложения твоего телефона','Apps for your phone',true],
 ].map(([id,name,en,icon,color,description,descriptionEn,essential=false])=>({id,name,en,icon,color,description,descriptionEn,essential}));
+// Combined apps (Shop, Vanity, Crystal Ball, Their Phone): the apps inside leave the home screen and App Store.
+export const HUBS = activeHubs(PHONE_APPS.map((app) => app.id));
+for (const hub of HUBS) {
+    hub.labels = {};
+    for (const app of PHONE_APPS) if (hub.members.includes(app.id)) { app.hubMember = hub.id; hub.labels[app.id] = app.id === 'recurring' ? 'Recurring' : app.en === hub.name && hub.id === 'shophub' ? 'Shopping' : app.en === 'Stocks & Crypto' ? app.en : app.en.replace(/^Dream Journal$/, 'Dreams'); }
+    hub.description = hub.members.map((m) => hub.labels[m]).filter((x) => x !== 'Recurring').join(', ').replace(/, ([^,]*)$/, ' and $1');
+    PHONE_APPS.splice(PHONE_APPS.findIndex((app) => app.id === 'appearance'), 0, { id: hub.id, name: hub.name, en: hub.name, icon: hub.icon, color: hub.color, description: hub.description, descriptionEn: hub.description, essential: false, hub });
+}
 
 const screens = {
     thread:'list',add:'contacts',twthread:'tw',igdms:'ig',igdm:'ig',igactivity:'ig',igview:'ig',ignew:'ig',ignewstory:'ig',igstory:'ig',
@@ -53,11 +62,12 @@ const screens = {
 };
 export function phoneAppId(value){return screens[value]||value;}
 // School apps from the Hogwarts edition are not part of this phone: their tags and prompts stay off.
-export const RETIRED_APPS=new Set(['house','invites','timetable','report','sorting','clubs','hogsmeade','dances','letters','wand']);
+export const RETIRED_APPS=new Set(['house','timetable','report','sorting','clubs','hogsmeade','dances','letters','wand']);
 export function phoneAppInstalled(settings,id){
     id=phoneAppId(id);
     if(RETIRED_APPS.has(id))return false;
     const app=PHONE_APPS.find(item=>item.id===id);
+    if(app?.hubMember)return phoneAppInstalled(settings,app.hubMember);
     return !app||app.essential||settings.removedPhoneApps?.[id]!==true;
 }
 export function phoneTagApp(kind){
