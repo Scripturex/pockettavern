@@ -115,6 +115,8 @@ import { renderHogwartsApp } from './hogwarts-ui.js';
 import { renderClosetApp } from './closet-ui.js';
 import { CLOSET_APPS } from './closet.js';
 import { renderMoreApp, moreTiles, moreBadge } from './more-apps-ui.js';
+import { HUBS } from './phone-apps.js';
+import { hubTarget, decorateHub } from './app-hubs.js';
 import { MORE_APPS } from './more-list.js';
 import { HOGWARTS_APPS, hogState, inviteList, homeworkList } from './hogwarts.js';
 import { worldState, ministryUnread } from './hogwarts-world.js';
@@ -995,6 +997,7 @@ export function render() {
     screen.querySelectorAll('video').forEach(video=>video.addEventListener('click',event=>event.stopPropagation()));
     if(screen.querySelector('.gp-igst-media.gp-video'))screen.querySelector('.gp-igst-viewer')?.classList.add('gp-has-video');
     restoreDrafts(screen);
+    try { decorateHub(screen, currentScreen, HUBS, goto); } catch (e) { console.warn('[phone] hub', e); }
     applyAppSurface(screen,currentScreen);
     tickClock();
     acknowledgeVisibleAppNotifications(appNotices);
@@ -1008,6 +1011,7 @@ const SHOP_SCREENS = new Set(['shop', 'shopcat', 'shoporders']);
 
 let appearanceReturn='home';
 function goto(screenName) {
+    const hub = HUBS.find((h) => h.id === screenName); if (hub) screenName = hubTarget(hub);
     if(screenName==='appearance'&&currentScreen!=='appearance')appearanceReturn=currentScreen==='settings'?'settings':'home';
     // Ушла из магазина — значит корзина собрана, пора сказать про доставку
     if (SHOP_SCREENS.has(currentScreen) && !SHOP_SCREENS.has(screenName)) flushOrderToast();
@@ -1693,6 +1697,7 @@ function renderHome(screen) {
                     <div class="gp-app-icon gp-app-tinder">${ic(wizIcon('tinder', 'fa-fire'))}${matchBadge() > 0 ? `<span class="gp-app-badge">${matchBadge()}</span>` : ''}</div>
                     <div class="gp-app-name">${wizName('tinder', 'Tinder')}</div>
                 </div>` : ''}
+                ${HUBS.map((h) => `<div class="gp-app" data-app="${h.id}"><div class="gp-app-icon gp-app-${h.id}" style="--hub-c:${h.color}">${ic(h.icon)}</div><div class="gp-app-name">${h.name}</div></div>`).join('')}
                 <div class="gp-app" data-app="appstore"><div class="gp-app-icon gp-app-appstore"><i class="fa-solid fa-store"></i></div><div class="gp-app-name">App Store</div></div>
                 <div class="gp-app" data-app="settings"><div class="gp-app-icon gp-app-settings">${ic('fa-gear')}</div><div class="gp-app-name">Настройки</div></div>
                 <div class="gp-app" data-app="appearance">
@@ -1702,7 +1707,7 @@ function renderHome(screen) {
             </div>
         </div>`;
 
-    screen.querySelectorAll('.gp-app[data-app]').forEach(node=>{if(!isPhoneAppInstalled(phoneAppId(node.dataset.app)))node.remove();});
+    screen.querySelectorAll('.gp-app[data-app]').forEach(node=>{const id=phoneAppId(node.dataset.app);if(!isPhoneAppInstalled(id)||HUBS.some((h)=>h.members.includes(id)))node.remove();});
     enhancePhoneHome(screen, { open: goto, render, toast, refreshAfterGesture: render });
 }
 
