@@ -1,4 +1,5 @@
 import { MORE } from './more-list.js';
+import { activeHubs } from './app-hubs.js';
 // Virtual applications share saved data; installation controls access and activity.
 export const PHONE_APPS = [
     ['list','Messages','Messages','fa-comment-dots','#45b878','Texts, groups and forwarding','SMS, groups and forwards'],
@@ -53,6 +54,14 @@ export const PHONE_APPS = [
     ['settings','Settings','Settings','fa-gear','#89909c','Phone settings','Phone settings',true],
     ['appstore','App Store','App Store','fa-store','#559ce6','Your phone\'s apps','Apps for your phone',true],
 ].map(([id,name,en,icon,color,description,descriptionEn,essential=false])=>({id,name,en,icon,color,description,descriptionEn,essential}));
+// Combined apps (Shop, Vanity, Crystal Ball, Their Phone): the apps inside leave the home screen and App Store.
+export const HUBS = activeHubs(PHONE_APPS.map((app) => app.id));
+for (const hub of HUBS) {
+    hub.labels = {};
+    for (const app of PHONE_APPS) if (hub.members.includes(app.id)) { app.hubMember = hub.id; hub.labels[app.id] = app.id === 'recurring' ? 'Recurring' : app.en === hub.name && hub.id === 'shophub' ? 'Shopping' : app.en === 'Stocks & Crypto' ? app.en : app.en.replace(/^Dream Journal$/, 'Dreams'); }
+    hub.description = hub.members.map((m) => hub.labels[m]).filter((x) => x !== 'Recurring').join(', ').replace(/, ([^,]*)$/, ' and $1');
+    PHONE_APPS.splice(PHONE_APPS.findIndex((app) => app.id === 'appearance'), 0, { id: hub.id, name: hub.name, en: hub.name, icon: hub.icon, color: hub.color, description: hub.description, descriptionEn: hub.description, essential: false, hub });
+}
 
 const screens = {
     thread:'list',add:'contacts',twthread:'tw',igdms:'ig',igdm:'ig',igactivity:'ig',igview:'ig',ignew:'ig',ignewstory:'ig',igstory:'ig',
@@ -64,6 +73,7 @@ export function phoneAppId(value){return screens[value]||value;}
 export function phoneAppInstalled(settings,id){
     id=phoneAppId(id);
     const app=PHONE_APPS.find(item=>item.id===id);
+    if(app?.hubMember)return phoneAppInstalled(settings,app.hubMember);
     return !app||app.essential||settings.removedPhoneApps?.[id]!==true;
 }
 export function phoneTagApp(kind){
