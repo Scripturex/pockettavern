@@ -9,6 +9,8 @@ import { addTransaction, fmtMoney, getBank } from './bank.js';
 
 import { PHONE, MORE, MORE_APPS } from './more-list.js';
 export { PHONE, MORE, MORE_APPS };
+import { recurringTick } from './recurring.js';
+import { invitesSync, invitesLine, invites as invitesStore } from './invites.js';
 export const WIZ = PHONE !== 'D';
 
 const ADULT = 'Everyone in anything flirty or sexual is an adult. Anyone under 18 is never part of sexual or flirty content.';
@@ -576,7 +578,7 @@ export const MORE_FILLS = [
 
 // ── What the story should know ──
 export function moreInjectBlock() {
-    const m = getMeta().more; if (!m) return '';
+    const m = getMeta().more || {};
     const L = [], on = (id) => (id === 'pet' || MORE_APPS.includes(id)) && has(id) && m[id];
     if (on('reserve') && m.reserve.bookings?.length) L.push(`Reservations: ${m.reserve.bookings.slice(0, 3).map((b) => `${b.name} ${b.when}${b.withChar ? ` (invited ${charName()})` : ''}`).join('; ')}.`);
     if (on('trips')) { const t = (m.trips.items || []).filter((x) => x.booked).slice(0, 2); if (t.length) L.push(`Booked trips: ${t.map((x) => `${x.dest} ${x.when}${x.who ? ` with ${x.who}` : ''}`).join('; ')}.`); }
@@ -592,5 +594,7 @@ export function moreInjectBlock() {
     if (on('gear') && m.gear.line) L.push(m.gear.line);
     if (on('pet') && m.pet.line) L.push(m.pet.line);
     if (on('dungeon') && m.dungeon.line) L.push(m.dungeon.line);
+    try { if (MORE_APPS.includes('recurring') && has('recurring')) recurringTick(); } catch (e) { console.warn('[phone] recurring', e); }
+    try { if (MORE_APPS.includes('invites') && has('invites')) { invitesSync(); L.push(invitesLine()); const g = invitesStore().items.filter((x) => x.status === 'accepted').slice(0, 3); if (g.length) L.push(`Invitations ${userName()} accepted: ${g.map((x) => `${x.event} with ${x.from}${x.when ? ` (${x.when})` : ''}`).join('; ')}.`); } } catch (e) { console.warn('[phone] invites', e); }
     return L.length ? `[PHONE APPS] ${L.join(' ')}` : '';
 }

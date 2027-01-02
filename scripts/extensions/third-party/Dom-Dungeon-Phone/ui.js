@@ -236,6 +236,8 @@ function avatarHtml(name, avatarUrl, cls = 'gp-avatar') {
 
 import { renderDpApp, DP_APPS, dpBadge } from './destani-ui.js';
 import { renderMoreApp, moreTiles, moreBadge } from './more-apps-ui.js';
+import { HUBS } from './phone-apps.js';
+import { hubTarget, decorateHub } from './app-hubs.js';
 import { dungeonSync, dungeonLockHtml, dungeonLeave, dungeonBadge, dungeonDisguised, dungeonAway } from './dungeon.js';
 import { MORE_APPS } from './more-list.js';
 
@@ -978,6 +980,7 @@ export function render() {
     screen.querySelectorAll('video').forEach(video=>video.addEventListener('click',event=>event.stopPropagation()));
     if(screen.querySelector('.gp-igst-media.gp-video'))screen.querySelector('.gp-igst-viewer')?.classList.add('gp-has-video');
     restoreDrafts(screen);
+    try { decorateHub(screen, currentScreen, HUBS, goto); } catch (e) { console.warn('[phone] hub', e); }
     applyAppSurface(screen,currentScreen);
     tickClock();
     acknowledgeVisibleAppNotifications(appNotices);
@@ -991,6 +994,7 @@ const SHOP_SCREENS = new Set(['shop', 'shopcat', 'shoporders']);
 
 let appearanceReturn='home';
 function goto(screenName) {
+    const hub = HUBS.find((h) => h.id === screenName); if (hub) screenName = hubTarget(hub);
     if(screenName==='appearance'&&currentScreen!=='appearance')appearanceReturn=currentScreen==='settings'?'settings':'home';
     // Ушла из магазина — значит корзина собрана, пора сказать про доставку
     if (SHOP_SCREENS.has(currentScreen) && !SHOP_SCREENS.has(screenName)) flushOrderToast();
@@ -1647,13 +1651,14 @@ function renderHome(screen) {
                 ${tile('chans', ic('fa-paper-plane'), 'Channels', unreadChannels())}
                 ${tile('casino', ic('fa-dice'), 'Casino')}
                 ${tile('maps', ic('fa-map-location-dot'), 'Maps')}
+                ${HUBS.map((h) => tile(h.id, ic(h.icon), h.name, h.id === 'shophub' ? pendingOrders() : 0)).join('')}
                 ${tile('appstore', '<i class="fa-solid fa-store"></i>', 'App Store')}
                 ${tile('settings', ic('fa-gear'), 'Settings')}
                 ${tile('appearance', ic('fa-palette'), 'Appearance')}
             </div>
         </div>`;
 
-    screen.querySelectorAll('.gp-app[data-app]').forEach(node=>{if(!isPhoneAppInstalled(phoneAppId(node.dataset.app)))node.remove();});
+    screen.querySelectorAll('.gp-app[data-app]').forEach(node=>{const id=phoneAppId(node.dataset.app);if(!isPhoneAppInstalled(id)||HUBS.some((h)=>h.members.includes(id)))node.remove();});
     enhancePhoneHome(screen, { open: goto, render, toast, refreshAfterGesture: render });
 }
 

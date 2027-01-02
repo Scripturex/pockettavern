@@ -20,6 +20,8 @@ export const MORE = [
     ['theirphone', 'Their Phone', 'fa-mobile-screen-button', '#30343b', 'DWH', 'Peek at their phone'],
     ['dungeon', 'Dom Dungeon', 'fa-mask', '#7a1424', 'D', 'The club: contracts, galas, masks and secrets'],
     ['glam', 'Glam', 'fa-wand-magic', '#cf5aa9', 'DWH', 'Makeup bag, hairstyles and appointments'],
+    ['recurring', 'Recurring', 'fa-repeat', '#e0569a', 'DWH', 'Deliveries that come on a schedule'],
+    ['invites', 'Invites', 'fa-envelope-open-text', '#b0803e', 'DW', 'Invitations to accept or decline'],
     ['homes', 'House Hunt', 'fa-house', '#4f9a62', 'DW', 'Homes to rent or buy'],
     ['owlpost', 'Owl Post', 'fa-feather', '#8a6a3b', 'WH', 'Letters by owl'],
     ['prophet', 'Daily Prophet', 'fa-newspaper', '#3b3b3b', 'WH', 'The wizarding paper'],

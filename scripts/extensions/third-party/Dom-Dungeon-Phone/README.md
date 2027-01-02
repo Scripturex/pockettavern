@@ -123,6 +123,15 @@ All 67 apps on Dom Dungeon Phone. Some start hidden (OnlyFans, Channels, Casino,
 
 ## Features
 
+**Combined apps**
+- **Shop:** Amazon, DoorDash, Stores, Groceries, Wishlist and **Recurring deliveries** in one app, with tabs across the top to switch. Recurring deliveries arrive on a schedule (every day, week, 2 weeks or month), are paid from your Bank, and the story is told.
+- **Vanity:** Closet and Glam together.
+- **Crystal Ball:** Tarot, Horoscope and Dream Journal together.
+- **Their Phone:** Their Phone and Snoop together.
+- **Invites:** invitations people send you in the story. Accept, say maybe or decline, or invite someone yourself.
+
+**Left out of this phone:** Phone, Channels, Discord, Twitch, Casino, Maps, Spotify, Weather, Health, Cash App, Sports Betting, Truth or Dare, Voicemail and Cryptid Map.
+
 **Filling and clearing apps**
 - **Fill with AI:** a small ⋯ button sits in the corner of every app. Fill with AI fills that app from your persona, the character card and the story (Contacts, Calendar, Channels, Instagram, Amazon, DoorDash, Stores, Ex Files, Health, Bank, Closet, Couples, Discord, Mail, Groceries, Recipes, My Car, Work, Family, Wishlist, Glam and more).
 - **Fill my apps** (Settings): fill lots of apps at once, with a tick box for each.
