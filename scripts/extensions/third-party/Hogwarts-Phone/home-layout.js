@@ -1,4 +1,4 @@
-import { PHONE_APPS } from './phone-apps.js';
+import { PHONE_APPS, HUBS } from './phone-apps.js';
 import { isPhoneAppInstalled } from './state.js';
 import { getCalendarEntries, rpToday } from './plans.js';
 import { calendarWidgetHtml } from './calendar-widget.js';
@@ -14,6 +14,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const I=n=>'<i class="fa-solid '+n+'" aria-hidden="true"></i>';
 const canonical=app=>['socialhub','storyevent'].includes(app)?'events':app;
 const known=new Set(['appstore','list','tw','ig','events','of','bank','shop','chans','casino','browser','maps','discord','twitch','notes','tinder','appearance','settings','phone','contacts','calendar']);
+for(const hub of HUBS)known.add(hub.id);
 let state={page:0,editing:false,folder:'',suppress:0};
 let gesture=null;
 const mounts=new WeakMap();
@@ -41,6 +42,16 @@ function layout(templates){
         if(e?.type==='folder'&&Array.isArray(e.apps)){e.apps=e.apps.filter(app=>{if(!isKnown(app)||used.has(app))return false;used.add(app);return true;});return e.apps.length>0;}
         if(e?.type==='app'&&isKnown(e.app)&&!used.has(e.app)){used.add(e.app);return true;}return false;
     });
+    // A combined app takes the place of the first of its apps (home page, folder or dock).
+    for(const hub of HUBS){
+        if(!templates.has(hub.id)||used.has(hub.id))continue;
+        const d=h.dock.findIndex(app=>hub.members.includes(app));
+        if(d>=0){h.dock[d]=hub.id;used.add(hub.id);changed=true;continue;}
+        for(const e of h.entries){
+            if(e.type==='app'&&hub.members.includes(e.app)){e.app=hub.id;e.id='app:'+hub.id;used.add(hub.id);changed=true;break;}
+            if(e.type==='folder'){const i=e.apps.findIndex(app=>hub.members.includes(app));if(i>=0){e.apps[i]=hub.id;used.add(hub.id);changed=true;break;}}
+        }
+    }
     for(const app of templates.keys())if(!used.has(app)){h.entries.push({id:'app:'+app,type:'app',app});used.add(app);changed=true;}
     h.widgets=h.widgets.filter(w=>w&&['image','note','messages','calendar'].includes(w.type)).slice(0,8);
     if(before!==JSON.stringify([h.entries,h.dock,h.widgets])){syncGridOrder(h);changed=true;}
@@ -484,14 +495,14 @@ export function openArrangeApps(host, api, openSheet, closeSheetFn) {
     const s = getSettings();
     if (!s.homeLayout) {
         // First time: build the layout from the installed apps, the same way the home screen does
-        const templates = new Map(PHONE_APPS.filter(({ id }) => known.has(id) && isPhoneAppInstalled(id)).map(({ id }) => [id, true]));
+        const templates = new Map(PHONE_APPS.filter(({ id, hubMember }) => !hubMember && known.has(id) && isPhoneAppInstalled(id)).map(({ id }) => [id, true]));
         layout(templates);
     }
     const h = s.homeLayout; syncGridOrder(h);
     const info = new Map(PHONE_APPS.map(({ id, en, icon, color }) => [id, { name: en, icon, color }]));
     const label = (key) => {
         const e = h.entries.find((x) => x.id === key);
-        if (e?.type === 'app') { const a = info.get(e.app) || { name: e.app, icon: 'fa-circle', color: '#777' }; return isPhoneAppInstalled(e.app) ? a : null; }
+        if (e?.type === 'app') { const a = info.get(e.app) || { name: e.app, icon: 'fa-circle', color: '#777' }; return isPhoneAppInstalled(e.app) && !PHONE_APPS.find((x) => x.id === e.app)?.hubMember ? a : null; }
         if (e?.type === 'folder') return { name: (e.name || 'Folder') + ' (folder)', icon: 'fa-folder', color: '#8a8f9a' };
         const w = h.widgets.find((x) => x.id === key);
         return w ? { name: ({ image: 'Photo', note: 'Note', messages: 'Messages', calendar: 'Calendar' }[w.type] || 'Widget') + ' widget', icon: 'fa-table-cells-large', color: '#6a6f7a' } : null;

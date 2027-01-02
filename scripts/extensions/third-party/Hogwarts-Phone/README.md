@@ -86,6 +86,10 @@ All 59 apps on Hogwarts Phone. With **Settings → Wizarding world** on, everyda
 
 ## Features
 
+**Combined apps**
+- **Shop:** your shopping app, Wishlist and **Recurring deliveries** in one app, with tabs across the top to switch. Recurring deliveries arrive on a schedule (every day, week, 2 weeks or month), are paid from your Bank, and the story is told.
+- **Vanity:** Closet and Glam together.
+
 **Filling and clearing apps**
 - **Fill with AI:** a small ⋯ button sits in the corner of every app. Fill with AI fills that app from your persona, the character card and the story (St Mungo's, Floo Network, Portkey Travel, Knockturn Alley, Contacts, Calendar, Channels, Instagram, Shop, Bank, Closet, Discord, Mail, Wishlist, Glam, Owl Post and more).
 - **Fill my apps** (Settings): fill lots of apps at once, with a tick box for each.
