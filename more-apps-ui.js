@@ -409,7 +409,7 @@ export function moreBadge(id) {
 
 // ── For apps that live in their own file (Wand & Broom on the wizard phones) ──
 export const kit = { esc, ic, pl, btn, busyBtn, empty, tabs, tab, opt, run: (k, f) => run(k, f), toast: (t, i) => toast(t, i), ui, open: (id) => current?.api.open?.(id) };
-const LAZY = { gear: './gear.js', pet: './pet.js', dungeon: './dungeon.js' };
+const LAZY = { gear: './gear.js', pet: './pet.js', dungeon: './dungeon.js', recurring: './recurring.js', invites: './invites.js' };
 
 // ── Frame ──
 let current = null;

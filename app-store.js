@@ -11,7 +11,7 @@ export function renderAppStore(screen,api){
     screen.innerHTML=`<section class="gp-store"><header><button type="button" data-store-home aria-label="${L('Back','Back')}"><i class="fa-solid fa-chevron-left"></i></button><span>App Store</span><small>${PHONE_APPS.filter(app=>isPhoneAppInstalled(app.id)).length} ${L('installed','installed')}</small></header><div class="gp-store-scroll"><label class="gp-store-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" data-store-search value="${esc(query)}" placeholder="${L('Find an app','Find an app')}"></label><nav class="gp-store-filters">${[['all',L('All','All')],['installed',L('On your phone','Installed')],['available',L('Available to install','Available')]].map(([id,title])=>`<button type="button" data-store-filter="${id}" aria-pressed="${filter===id}">${title}</button>`).join('')}</nav><div class="gp-store-list"></div><p class="gp-store-footnote">${L('Your data is kept when you delete an app. Settings and App Store are system apps.','App data is kept after removal. Settings and App Store are system apps.')}</p></div></section>`;
     const list=screen.querySelector('.gp-store-list');
     function draw(){
-        const apps=PHONE_APPS.filter(app=>{
+        const apps=PHONE_APPS.filter(app=>!app.hubMember).filter(app=>{
             const installed=isPhoneAppInstalled(app.id);
             return (filter==='all'||(filter==='installed'?installed:!installed))&&`${app.name} ${app.en} ${app.description} ${app.descriptionEn}`.toLowerCase().includes(query.toLowerCase());
         });
