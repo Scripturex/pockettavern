@@ -238,7 +238,7 @@ import { renderDpApp, DP_APPS, dpBadge } from './destani-ui.js';
 import { renderMoreApp, moreTiles, moreBadge } from './more-apps-ui.js';
 import { HUBS } from './phone-apps.js';
 import { hubTarget, decorateHub } from './app-hubs.js';
-import { dungeonSync, dungeonLockHtml, dungeonLeave, dungeonBadge, dungeonDisguised, dungeonAway } from './dungeon.js';
+import { dungeonSync, dungeonLockHtml, dungeonLeave, dungeonBadge, dungeonDisguised, dungeonAway, dungeonPops } from './dungeon.js';
 import { MORE_APPS } from './more-list.js';
 
 function brand(name) { return `<i class="fa-brands ${name}"></i>`; }
@@ -870,7 +870,7 @@ export function render() {
     syncPhoneViewOwner();
     // Dom Dungeon: while a submissive's phone is with the dungeon staff, the whole phone is locked.
     if (currentScreen !== 'dungeon') dungeonAway();
-    try { if (isPhoneAppInstalled('dungeon')) { if (dungeonSync()) updatePhoneInjection(); const lockHtml = dungeonLockHtml(); if (lockHtml) { screen.querySelector('.gp-dd-lock')?.remove(); screen.insertAdjacentHTML('beforeend', lockHtml); screen.querySelector('[data-dd-exit]').onclick = () => { dungeonLeave(); updatePhoneInjection(); toast('Phone collected at the exit', 'fa-door-open'); render(); }; return; } screen.querySelector('.gp-dd-lock')?.remove(); } } catch (e) { console.warn('[Dom Dungeon]', e); }
+    try { if (isPhoneAppInstalled('dungeon')) { if (dungeonSync()) updatePhoneInjection(); if (!getSettings().quietMode) for (const [t, i] of dungeonPops()) toast(t, i); const lockHtml = dungeonLockHtml(); if (lockHtml) { screen.querySelector('.gp-dd-lock')?.remove(); screen.insertAdjacentHTML('beforeend', lockHtml); screen.querySelector('[data-dd-exit]').onclick = () => { dungeonLeave(); updatePhoneInjection(); toast('Phone collected at the exit', 'fa-door-open'); render(); }; return; } screen.querySelector('.gp-dd-lock')?.remove(); } } catch (e) { console.warn('[Dom Dungeon]', e); }
     const appNotices=appLockNotifications();
     const app = currentScreen === 'thread' ? phoneAppForThread(currentThreadKey) : phoneAppId(currentScreen);
     if (!isPhoneAppInstalled(app)) currentScreen = 'appstore';
